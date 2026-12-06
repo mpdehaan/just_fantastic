@@ -122,9 +122,8 @@ def item(path: str, request: Request) -> dict:
 def plugins() -> list[dict]:
     """The installed plugins that can bring a song in from a URL, and the
     questions each would ask first (none yet)."""
-    from just_fantastic.plugins import plugins as all_plugins
-    return [{"name": p.name, "builtIn": type(p).__module__.startswith("just_fantastic."), "questions": p.questions()}
-            for p in all_plugins()]
+    from just_fantastic.plugins import is_builtin, plugins as all_plugins
+    return [{"name": p.name, "builtIn": is_builtin(p), "questions": p.questions()} for p in all_plugins()]
 
 
 @router.post("/import/file")
@@ -160,7 +159,7 @@ def import_url(body: ImportUrl, request: Request) -> dict:
             song.artist = body.artist
         original = Path(song.source_midi) if song.source_midi and Path(song.source_midi).is_file() else None
         return {"path": lib(request).add_song(body.category, song, original=original, source=body.url.strip(),
-                                              via_plugin=not is_builtin(plugin))}
+                                              plugin=None if is_builtin(plugin) else plugin.name)}
     except JustFantasticError as exc:
         _fail(exc)
 

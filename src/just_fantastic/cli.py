@@ -78,13 +78,15 @@ def serve_main(argv: list[str]) -> int:
     p.add_argument("--soundfont", help="the SoundFont to play with (default: found automatically)")
     p.add_argument("--no-browser", action="store_true", help="don't open a browser window")
     p.add_argument("--no-plugins", action="store_true",
-                   help="load no plugins except the built-in one (as JUST_FANTASTIC_NO_PLUGINS=1 does)")
+                   help="load no plugins except the built-in one; songs that came in through another plugin are "
+                        "hidden until it is loaded again")
+    p.add_argument("--only", action="append", default=[], help=argparse.SUPPRESS)  # the docs' screenshots
     args = p.parse_args(argv)
     if args.no_plugins:
-        import os
-        os.environ["JUST_FANTASTIC_NO_PLUGINS"] = "1"
+        from just_fantastic.plugins import builtin_only
+        builtin_only(True)
     from just_fantastic.server.app import serve
-    serve(args.library, port=args.port, soundfont=args.soundfont, open_browser=not args.no_browser)
+    serve(args.library, port=args.port, soundfont=args.soundfont, open_browser=not args.no_browser, only=args.only)
     return 0
 
 

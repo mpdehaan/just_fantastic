@@ -4,9 +4,11 @@
 
 """Plugins bring songs into just_fantastic from a URL.
 
-just_fantastic ships with one: ``ScoreFilePlugin`` reads a single MIDI (or
+just_fantastic ships with one, ``builtin/file_by_url.py``: a single MIDI (or
 MusicXML, ABC, Humdrum) file from a URL you type. It downloads that one file
-into the cache and nothing else: it never searches, browses or crawls.
+into the cache and nothing else: it never searches, browses or crawls. It is an
+ordinary plugin file, loaded the same way as any other (from the ``builtin``
+folder inside the program), and always on.
 
 Other plugins are added in any of three ways:
 
@@ -24,9 +26,9 @@ Other plugins are added in any of three ways:
 - or ``register(plugin)`` at import time.
 
 Plugins are told apart by ``name``: the first loaded with a name wins, so the
-same file found in two folders counts once. ``JUST_FANTASTIC_NO_PLUGINS=1``
-(``just_fantastic serve --no-plugins``) turns every plugin off except the
-built-in one.
+same file found in two folders counts once. ``just_fantastic serve
+--no-plugins`` (``builtin_only(True)``) turns every plugin off except the
+built-in ones.
 
 A plugin subclasses ``Plugin`` (``matches(url)`` and ``load(url, cache)``) and
 fetches only through the ``DiskCache`` it is given.
@@ -40,13 +42,11 @@ from just_fantastic import JustFantasticError
 from just_fantastic.fetch import DiskCache
 from just_fantastic.model import Song
 from just_fantastic.plugins.base import API_VERSION, Plugin, PluginError
-from just_fantastic.plugins.score_file import ScoreFilePlugin
 
-__all__ = ["API_VERSION", "Plugin", "PluginError", "find_plugin", "load_song", "plugins", "problems", "register", "is_builtin", "disabled", "default_folder"]
+__all__ = ["API_VERSION", "Plugin", "PluginError", "find_plugin", "load_song", "plugins", "problems", "register", "is_builtin", "disabled", "builtin_only", "default_folder"]
 
 ENTRY_POINT_GROUP = "just_fantastic.plugins"
 PATH_VARIABLE = "JUST_FANTASTIC_PLUGINS"
-DISABLE_VARIABLE = "JUST_FANTASTIC_NO_PLUGINS"
 
 
 def default_folder() -> Path:
@@ -54,11 +54,21 @@ def default_folder() -> Path:
     return Path.home() / ".just_fantastic" / "plugins"
 
 
-def disabled() -> bool:
-    """Whether plugins are turned off (only the built-in URL plugin works)."""
-    import os
-    return os.environ.get(DISABLE_VARIABLE, "").strip().lower() not in ("", "0", "no", "false")
+_settings = {"builtin_only": False}
 
+
+def builtin_only(on: bool = True) -> None:
+    """Load no plugins except the built-in ones (``just_fantastic serve --no-plugins``)."""
+    _settings["builtin_only"] = on
+
+
+def disabled() -> bool:
+    """Whether only the built-in plugins are loaded."""
+    return _settings["builtin_only"]
+
+
+BUILTIN = Path(__file__).resolve().parent / "builtin"  # ships with the program; always loaded
+_builtin: list[Plugin] = []
 _registered: list[Plugin] = []
 _loaded = {"done": False}
 _problems: list[str] = []  # plugins that couldn't be loaded, and why (for the log)
@@ -77,7 +87,9 @@ def register(plugin: Plugin) -> None:
     fetch.POLITE_HOSTS.update(getattr(plugin, "polite", {}) or {})
 
 
-def _load_folder(folder: Path, must_exist: bool = True) -> None:
+def _load_folder(folder: Path, must_exist: bool = True, into: list | None = None) -> None:
+    """Load every plugin file in ``folder`` (registering its plugins, or adding
+    them to ``into``)."""
     import importlib.util
     import sys
     if not folder.is_dir():
@@ -98,7 +110,10 @@ def _load_folder(folder: Path, must_exist: bool = True) -> None:
             if not hasattr(module, "plugins"):
                 continue  # a helper, not a plugin
             for plugin in module.plugins():
-                register(plugin)
+                if into is None:
+                    register(plugin)
+                elif not any(p.name == plugin.name for p in into):
+                    into.append(plugin)
         except Exception as exc:  # a broken plugin is reported and skipped, never fatal
             _problems.append(f"{file}: {type(exc).__name__}: {exc}")
 
@@ -126,13 +141,19 @@ def problems() -> list[str]:
     return list(_problems)
 
 
+def _builtins() -> list[Plugin]:
+    if not _builtin:
+        _load_folder(BUILTIN, into=_builtin)
+    return _builtin
+
+
 def plugins() -> list[Plugin]:
-    """Every plugin, registered ones first, then the built-in URL plugin (only
-    that one when plugins are turned off)."""
+    """Every plugin, registered ones first, then the built-in ones (only those
+    when plugins are turned off)."""
     if disabled():
-        return [ScoreFilePlugin()]
+        return list(_builtins())
     _load()
-    return [*_registered, ScoreFilePlugin()]
+    return [*_registered, *_builtins()]
 
 
 def find_plugin(url: str) -> Plugin:
@@ -144,8 +165,8 @@ def find_plugin(url: str) -> Plugin:
 
 
 def is_builtin(plugin: Plugin) -> bool:
-    """Whether a plugin is the built-in URL plugin (songs from any other carry ``via_plugin``)."""
-    return isinstance(plugin, ScoreFilePlugin)
+    """Whether a plugin ships with just_fantastic (songs from any other remember its name)."""
+    return any(plugin is p for p in _builtins())
 
 
 def load_song(url: str, cache: DiskCache, part: str | None = None) -> Song:

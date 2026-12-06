@@ -62,7 +62,7 @@ def import_one(library: Library, url: str, category: str, cache_dir: Path,
         song.artist = artist
     original = Path(song.source_midi) if song.source_midi and Path(song.source_midi).is_file() else None
     try:
-        return ADDED, library.add_song(category, song, original=original, source=url, via_plugin=not is_builtin(plugin))
+        return ADDED, library.add_song(category, song, original=original, source=url, plugin=None if is_builtin(plugin) else plugin.name)
     except JustFantasticError as exc:
         return FAILED, str(exc)
 

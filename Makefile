@@ -16,6 +16,7 @@ VENV   := .venv
 BIN    := $(VENV)/bin
 LIBRARY ?=
 PORT    ?=
+NO_PLUGINS ?=
 SONG    ?=
 URLS    ?=
 CATEGORY ?=
@@ -27,7 +28,7 @@ OUTPUT  ?= output
 help:
 	@echo "make install            create $(VENV) and install just_fantastic with its test tools"
 	@echo "make soundfont          download the GeneralUser GS SoundFont into ~/soundfonts (once)"
-	@echo "make app [LIBRARY=dir] [PORT=n]   build the web pages and start the app (songs in ~/just_fantastic_library)"
+	@echo "make app [LIBRARY=dir] [PORT=n] [NO_PLUGINS=1]   build the web pages and start the app (songs in ~/just_fantastic_library)"
 	@echo "make song SONG=file.mid one song's learn packet, chord chart, MIDI and WAV in $(OUTPUT)/ (a file or a URL)"
 	@echo "make study              every study sheet (scales, chords, circle of fifths, accompaniment) in $(OUTPUT)/study/"
 	@echo "make test               run the tests"
@@ -61,7 +62,7 @@ web: web/node_modules/.package-lock.json
 	cd web && npm run build
 
 app: install web
-	$(BIN)/just_fantastic serve $(if $(LIBRARY),--library="$(LIBRARY)") $(if $(PORT),--port=$(PORT))
+	$(BIN)/just_fantastic serve $(if $(LIBRARY),--library="$(LIBRARY)") $(if $(PORT),--port=$(PORT)) $(if $(NO_PLUGINS),--no-plugins)
 
 song: install
 	@test -n "$(SONG)" || (echo 'usage: make song SONG=path/to/song.mid  (or a URL)'; exit 2)

@@ -114,11 +114,11 @@ def main() -> int:
 def take_all() -> int:
     with tempfile.TemporaryDirectory(prefix="jf_docs_") as tmp:
         tmp = Path(tmp)
-        # no plugins and no plugin-imported songs: the pictures show just_fantastic itself
-        env = {**os.environ, "JUST_FANTASTIC_NO_PLUGINS": "1", "JUST_FANTASTIC_HIDE_PLUGIN_SONGS": "1",
-               "JUST_FANTASTIC_CACHE": str(tmp / "cache")}
+        # a fresh library, only the built-in plugin, and only the example song and its category
+        # shown: the pictures show just_fantastic itself and nothing else
+        env = {**os.environ, "JUST_FANTASTIC_CACHE": str(tmp / "cache")}
         server = subprocess.Popen([sys.executable, "-m", "just_fantastic", "serve", "--library", str(tmp / "library"),
-                                   "--port", str(PORT), "--no-browser", "--no-plugins"], env=env)
+                                   "--port", str(PORT), "--no-browser", "--no-plugins", "--only", SONG], env=env)
         try:
             wait_for_server()
             urllib.request.urlopen(BASE + "/api/library", timeout=30).read()  # a new library gets the example song

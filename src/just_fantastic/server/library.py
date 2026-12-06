@@ -21,7 +21,6 @@ reached. Renaming changes the display name and the folder's name to match.
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import unicodedata
@@ -47,7 +46,10 @@ def folder_name(name: str) -> str:
 
 
 class Library:
-    def __init__(self, root: str | Path):
+    def __init__(self, root: str | Path, only: list[str] | None = None):
+        """``only`` limits what is shown to these songs and categories (and the
+        categories above them): used for the documentation's screenshots."""
+        self.only = [o.strip("/") for o in only or [] if o.strip("/")]
         self.root = Path(root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self._summaries: dict[str, tuple[int, dict]] = {}  # song folder -> (song.json's mtime, summary)
@@ -113,25 +115,38 @@ class Library:
                 "artist": data.get("artist", ""), "key": f"{keys[0]['tonic']} {keys[0]['scale']}" if keys else "",
                 "bpm": round(bpm) if tempos else None, "beats": length, "seconds": round(length * 60 / bpm),
                 "imported": data.get("imported", ""), "source": data.get("source", ""),
-                "favorite": bool(data.get("favorite")), "_via": bool(data.get("via_plugin"))}
+                "favorite": bool(data.get("favorite")), "_plugin": data.get("plugin") or None}
 
-    # ---- songs that came in through a plugin can be hidden (JUST_FANTASTIC_HIDE_PLUGIN_SONGS=1)
+    # ---- what is shown: a song that came in through a plugin only while that
+    # plugin is loaded, and only the songs and categories in ``only``, if given
 
     @staticmethod
-    def hiding() -> bool:
-        return os.environ.get("JUST_FANTASTIC_HIDE_PLUGIN_SONGS", "").strip().lower() not in ("", "0", "no", "false")
+    def _loaded_plugins() -> set[str]:
+        from just_fantastic.plugins import plugins
+        return {p.name for p in plugins()}
+
+    def _allowed(self, rel: str, song: bool) -> bool:
+        if not self.only or rel == "":
+            return True
+        inside = any(rel == o or rel.startswith(o + "/") for o in self.only)
+        above = any(o.startswith(rel + "/") for o in self.only)
+        return inside or (above and not song)
 
     def _shown(self, summary: dict) -> bool:
-        return not (summary.get("_via") and self.hiding())
+        plugin = summary.get("_plugin")
+        return self._allowed(summary["path"], song=True) and (not plugin or plugin in self._loaded_plugins())
 
     @staticmethod
     def _public(summary: dict) -> dict:
-        """A summary as the app sees it (the plugin flag stays internal)."""
-        return {k: v for k, v in summary.items() if k != "_via"}
+        """A summary as the app sees it (where it came from stays internal)."""
+        return {k: v for k, v in summary.items() if k != "_plugin"}
 
     def _visible(self, path: Path, rel: str) -> None:
-        if self.is_song(path) and not self._shown(self.song_summary(path)):
-            raise JustFantasticError(f"no such song: {rel}")
+        if self.is_song(path):
+            if not self._shown(self.song_summary(path)):
+                raise JustFantasticError(f"no such song: {rel}")
+        elif not self._allowed(self.rel(path), song=False):
+            raise JustFantasticError(f"no such category: {rel}")
 
     def tree(self, path: Path | None = None) -> dict:
         """A category with its subcategories and songs, all the way down."""
@@ -142,7 +157,7 @@ class Library:
                 summary = self.song_summary(child)
                 if self._shown(summary):
                     songs.append(self._public(summary))
-            else:
+            elif self._allowed(self.rel(child), song=False):
                 categories.append(self.tree(child))
         categories.sort(key=lambda c: c["name"].lower())
         songs.sort(key=lambda s: s["title"].lower())
@@ -314,10 +329,11 @@ class Library:
         return rel
 
     def add_song(self, category: str, song: Song, original: Path | None = None, source: str = "",
-                 via_plugin: bool = False) -> str:
-        """Save an imported Song into a category; returns its path. ``via_plugin``
-        marks a song brought in by a plugin other than the built-in one (an
-        internal flag, never shown; such songs can be hidden)."""
+                 plugin: str | None = None) -> str:
+        """Save an imported Song into a category; returns its path. ``plugin``
+        names the plugin (other than a built-in one) it came in through: kept in
+        its song.json, never shown, and the song is shown only while that plugin
+        is loaded."""
         parent = self.resolve(category)
         if self.is_song(parent):
             raise JustFantasticError("songs go in a category, not inside another song")
@@ -328,7 +344,7 @@ class Library:
             song.source_midi = str(path / f"original{Path(original).suffix.lower()}")
         data = song_to_dict(song)
         data.update({"imported": datetime.now().isoformat(timespec="seconds"), "source": source})
-        if via_plugin:
-            data["via_plugin"] = True
+        if plugin:
+            data["plugin"] = plugin
         (path / SONG_FILE).write_text(json.dumps(data))
         return self.rel(path)

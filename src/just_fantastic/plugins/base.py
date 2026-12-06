@@ -37,7 +37,7 @@ class Plugin(ABC):
     def load(self, url: str, cache: DiskCache, part: str | None = None) -> Song:
         """Fetch the URL (and anything it references) through ``cache`` and
         build a Song. Cache paths should start with the plugin name, then the
-        band and song, e.g. ``score_file/example-com/songs/tune.mid``.
+        band and song, e.g. ``files/example-com/songs/tune.mid``.
 
         ``part`` selects a fragment of the song (e.g. "chorus"); None means
         the whole song.

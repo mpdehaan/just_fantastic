@@ -57,8 +57,8 @@ def fresh(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, "_loaded", {"done": False})
     monkeypatch.setattr(fetch, "POLITE_HOSTS", {})
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    for name in ("JUST_FANTASTIC_PLUGINS", "JUST_FANTASTIC_NO_PLUGINS", "JUST_FANTASTIC_HIDE_PLUGIN_SONGS"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("JUST_FANTASTIC_PLUGINS", raising=False)
+    monkeypatch.setattr(registry, "_settings", {"builtin_only": False})
     monkeypatch.setenv("JUST_FANTASTIC_CACHE", str(tmp_path / "cache"))
     return registry
 
@@ -104,7 +104,7 @@ def test_a_job_imports_skips_and_reports(app):
     assert statuses[2][0] == "failed" and statuses[2][1].startswith("couldn't import: ValueError")
     assert view["total"] == 3 and view["added"] == 1
     song = json.loads((Path(c.app.state.library.root) / "shanties/one/song.json").read_text())
-    assert song["via_plugin"] is True and song["source"] == "https://example.com/songs/one"
+    assert song["plugin"] == "fake site" and song["source"] == "https://example.com/songs/one"
     again = wait_for(c, c.post("/api/library/import/urls", json={"category": "shanties", "urls": ["https://example.com/songs/one"]}).json()["job"])
     assert again["items"][0] == {"url": "https://example.com/songs/one", "status": "skipped", "detail": "shanties/one"}
     assert [j["id"] for j in c.get("/api/library/import/jobs").json()][:2] == [again["id"], view["id"]]
@@ -128,19 +128,33 @@ def test_waiting_shows_and_cancel_stops_the_rest(app):
     assert [i["status"] for i in view["items"]] == ["added", "cancelled", "cancelled"] and view["cancelled"]
 
 
-def test_songs_from_plugins_can_be_hidden(app, monkeypatch):
+def test_songs_show_only_while_their_plugin_is_loaded(app, monkeypatch):
     c = app
     view = wait_for(c, c.post("/api/library/import/urls", json={"category": "traditional", "urls": ["https://example.com/songs/one"]}).json()["job"])
     path = view["items"][0]["detail"]
-    assert "_via" not in json.dumps(c.get("/api/library").json()) and "via_plugin" not in json.dumps(c.get("/api/library").json())
-    monkeypatch.setenv("JUST_FANTASTIC_HIDE_PLUGIN_SONGS", "1")
+    assert "fake site" not in json.dumps(c.get("/api/library").json())  # where it came from stays internal
+    assert len(c.get("/api/library").json()["categories"][0]["songs"]) == 2
+    registry.builtin_only(True)  # as `serve --no-plugins` does
     titles = [s["title"] for s in c.get("/api/library").json()["categories"][0]["songs"]]
-    assert titles == ["What Shall We Do with the Drunken Sailor"]  # the example (not via a plugin) stays
+    assert titles == ["What Shall We Do with the Drunken Sailor"]  # the example (built in) stays
     assert c.get("/api/library/search", params={"q": "one"}).json()["total"] == 0
     assert c.get("/api/library/item", params={"path": path}).status_code == 400
     assert c.get("/api/library/song", params={"path": path}).status_code == 400
+    registry.builtin_only(False)
+    assert len(c.get("/api/library").json()["categories"][0]["songs"]) == 2  # back when the plugin is
 
 
+def test_only_shows_just_the_songs_and_categories_named(tmp_path):
+    song = "traditional/what_shall_we_do_with_the_drunken_sailor"
+    lib = create_app(tmp_path / "lib").state.library
+    lib.add_category("traditional", "Shanties")
+    lib.add_category("", "Rock")
+    c = TestClient(create_app(tmp_path / "lib", only=[song]))
+    tree = c.get("/api/library").json()
+    assert [cat["name"] for cat in tree["categories"]] == ["Traditional"]
+    assert tree["categories"][0]["categories"] == [] and [s["path"] for s in tree["categories"][0]["songs"]] == [song]
+    assert c.get("/api/library/item", params={"path": "rock"}).status_code == 400
+    assert [s["path"] for s in c.get("/api/library/search", params={"q": "sailor"}).json()["songs"]] == [song]
 def test_the_command_line_imports_into_a_named_category(fresh, tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("JUST_FANTASTIC_PLUGINS", str(plugin_folder(tmp_path / "plugins")))
     lib = tmp_path / "lib"
@@ -168,7 +182,7 @@ def test_a_missing_default_folder_is_no_problem(fresh):
 
 def test_plugins_can_be_turned_off(fresh, tmp_path, monkeypatch):
     monkeypatch.setenv("JUST_FANTASTIC_PLUGINS", str(plugin_folder(tmp_path / "plugins")))
-    monkeypatch.setenv("JUST_FANTASTIC_NO_PLUGINS", "1")
+    fresh.builtin_only(True)
     assert [p.name for p in fresh.plugins()] == ["score file"]
     c = TestClient(create_app(tmp_path / "lib"))
     assert c.post("/api/library/import/check", json={"urls": ["https://example.com/songs/one"]}).json()[0]["readable"] is False

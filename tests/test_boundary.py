@@ -32,12 +32,12 @@ def test_only_the_download_cache_touches_the_network():
 
 
 def test_only_the_built_in_url_plugin_ships():
-    from just_fantastic.plugins import ScoreFilePlugin
-    shipped = [p for p in (PACKAGE / "plugins").glob("*.py") if p.name not in ("__init__.py", "base.py")]
-    assert [p.name for p in shipped] == ["score_file.py"]
-    assert ScoreFilePlugin().matches("https://example.com/a/tune.mid")
-    assert not ScoreFilePlugin().matches("https://example.com/search?q=tune")
-
+    from just_fantastic.plugins import find_plugin, is_builtin
+    shipped = [p.name for p in (PACKAGE / "plugins" / "builtin").glob("*.py") if not p.name.startswith("_")]
+    assert shipped == ["file_by_url.py"]
+    plugin = find_plugin("https://example.com/a/tune.mid")
+    assert is_builtin(plugin) and plugin.name == "score file"
+    assert not plugin.matches("https://example.com/search?q=tune")
 
 def test_every_source_file_carries_the_license_header():
     root = PACKAGE.parent.parent

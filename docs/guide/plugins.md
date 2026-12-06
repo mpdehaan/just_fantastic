@@ -1,13 +1,14 @@
 # Writing plugins
 
-A plugin brings songs into just_fantastic from one kind of address. just_fantastic
-includes one plugin: it reads a single MIDI or score file (`.mid`, `.midi`,
-`.abc`, `.xml`, `.musicxml`, `.mxl`, `.krn`) from an address you enter. A plugin
-for another source, such as a site with its own song pages, is a short Python
-file.
+A plugin brings songs into just_fantastic from one kind of address. Even the
+program's own support for importing a MIDI or score file (`.mid`, `.midi`,
+`.abc`, `.xml`, `.musicxml`, `.mxl`, `.krn`) from an address is a plugin,
+written against the same interface as any other: it is the
+[example below](#the-built-in-plugin). A plugin for another source is a short
+Python file.
 
 Plugins never search or browse on their own: they read the addresses they are
-given. The app never shows which plugin read an address.
+given.
 
 ![Importing from addresses](/screenshots/library-import-urls.png)
 
@@ -31,11 +32,19 @@ Plugins are identified by `name`: the first plugin loaded with a given name is
 used, so the same file in two folders counts once. A plugin that fails to load
 is reported and skipped; the app still starts.
 
+A song imported through a plugin remembers which plugin it came from, and is
+shown only while that plugin is loaded: `make app NO_PLUGINS=1` (or
+`just_fantastic serve --no-plugins`) loads only the built-in plugin, and songs
+from other plugins stay hidden until they are loaded again.
+
+The built-in plugin is loaded the same way, from the `builtin` folder inside the
+program (`src/just_fantastic/plugins/builtin/`). It works straight from the
+installed program, is never copied into `~/.just_fantastic/plugins`, and stays on
+when other plugins are turned off.
+
 | Variable | Effect |
 | --- | --- |
 | `JUST_FANTASTIC_PLUGINS=DIR:DIR` | Load plugins from these folders first. |
-| `JUST_FANTASTIC_NO_PLUGINS=1` | Load no plugins except the built-in one (also `just_fantastic serve --no-plugins`). |
-| `JUST_FANTASTIC_HIDE_PLUGIN_SONGS=1` | Hide songs that came in through a plugin other than the built-in one. |
 | `JUST_FANTASTIC_CACHE=DIR` | Keep downloads in `DIR` (default `~/.cache/just_fantastic/downloads`). |
 
 ## The plugin interface (version 1)
@@ -74,64 +83,40 @@ of the same address read it from the cache.
 MIDI or score file into a `Song`, estimating chords where the file has none.
 A plugin that reads another format builds a `Song` from `just_fantastic.model`.
 
-## Example
+## The built-in plugin
 
-A plugin for a fictional site whose song pages, `https://example.com/songs/<id>`,
-link to a MIDI file and name the song in the page title:
+The plugin that imports a MIDI or score file from its address,
+[`src/just_fantastic/plugins/builtin/file_by_url.py`](https://github.com/mpdehaan/just_fantastic/blob/main/src/just_fantastic/plugins/builtin/file_by_url.py),
+in full:
 
-```python
-# example_site.py, in a folder listed in JUST_FANTASTIC_PLUGINS
-import re
-from urllib.parse import urljoin, urlparse
+<<< ../../src/just_fantastic/plugins/builtin/file_by_url.py
 
-from just_fantastic.importer import load_score_file
-from just_fantastic.plugins import Plugin, PluginError
-
-PAGE = re.compile(r"^https://example\.com/songs/([a-z0-9-]+)/?$")
-
-
-class ExampleSite(Plugin):
-    name = "example site"
-    polite = {"example.com": (10.0, (5.0, 10.0))}
-
-    def matches(self, url):
-        return bool(PAGE.match(url))
-
-    def load(self, url, cache, part=None):
-        song_id = PAGE.match(url).group(1)
-        page = cache.get_text(url, f"example-site/{song_id}/page.html")
-        link = re.search(r'href="([^"]+\.mid)"', page)
-        if not link:
-            raise PluginError("this page has no MIDI file")
-        midi_url = urljoin(url, link.group(1))
-        name = urlparse(midi_url).path.rsplit("/", 1)[-1]
-        midi = cache.get_file(midi_url, f"example-site/{song_id}/{name}")
-        title = re.search(r"<title>(.*?)</title>", page)
-        return load_score_file(midi, title=title.group(1).strip() if title else None)
-
-
-def plugins():
-    return [ExampleSite()]
-```
+It recognizes an address by its file extension, downloads the file once into the
+cache, and reads the song from it. A plugin for a site with song pages follows the
+same pattern: `matches` recognizes the site's song addresses, and `load` reads the
+page with `cache.get_text`, downloads the file it needs with `cache.get_file`, and
+returns the `Song`.
 
 ## Testing offline
 
-Give the cache a fake fetcher that returns stored pages and files, and nothing
-touches the network:
+Give the cache a fake fetcher that returns stored files, and nothing touches the
+network. A test of the built-in plugin:
 
 ```python
 from just_fantastic.fetch import DiskCache
+from just_fantastic.plugins import find_plugin
 
 
 class FakeFetcher:
     def get_text(self, url):
-        return open("tests/pages/song-1.html").read()
+        raise AssertionError(f"no page should be needed for {url}")
 
     def get_bytes(self, url, headers=None):
-        return open("tests/files/song-1.mid", "rb").read()
+        return open("tests/files/tune.mid", "rb").read()
 
 
-def test_reads_a_song_page(tmp_path):
-    song = ExampleSite().load("https://example.com/songs/song-1", DiskCache(tmp_path, FakeFetcher()))
+def test_reads_a_midi_file_by_its_address(tmp_path):
+    url = "https://example.com/music/tune.mid"
+    song = find_plugin(url).load(url, DiskCache(tmp_path, FakeFetcher()))
     assert song.melody
 ```

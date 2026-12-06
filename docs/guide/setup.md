@@ -37,7 +37,8 @@ Sailor*, in the category **Traditional**.
 
 ## Settings
 
-Environment variables adjust where things are kept and which plugins load:
-`JUST_FANTASTIC_CACHE` (where downloads are kept), `JUST_FANTASTIC_PLUGINS`,
-`JUST_FANTASTIC_NO_PLUGINS` and `JUST_FANTASTIC_HIDE_PLUGIN_SONGS`. See
-[Writing plugins](/guide/plugins#where-plugins-live).
+| Setting | Effect |
+| --- | --- |
+| `make app NO_PLUGINS=1` | Load only the built-in plugin; songs imported through other plugins are hidden until they are loaded again. |
+| `JUST_FANTASTIC_CACHE=DIR` | Keep downloads in `DIR` (default `~/.cache/just_fantastic/downloads`). |
+| `JUST_FANTASTIC_PLUGINS=DIR:DIR` | Load plugins from these folders as well. See [Writing plugins](/guide/plugins#where-plugins-live). |

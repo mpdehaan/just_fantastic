@@ -21,12 +21,13 @@ import os
 STATIC = Path(os.environ.get("JUST_FANTASTIC_STATIC") or Path(__file__).resolve().parent / "static").resolve()
 
 
-def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, soundfont: str | None = None) -> FastAPI:
+def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, soundfont: str | None = None,
+               only: list[str] | None = None) -> FastAPI:
     from just_fantastic.server import library_api, study_api
     from just_fantastic.server.library import Library
 
     app = FastAPI(title="just_fantastic", version=__version__)
-    app.state.library = Library(library_dir)
+    app.state.library = Library(library_dir, only=only)
     app.state.library.seed_once()  # a new library starts with the example song (once), before any request
     cache = Path(cache_dir) if cache_dir else Path(tempfile.mkdtemp(prefix="just_fantastic_"))
     from just_fantastic.fetch import default_cache_dir
@@ -72,12 +73,12 @@ def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, sou
 
 
 def serve(library_dir: str, host: str = "127.0.0.1", port: int = 8765, soundfont: str | None = None,
-          open_browser: bool = True) -> None:
+          open_browser: bool = True, only: list[str] | None = None) -> None:
     import threading
     import webbrowser
 
     import uvicorn
-    app = create_app(library_dir, soundfont=soundfont)
+    app = create_app(library_dir, soundfont=soundfont, only=only)
     url = f"http://{host}:{port}/"
     print(f"just_fantastic is at {url} (library: {app.state.library.root}); Ctrl-C stops it", flush=True)
     if open_browser:

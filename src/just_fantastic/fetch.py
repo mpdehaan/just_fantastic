@@ -5,7 +5,7 @@
 """HTTP access plus an on-disk download cache.
 
 Plugins never talk to the network directly: they ask a ``DiskCache`` for a URL
-together with a cache-relative path (e.g. ``score_file/example-com/songs/tune.mid``).
+together with a cache-relative path (e.g. ``files/example-com/songs/tune.mid``).
 If the file exists it is reused; otherwise it is downloaded once and saved.
 """
 

@@ -23,8 +23,10 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch.HttpFetcher, "get_bytes", NoNetwork.get_bytes)
     monkeypatch.setenv("JUST_FANTASTIC_ERRORS", str(tmp_path / "errors.txt"))
     for name in ("SHEET", "WAV", "NO_SHEET_MUSIC", "REBUILD_SOUND", "REBUILD_SHEETS", "NO_ARTIST_FOLDER",
-                 "JUST_FANTASTIC_PLUGINS", "JUST_FANTASTIC_NO_PLUGINS", "JUST_FANTASTIC_HIDE_PLUGIN_SONGS"):
+                 "JUST_FANTASTIC_PLUGINS"):
         monkeypatch.delenv(name, raising=False)
+    from just_fantastic import plugins as registry
+    monkeypatch.setattr(registry, "_settings", {"builtin_only": False})
 
 
 @pytest.fixture
