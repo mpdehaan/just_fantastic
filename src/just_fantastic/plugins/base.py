@@ -6,12 +6,28 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from just_fantastic import JustFantasticError
 from just_fantastic.fetch import DiskCache
 from just_fantastic.model import Song
 
+API_VERSION = 1  # the plugin interface described in docs/guide/plugins.md
+
+
+class PluginError(JustFantasticError):
+    """A problem a plugin reports to the user in plain words ("this page has no
+    melody"), shown as is; any other exception is reported as a plugin failure."""
+
 
 class Plugin(ABC):
+    """Brings songs into just_fantastic from one kind of address.
+
+    ``name`` identifies the plugin in logs (the app never shows it). ``polite``
+    lists hosts whose requests must be spaced out, as {host: (seconds, (extra
+    random seconds from, to))}; the download cache waits accordingly."""
+
     name: str = "base"
+    api_version: int = API_VERSION
+    polite: dict[str, tuple[float, tuple[float, float]]] = {}
 
     @abstractmethod
     def matches(self, url: str) -> bool:

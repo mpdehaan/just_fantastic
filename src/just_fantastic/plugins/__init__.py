@@ -8,10 +8,13 @@ just_fantastic ships with one: ``ScoreFilePlugin`` reads a single MIDI (or
 MusicXML, ABC, Humdrum) file from a URL you type. It downloads that one file
 into the cache and nothing else: it never searches, browses or crawls.
 
-Other packages add plugins (for sites with their own page formats, say) in
-either of two ways:
+Other plugins are added in any of three ways:
 
-- an entry point in their pyproject.toml, found automatically::
+- folders named in the environment variable ``JUST_FANTASTIC_PLUGINS``
+  (separated by ``:``, or ``;`` on Windows): every ``.py`` file there whose
+  name doesn't start with ``_`` is loaded and its ``plugins()`` called; the
+  folder is put on the import path, so files can share ``_helper.py`` modules;
+- an entry point in a package's pyproject.toml, found automatically::
 
       [project.entry-points."just_fantastic.plugins"]
       mysite = "mypackage.plugins:plugins"   # a callable returning a list of Plugin
@@ -24,37 +27,87 @@ fetches only through the ``DiskCache`` it is given.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from just_fantastic import JustFantasticError
 from just_fantastic.fetch import DiskCache
 from just_fantastic.model import Song
-from just_fantastic.plugins.base import Plugin
+from just_fantastic.plugins.base import API_VERSION, Plugin, PluginError
 from just_fantastic.plugins.score_file import ScoreFilePlugin
 
+__all__ = ["API_VERSION", "Plugin", "PluginError", "find_plugin", "load_song", "plugins", "problems", "register"]
+
 ENTRY_POINT_GROUP = "just_fantastic.plugins"
+PATH_VARIABLE = "JUST_FANTASTIC_PLUGINS"
 
 _registered: list[Plugin] = []
-_loaded_entry_points = {"done": False}
+_loaded = {"done": False}
+_problems: list[str] = []  # plugins that couldn't be loaded, and why (for the log)
 
 
 def register(plugin: Plugin) -> None:
-    """Add a plugin; it is asked before the built-in ones."""
-    if not any(type(p) is type(plugin) for p in _registered):
-        _registered.append(plugin)
-
-
-def _load_entry_points() -> None:
-    if _loaded_entry_points["done"]:
+    """Add a plugin; it is asked before the built-in ones. Its ``polite``
+    hosts are spaced out by the download cache."""
+    from just_fantastic import fetch
+    if any(type(p) is type(plugin) for p in _registered):
         return
-    _loaded_entry_points["done"] = True
+    if getattr(plugin, "api_version", API_VERSION) > API_VERSION:
+        _problems.append(f"{type(plugin).__name__} needs a newer just_fantastic (plugin API {plugin.api_version})")
+        return
+    _registered.append(plugin)
+    fetch.POLITE_HOSTS.update(getattr(plugin, "polite", {}) or {})
+
+
+def _load_folder(folder: Path) -> None:
+    import importlib.util
+    import sys
+    if not folder.is_dir():
+        _problems.append(f"{PATH_VARIABLE}: no such folder {folder}")
+        return
+    if str(folder) not in sys.path:
+        sys.path.insert(0, str(folder))
+    for file in sorted(folder.glob("*.py")):
+        if file.name.startswith("_"):
+            continue
+        name = f"just_fantastic_plugin_{abs(hash(str(folder))):x}_{file.stem}"
+        try:
+            spec = importlib.util.spec_from_file_location(name, file)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+            if not hasattr(module, "plugins"):
+                continue  # a helper, not a plugin
+            for plugin in module.plugins():
+                register(plugin)
+        except Exception as exc:  # a broken plugin is reported and skipped, never fatal
+            _problems.append(f"{file}: {type(exc).__name__}: {exc}")
+
+
+def _load() -> None:
+    if _loaded["done"]:
+        return
+    _loaded["done"] = True
+    import os
+    for entry in filter(None, os.environ.get(PATH_VARIABLE, "").split(os.pathsep)):
+        _load_folder(Path(entry).expanduser().resolve())
     from importlib.metadata import entry_points
     for ep in entry_points(group=ENTRY_POINT_GROUP):
-        for plugin in ep.load()():
-            register(plugin)
+        try:
+            for plugin in ep.load()():
+                register(plugin)
+        except Exception as exc:
+            _problems.append(f"entry point {ep.name}: {type(exc).__name__}: {exc}")
+
+
+def problems() -> list[str]:
+    """Plugins that couldn't be loaded, and why."""
+    _load()
+    return list(_problems)
 
 
 def plugins() -> list[Plugin]:
     """Every plugin, registered ones first, then the built-in URL plugin."""
-    _load_entry_points()
+    _load()
     return [*_registered, ScoreFilePlugin()]
 
 

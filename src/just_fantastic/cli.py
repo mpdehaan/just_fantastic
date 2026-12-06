@@ -30,7 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("songs", nargs="+", metavar="SONG", help="MIDI files (or score files), or URLs of them")
     p.add_argument("--title", help="the song's title, when the file doesn't name it (one song only)")
     p.add_argument("--artist", help="the song's artist or composer, when the file doesn't name it")
-    p.add_argument("--cache-dir", default="cache_dir", help="where songs given by URL are kept (default: cache_dir)")
+    p.add_argument("--cache-dir", default=None,
+                   help="where downloads are kept for good (default: $JUST_FANTASTIC_CACHE or ~/.cache/just_fantastic/downloads)")
     add_output_arguments(p)
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
@@ -40,7 +41,8 @@ def load(song: str, args: argparse.Namespace) -> Song:
     if urlparse(song).scheme in ("http", "https"):
         from just_fantastic.fetch import DiskCache, HttpFetcher
         from just_fantastic.plugins import load_song
-        loaded = load_song(song, DiskCache(args.cache_dir, HttpFetcher()))
+        from just_fantastic.fetch import default_cache_dir
+        loaded = load_song(song, DiskCache(args.cache_dir or default_cache_dir(), HttpFetcher()))
         if args.title:
             loaded.title = args.title
         if args.artist:

@@ -40,6 +40,15 @@ class Fetcher(Protocol):
 POLITE_HOSTS: dict[str, tuple[float, tuple[float, float]]] = {}
 _last_request: dict[str, float] = {}
 
+# Called as on_wait(host, seconds) before a polite wait (the app shows it as progress).
+ON_WAIT: dict = {"callback": None}
+
+
+def default_cache_dir() -> Path:
+    """Where downloads are kept for good, so nothing is downloaded twice:
+    $JUST_FANTASTIC_CACHE, or ~/.cache/just_fantastic/downloads."""
+    return Path(os.environ.get("JUST_FANTASTIC_CACHE") or "~/.cache/just_fantastic/downloads").expanduser()
+
 
 # When True, nothing is downloaded: anything not already cached is an error.
 # Songbooks set this, because they are made only from songs already built.
@@ -60,6 +69,8 @@ def _wait_for(url: str) -> None:
         remaining = _last_request[key] + gap - time.monotonic()
         if remaining > 0:
             print(f"(waiting {remaining:.0f} seconds before the next request to {key})", flush=True)
+            if ON_WAIT["callback"]:
+                ON_WAIT["callback"](key, remaining)
             time.sleep(remaining)
     _last_request[key] = time.monotonic()
 

@@ -29,7 +29,8 @@ def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, sou
     app.state.library = Library(library_dir)
     app.state.library.seed_once()  # a new library starts with the example song (once), before any request
     cache = Path(cache_dir) if cache_dir else Path(tempfile.mkdtemp(prefix="just_fantastic_"))
-    app.state.download_cache = cache / "downloads"
+    from just_fantastic.fetch import default_cache_dir
+    app.state.download_cache = default_cache_dir()  # kept for good: nothing is downloaded twice
     app.state.soundfont = soundfont
 
     @app.exception_handler(JustFantasticError)
