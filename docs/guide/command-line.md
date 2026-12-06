@@ -44,3 +44,16 @@ make -f Makefile.study help    # or one at a time
 ```
 
 ![Page 1 of a learn packet](/screenshots/learn-packet.png)
+
+## Public-domain collections
+
+```sh
+just_fantastic collections list
+just_fantastic collections download [NAME...] [--yes] [--force-redownload] [--composer grieg]
+just_fantastic collections add [NAME...] [--composer reels] [--library DIR]
+```
+
+`download` asks before each collection, showing its source and license; `add`
+puts the downloaded songs in the library. `make collections` runs both. See
+[Public-domain collections](/guide/collections).
+

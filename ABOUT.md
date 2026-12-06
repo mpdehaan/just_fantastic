@@ -20,6 +20,23 @@ Early development. Placeholder text; details to follow.
 - Music analysis: music21. PDFs: ReportLab. MIDI: mido.
 - Application: Vue, Vite, FastAPI.
 
+### Public-domain collections
+
+The collections script (`make collections`) downloads these on request; each
+keeps its own license:
+
+- Public Domain Song Anthology, by David Berger and Chuck Israels: CC0.
+- OpenEWLD (open Wikifonia lead sheets), by Federico Simonetta: public-domain
+  scores, MIT for the database.
+- Nottingham Music Database, cleaned by Jukedeck: GPL-3.0.
+- The Session (Jeremy Keith and contributors): published openly for reuse;
+  the tunes are traditional.
+- KernScores Humdrum encodings by Craig Stuart Sapp: Scott Joplin rags, Chopin
+  mazurkas, and Haydn, Mozart and Beethoven piano sonatas (public-domain music);
+  Bach 370 chorales (CC BY-NC-SA 4.0).
+- The Mutopia Project and its contributors: public domain or Creative Commons,
+  piece by piece.
+
 ## License
 
 just_fantastic is free software, licensed under the GNU General Public License,

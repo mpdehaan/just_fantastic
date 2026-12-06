@@ -17,7 +17,9 @@ note as it sounds.
 
 Everything runs on the user's computer. The server listens on `127.0.0.1`
 only (the sections below name the files behind each part of the diagram); the program downloads nothing except songs the user imports from an
-address, and those through a cache that keeps every file for good.
+address, and those through a cache that keeps every file for good. The
+public-domain collections are downloaded by a separate command-line script,
+never by the app or the server.
 
 ```mermaid
 flowchart TB
@@ -30,6 +32,7 @@ flowchart TB
     IMPORTER["<b>Importer</b><br/>MIDI, ABC, MusicXML, krn"]
     OUT["<b>Outputs</b><br/>PDF, MIDI, WAV"]
     MODEL["<b>Song model and theory</b>"]
+    COLL["<b>Collections script</b><br/>command line only"]
 
     APP -- "JSON over HTTP" --> SERVER
     SERVER --> STUDY
@@ -42,6 +45,8 @@ flowchart TB
     STUDY --> MODEL
     IMPORTER --> MODEL
     OUT --> MODEL
+    COLL -- "downloads" --> CACHE
+    COLL -- "songs" --> LIB
 ```
 
 ## The song model
@@ -221,6 +226,29 @@ sequenceDiagram
     Dialog->>Jobs: poll the job's status
     Jobs-->>Dialog: queued, waiting, downloading, added, skipped or failed, per address
 ```
+
+## The collections script
+
+`collections/` downloads whole public-domain collections and adds their songs to
+the library. It runs only from the command line (`just_fantastic collections`,
+`make collections`); nothing in the server imports it.
+
+- `sources.py`: the collections (name, source address, license) and the
+  downloader. It asks `fetch.download` for each archive, keeps only the files a
+  reader needs in `~/.cache/just_fantastic/collections/<name>/`, and marks the
+  folder complete. A collection marked complete is never fetched again; with
+  `--force-redownload` the new download goes into a side folder that replaces
+  the old one only once it has finished.
+- `cli.py`: `list`, `download` (shows each collection's source and license and
+  asks before downloading; `--yes` for scripted runs; without a terminal it
+  skips) and `add`.
+- `catalog.py`: every song in a downloaded collection (composer, title, key)
+  from file headers, cached in `.index.json`.
+- `readers.py`: one catalog entry into a `Song`, and its original file (a
+  score file, or one tune cut out of a book of tunes as ABC).
+- `to_library.py`: songs into `Collections/<collection>/<composer>/<song>`,
+  each with `song.json` and `original.<ext>`; `.collections_index.json` in the
+  library records what was added, so a rerun adds only new songs.
 
 ## The study sheets
 

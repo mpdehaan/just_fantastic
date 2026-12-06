@@ -8,6 +8,7 @@
     just_fantastic https://example.com/tune.mid --output-all     (one file, by URL)
     just_fantastic serve                                          (the app, in your browser)
     just_fantastic import URL... --category "Rock/1980s"          (songs into the library)
+    just_fantastic collections list|download|add                 (public-domain collections)
 
 A song can be a MIDI file on disk (or MusicXML, ABC, Humdrum), or the URL of
 one, which is downloaded once into --cache-dir. Installed plugins can read
@@ -127,6 +128,9 @@ def main(argv: list[str] | None = None) -> int:
         return serve_main(argv[1:])
     if argv[:1] == ["import"]:
         return import_main(argv[1:])
+    if argv[:1] == ["collections"]:
+        from just_fantastic.collections.cli import main as collections_main
+        return collections_main(argv[1:])
     try:
         run(argv)
     except JustFantasticError as exc:

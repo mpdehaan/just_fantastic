@@ -23,7 +23,7 @@ CATEGORY ?=
 DOCS_PORT ?= 8798
 OUTPUT  ?= output
 
-.PHONY: help install test check-nav web app song study import docs serve-docs publish-docs docs-screenshots soundfont
+.PHONY: help install test collections collections-list check-nav web app song study import docs serve-docs publish-docs docs-screenshots soundfont
 
 help:
 	@echo "make install            create $(VENV) and install just_fantastic with its test tools"
@@ -34,6 +34,9 @@ help:
 	@echo "make test               run the tests"
 	@echo "make check-nav          click every node of the app's sidebar in a real browser (Chrome) and check each opens its page"
 	@echo "make import CATEGORY='Rock/1980s' URLS='url url…'   songs from addresses into the library"
+	@echo "make collections [NAMES='joplin nottingham'] [COMPOSER=x] [YES=1] [FORCE_REDOWNLOAD=1] [LIBRARY=dir]"
+	@echo "                         download public-domain collections (asks before each) and add their songs to the library"
+	@echo "make collections-list    the collections, their sources and licenses, and which are downloaded"
 	@echo "make docs               build the documentation site into web_docs/"
 	@echo "make serve-docs         show the built site in your browser (builds it first if needed; port $(DOCS_PORT))"
 	@echo "make publish-docs       publish web_docs/ to the gh-pages branch (after main is pushed)"
@@ -97,6 +100,15 @@ publish-docs:
 import: install
 	@test -n "$(URLS)" || (echo "usage: make import CATEGORY='Rock/1980s' URLS='https://… https://…'"; exit 2)
 	$(BIN)/just_fantastic import $(URLS) --category "$(CATEGORY)" $(if $(LIBRARY),--library="$(LIBRARY)")
+
+collections: install
+	$(BIN)/just_fantastic collections download $(NAMES) $(if $(COMPOSER),--composer "$(COMPOSER)") \
+		$(if $(YES),--yes) $(if $(FORCE_REDOWNLOAD),--force-redownload)
+	$(BIN)/just_fantastic collections add $(NAMES) \
+		$(if $(COMPOSER),--composer "$(COMPOSER)") $(if $(LIBRARY),--library="$(LIBRARY)")
+
+collections-list: install
+	$(BIN)/just_fantastic collections list
 
 docs-screenshots: install web
 	$(BIN)/python docs/screenshots.py

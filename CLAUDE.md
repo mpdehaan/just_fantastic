@@ -8,7 +8,10 @@ a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE
 - Network access only in src/just_fantastic/fetch.py; plugins download only through the cache,
   and nothing is downloaded twice.
 - Name no specific music websites or other projects in code, docs or rules; support for a
-  site belongs in an external plugin.
+  site belongs in an external plugin. The one exception is the public-domain collections
+  script (src/just_fantastic/collections/, command line only, never the app or server),
+  which names its collections, asks before each download, and credits each license in
+  ABOUT.md and docs/guide/collections.md.
 - Every source file starts with the GPLv3 header (tests/test_boundary.py checks it).
 - Screen and paper match: app pages follow the printed PDFs' look and colors. A design change
   to one PDF page applies to every PDF containing that page.

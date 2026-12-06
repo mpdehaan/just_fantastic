@@ -156,6 +156,27 @@ class HttpFetcher:
         return resp.content
 
 
+def download(url: str, limit_mb: int = 150, timeout: int = 120) -> bytes:
+    """A whole file, streamed, refusing anything much larger than ``limit_mb``
+    (the collections script's archives). Spaced out like other requests."""
+    _wait_for(url)
+    _mark_download()
+    print(f"downloading {url}", flush=True)
+    try:
+        resp = requests.get(url, timeout=timeout, stream=True, headers={"User-Agent": USER_AGENT})
+        resp.raise_for_status()
+        data = bytearray()
+        for chunk in resp.iter_content(1 << 16):
+            data.extend(chunk)
+            if len(data) > limit_mb * 1_000_000:
+                raise JustFantasticError(f"refused: {url} is much larger than expected")
+    except requests.RequestException as exc:
+        raise JustFantasticError(f"could not fetch {url}: {exc}") from exc
+    finally:
+        _done(url)
+    return bytes(data)
+
+
 def slug(text: str) -> str:
     """Make a safe single path component: 'Joe Smith' -> 'joe-smith'."""
     s = re.sub(r"[^a-z0-9._-]+", "-", text.strip().lower()).strip("-.")

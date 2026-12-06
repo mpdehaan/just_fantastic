@@ -33,6 +33,15 @@ make app         # sets everything up the first time, then opens the app in your
 
 `make help` lists everything else.
 
+To fill the library with public-domain music, run the collections script:
+
+```sh
+make collections   # asks before downloading each collection, then adds its songs to the library
+```
+
+It is a command-line script; the app and its server never download
+collections. See [Collections](https://mpdehaan.github.io/just_fantastic/guide/collections).
+
 ## The app
 
 A sidebar opens and closes; its sections are **Scales**, **Chords**, **Circle
@@ -83,4 +92,5 @@ A plugin brings songs in from a kind of URL. just_fantastic comes with one:
 a single MIDI or score file from a URL you type; it never searches or browses
 sites. Other packages can add plugins through the `just_fantastic.plugins`
 entry point (see `src/just_fantastic/plugins/__init__.py`). The program
-itself downloads nothing except a file you give it by URL.
+itself downloads nothing except a file you give it by URL, and the public-domain
+collections when you run the collections script.

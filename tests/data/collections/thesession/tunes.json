@@ -1,0 +1,10 @@
+[
+ {"tune_id": "1", "setting_id": "10", "name": "Wellerman, The", "type": "polka", "meter": "2/4", "mode": "Aminor",
+  "abc": "E|A2 AA|c2 AA|A2 AA|c2 e2|", "date": "", "username": "test", "composer": ""},
+ {"tune_id": "1", "setting_id": "11", "name": "Wellerman, The", "type": "polka", "meter": "2/4", "mode": "Aminor",
+  "abc": "E|\"Am\"A2 AA|c2 AA|\"Dm\"d2 dd|f2 d2|\"Am\"A2 AA|\"E7\"B2 ^G2|\"Am\"A4|", "date": "", "username": "test", "composer": ""},
+ {"tune_id": "2", "setting_id": "20", "name": "Drunken Sailor", "type": "reel", "meter": "4/4", "mode": "Ddorian",
+  "abc": "A2AA A2AA|A2D2 F2A2|G2GG G2GG|G2C2 E2G2|", "date": "", "username": "test", "composer": ""},
+ {"tune_id": "3", "setting_id": "30", "name": "Planxty Test", "type": "waltz", "meter": "3/4", "mode": "Gmajor",
+  "abc": "G2 B2 d2|g6|", "date": "", "username": "test", "composer": "Turlough O'Carolan"}
+]
