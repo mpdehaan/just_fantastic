@@ -57,10 +57,10 @@ STYLES: list[Style] = [
         "Sequenced Bass", "Sixteenths on the root, jumping an octave at fixed steps.",
         "A sequencer bass plays the root in constant sixteenths, jumping up an octave on the same "
         "steps every bar. When the chord changes, the whole pattern moves to the new root without "
-        "changing shape (here C, then F).",
+        "changing shape (here [C], then [F]).",
         "Synth pop, new wave, Italo disco and electronic dance music.",
         ["The octave jumps fall on the 3rd, 6th, 11th and 14th sixteenths of every bar.",
-         "Bar 2 is the same pattern on F: move the hand, keep the fingering.",
+         "Bar 2 is the same pattern on [F]: move the hand, keep the fingering.",
          "Short and even: let each note stop before the next."],
         _steps("L", ["C2", "C2", "C3", "C2", "C2", "C3", "C2", "C2", "C2", "C2", "C3", "C2", "C2", "C3", "C2", "C2"])
         + _steps("L", ["F2", "F2", "F3", "F2", "F2", "F3", "F2", "F2", "F2", "F2", "F3", "F2", "F2", "F3", "F2", "F2"],
@@ -88,13 +88,13 @@ STYLES: list[Style] = [
         [Hit("L", b + k / 4, 0.2, chord("C2")) for b in range(8) for k in (1, 2, 3)],
         bpm=128, split=4, program=SYNTH_BASS, say=KICK),
     Style(
-        "Acid Line", "A one-bar sixteenth riff on C, Bb, Eb and the octave.",
+        "Acid Line", "A one-bar sixteenth riff on [C], [Bb], [Eb] and the octave.",
         "A one-note-at-a-time sixteenth line, mostly on the root with steps to the flat 7th, the "
         "octave and the flat 3rd, some notes accented, some held and gliding into the next. The same "
         "bar repeats while a knob slowly changes the sound.",
         "Acid house, techno and their descendants.",
         ["Learn it slowly in sixteenths: the gaps (rests) are part of the riff.",
-         "The long Eb is tied over two steps; on a synth it would glide into the next C.",
+         "The long [Eb] is tied over two steps; on a synth it would glide into the next [C].",
          "Once the notes run by themselves, play with accents: lean on the octave jumps."],
         _steps("L", _ACID) + _steps("L", _ACID, start=4),
         chord="Cm", bpm=126, split=4, program=SYNTH_BASS),
@@ -102,10 +102,10 @@ STYLES: list[Style] = [
         "Gated Pad", "A held chord chopped into a sixteenth rhythm.",
         "A pad chord that would normally be held is switched on and off in a fixed sixteenth "
         "rhythm, so it pulses with the beat. The rhythm stays the same while the chords change, "
-        "here C then Am, sharing two notes.",
+        "here [C] then [Am], sharing two notes.",
         "Trance, electronic dance music and dance pop.",
         ["Keep the hand on the chord and bounce on the rhythm: the hand never leaves the shape.",
-         "C to Am: only G moves, down to A; C and E stay.",
+         "[C] to [Am]: only [G] moves, down to [A]; [C] and [E] stay.",
          "The pattern is the same in both bars: learn it as a word, not counts."],
         [Hit("R", bar * 4 + k / 4, 0.2, chord(*names)) for bar, names in ((0, ("C4", "E4", "G4")), (1, ("A3", "C4", "E4")))
          for k in (0, 1, 3, 4, 6, 8, 9, 11, 12, 14)],
@@ -114,10 +114,10 @@ STYLES: list[Style] = [
     Style(
         "Dance Chord Stabs", "One short minor-seventh chord on a syncopated rhythm, moved in parallel.",
         "A single short chord, usually a minor or minor 7th, played on a syncopated sixteenth "
-        "pattern and moved up or down in parallel, the same shape on a new root. Here Cm7, then "
-        "Fm7, the same shape a fifth lower.",
+        "pattern and moved up or down in parallel, the same shape on a new root. Here [Cm7], then "
+        "[Fm7], the same shape a fifth lower.",
         "House, garage and dance pop.",
-        ["Keep the hand in the Cm7 shape and move the whole shape down a fifth: C Eb G Bb becomes F Ab C Eb.",
+        ["Keep the hand in the [Cm7] shape and move the whole shape down a fifth: [C] [Eb] [G] [Bb] becomes [F] [Ab] [C] [Eb].",
          "The hits fall on 1, the \"a of 1\", the \"& of 2\", the \"& of 3\" and the \"e of 4\".",
          "Short and punchy: every stab exactly the same length."],
         [Hit("R", bar * 4 + s, 0.25, chord(*names)) for bar, names in ((0, ("C4", "Eb4", "G4", "Bb4")),
@@ -127,22 +127,22 @@ STYLES: list[Style] = [
     Style(
         "Long Sub-Bass", "One very low root per chord, held.",
         "Under busy drums the bass is often just one deep root per chord, held for the whole chord, "
-        "felt more than heard. Here C for a bar, then A for Am; on a synth the second note often "
+        "felt more than heard. Here [C] for a bar, then [A] for [Am]; on a synth the second note often "
         "glides down from the first.",
         "Electronic music, modern pop, hip hop and film.",
         ["Hold each note for its whole length: no gaps between them.",
          "Play it low: on a small speaker you may hardly hear it.",
-         "If your synth has glide (portamento), turn it on and slide from C down to A."],
+         "If your synth has glide (portamento), turn it on and slide from [C] down to [A]."],
         [Hit("L", 0, 4, chord("C2")), Hit("L", 4, 4, chord("A1"))],
         chords=[(0, "C"), (4, "Am")], bpm=90, program=SYNTH_BASS),
     Style(
-        "Bell-Tone Ostinato", "A three-note figure in eighths, G always on top.",
+        "Bell-Tone Ostinato", "A three-note figure in eighths, [G] always on top.",
         "A small repeating figure on a bell-like sound: three notes in eighths, which fall into 3 + 3 "
-        "+ 2 groups against the beat. The top note stays on G, the key's 5th, while the lower notes "
-        "follow the chord: C and E, then A and E for Am.",
+        "+ 2 groups against the beat. The top note stays on [G], the key's 5th, while the lower notes "
+        "follow the chord: [C] and [E], then [A] and [E] for [Am].",
         "Synth pop, new wave and modern pop.",
-        ["Bar 1: G E C, G E C, G E: the accents fall on 1, the \"& of 2\" and 4.",
-         "Bar 2: the C becomes A for Am, and the G stays put.",
+        ["Bar 1: [G] [E] [C], [G] [E] [C], [G] [E]: the accents fall on 1, the \"& of 2\" and 4.",
+         "Bar 2: the [C] becomes [A] for [Am], and the [G] stays put.",
          "Keep it light and even; it sits above everything else."],
         [Hit("R", i / 2, 0.45, chord(x)) for i, x in enumerate(["G5", "E5", "C5"] * 2 + ["G5", "E5"])]
         + [Hit("R", 4 + i / 2, 0.45, chord(x)) for i, x in enumerate(["G5", "E5", "A4"] * 2 + ["G5", "E5"])],
@@ -151,10 +151,10 @@ STYLES: list[Style] = [
     Style(
         "House Piano Stabs", "Short chords in 3 + 3 + 2 sixteenths over a four-on-the-floor kick.",
         "Short piano chords on a 3 + 3 + 2 sixteenth grouping (on 1, the \"a of 1\" and the \"& of 2\") "
-        "against a kick on every beat. The top note barely moves: C stays on top as C becomes Am.",
+        "against a kick on every beat. The top note barely moves: [C] stays on top as [C] becomes [Am].",
         "House and dance pop.",
         ["Count sixteenths in each half bar: hits on 1, 4 and 7 of eight.",
-         "C to Am: E and C stay, only G moves up to A.",
+         "[C] to [Am]: [E] and [C] stay, only [G] moves up to [A].",
          "Bright and short: a piano sound, every chord clipped."],
         [Hit("R", bar * 4 + h * 2 + s, 0.25, chord(*names)) for bar, names in ((0, ("E4", "G4", "C5")),
                                                                               (1, ("E4", "A4", "C5")))
@@ -166,7 +166,7 @@ STYLES: list[Style] = [
         "from dull and dark to bright. Here the opening is drawn as the green filter line over the bars "
         "(and the audio example swells in volume, the nearest General MIDI can do).",
         "Synth pop, trance and dance builds, film scores.",
-        ["Hold Cmaj7 for both bars without restriking.",
+        ["Hold [Cmaj7] for both bars without restriking.",
          "On a synth, turn the filter cutoff knob slowly up as the line rises.",
          "Time the sweep to finish just as the next section starts."],
         [Hit("R", 0, 8, chord("C4", "E4", "G4", "B4")), Hit("L", 0, 8, chord("C3"))],
@@ -177,7 +177,7 @@ STYLES: list[Style] = [
 
 
 SHEET = Sheet("Synth and Electronic Accompaniment", "Synth", "Synth and electronic patterns",
-              "Eleven patterns from synth pop and dance music, on C (Cm where the style is minor). Most "
+              "Eleven patterns from synth pop and dance music, on [C] ([Cm] where the style is minor). Most "
               "are machine-steady sixteenths: practice with a metronome as the kick drum, keep every "
               "note the same length, and let the rhythm do the work.",
               STYLES, "accompaniment_synth_examples")

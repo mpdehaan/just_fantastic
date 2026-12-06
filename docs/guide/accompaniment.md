@@ -35,7 +35,9 @@ The styles are written over C, and every accompaniment page starts there.
 minor. The choice applies to every accompaniment page at once (contents pages,
 style pages and the organ page), is remembered, and is kept in the address
 (for example `?chord=Dm`). Notes, chord symbols, colors, the playback and the
-lit keys all follow it. The printed PDFs stay in C.
+lit keys all follow it, and so do the words: each page's description and tips
+name the notes and chords of the chosen chord ("Fingers 5 – 1 – 3 – 1 on
+D – A – F – A" over D minor). The printed PDFs stay in C.
 
 ![Alberti bass over D minor, with the chord picker open](/screenshots/accompaniment-chord.png)
 

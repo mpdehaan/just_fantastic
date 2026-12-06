@@ -131,3 +131,61 @@ def test_the_styles_listing_for_the_song_picker(client):
     assert sheets[0]["key"] == "basics"
     assert any(s["id"] == "basics:alberti-bass" for s in sheets[0]["styles"])
     assert sum(len(s["styles"]) for s in sheets) == sum(len(acc.load_sheet(n).styles) for n in acc.available_sheets())
+
+
+# ---- the words follow the chosen chord
+
+def _texts(style):
+    return [style.summary, style.description, style.on_organ, *style.tips]
+
+
+def _in_sheet(sheet, name):
+    return next(s for s in acc.load_sheet(sheet).styles if s.name == name)
+
+
+def test_bracketed_notes_and_chords_move_with_the_chord():
+    assert acc.fit_text("[C]–[G]–[E]–[G]", 2, "minor") == "D–A–F–A"
+    assert acc.fit_text("For [C major 7]: [C], [E] and [B]; then [G7].", 10, "major") == "For Bb major 7: Bb, D and A; then F7."
+    assert acc.fit_text("the octave [C4]-[C5], up to [G3]", 8, "major") == "the octave Ab3-Ab4, up to Eb3"
+    assert acc.fit_text("[Cm]: [Eb] and [G]", 4, "major", home="minor") == "E: G# and B"  # a minor style on a major chord
+    assert acc.fit_text("[=Eb] into [E]", 9, "minor") == "C into C"  # [=..] moves with the root only
+    assert acc.fit_text("[=Eb] into [=E]", 9, "minor") == "C into C#"
+
+
+def test_in_c_the_words_are_as_written():
+    for sheet in acc.available_sheets():
+        sh = acc.load_sheet(sheet)
+        assert acc.fit_text(sh.intro, 0, "major") == acc.plain(sh.intro)
+        for style in sh.styles:
+            for text in _texts(acc.fit_to_chord(style, 0, acc.home_quality(style))):
+                assert "[" not in text and "]" not in text, text
+
+
+def test_the_styles_words_say_the_chosen_chord():
+    alberti = acc.fit_to_chord(_in_sheet("", "Alberti Bass"), 2, "minor")
+    assert "(D–A–F–A)" in alberti.description and "on D – A – F – A" in alberti.tips[0]
+    pad = acc.fit_to_chord(_in_sheet("organ", "Pad with Swells"), 2, "major")
+    assert pad.tips[0].startswith("Going D to G the D stays down: F# moves up to G and A up to B.")
+    tango = acc.fit_to_chord(_in_sheet("latin", "Tango and Milonga"), 4, "major")
+    assert "this one is on E." in tango.description and "the D# on the" in tango.tips[0]
+
+
+def test_every_example_note_in_the_words_is_bracketed():
+    """A note or chord name written without brackets wouldn't follow the chosen chord."""
+    import re
+    loose = re.compile(r"(?<![A-Za-z#=\[])[A-G][#b]?(?:\d|maj7|m7|m|7|6|9|dim|\+)?(?![A-Za-z0-9#\]'])")
+    allowed = re.compile(r"middle C|\bA (?=[a-z])|the [AB] form")  # a place on the keyboard, the article, voicing names
+    for sheet in acc.available_sheets():
+        sh = acc.load_sheet(sheet)
+        for text in [sh.heading, sh.intro, *(t for s in sh.styles for t in _texts(s))]:
+            bare = allowed.sub("", re.sub(r"\[[^\]]*\]", "", text))
+            assert not loose.findall(bare), text
+
+
+def test_the_api_returns_the_words_for_the_chosen_chord(client):
+    dm = client.get("/api/accompaniment/classical", params={"chord": "Dm"}).json()
+    assert "[" not in dm["heading"] + dm["intro"] and dm["heading"].endswith("on D")
+    basics = client.get("/api/accompaniment/basics").json()
+    alberti = next(s for s in basics["styles"] if s["slug"] == "alberti-bass")
+    assert "(C–G–E–G)" in alberti["description"]
+    assert all("[" not in s["summary"] for g in client.get("/api/accompaniment/styles").json()["sheets"] for s in g["styles"])

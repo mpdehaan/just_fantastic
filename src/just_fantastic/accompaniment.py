@@ -164,13 +164,13 @@ STYLES: list[Style] = [
         "Hymns and chorales, rock and pop piano ballads (\"Let It Be\", \"Imagine\"), and any time a "
         "singer just needs the beat and the harmony.",
         ["Keep the three right-hand fingers landing at exactly the same instant; listen for one sound, not three.",
-         "Bar 2 plays the same chord one shape higher (E G C, the first inversion): moving between "
+         "Bar 2 plays the same chord one shape higher ([E] [G] [C], the first inversion): moving between "
          "shapes keeps a block-chord part from sounding stuck.",
          "Then vary the rhythm: half notes for a slow song, eighths for a driving one."],
         _repeat("L", [(0, 2, (C2, C3)), (2, 2, (C2, C3))])
         + _repeat("R", [(b, 1, TRIAD) for b in range(4)], times=1)
         + _repeat("R", [(4 + b, 1, TRIAD_UP) for b in range(4)], times=1),
-        on_organ='Put the bass on the pedals (C on 1 and 3) and play the right hand as written, each chord held its full length: nothing sustains it for you.',
+        on_organ='Put the bass on the pedals ([C] on 1 and 3) and play the right hand as written, each chord held its full length: nothing sustains it for you.',
         bpm=90,
         say=_say_each_bar([(0, "BOTH"), (1, "chord"), (2, "BOTH"), (3, "chord")])),
     Style(
@@ -181,7 +181,7 @@ STYLES: list[Style] = [
         "Romantic piano music, film scores, \"Für Elise\"'s left hand, and the opening of countless "
         "pop ballads.",
         ["Hold the sustain pedal through each bar so the notes ring together; lift it as the chord changes.",
-         "The left hand plays up to G3, then the right hand takes over at middle C: practice the hand-off "
+         "The left hand plays up to [G3], then the right hand takes over at middle C: practice the hand-off "
          "slowly until you can't hear the join.",
          "Try it as triplets (three notes a beat) for a gentler, rolling feel."],
         [Hit("L" if p < C4 else "R", i / 2, 0.5, (p,)) for i, p in enumerate(_ARPEGGIO + _ARPEGGIO[::-1])],
@@ -191,10 +191,10 @@ STYLES: list[Style] = [
     Style(
         "Alberti Bass", "Low – high – middle – high, over and over.",
         "The left hand plays the notes of a triad in a repeating lowest-highest-middle-highest "
-        "pattern (C–G–E–G), creating a smooth, flowing pulse common in Classical-era music like "
+        "pattern ([C]–[G]–[E]–[G]), creating a smooth, flowing pulse common in Classical-era music like "
         "Mozart. The hand stays in one place: the fingers do the work, not the arm.",
         "Mozart's Piano Sonata in C (K. 545), Haydn and Clementi sonatinas, and many beginner pieces.",
-        ["Fingers 5 – 1 – 3 – 1 on C – G – E – G, the hand never moving.",
+        ["Fingers 5 – 1 – 3 – 1 on [C] – [G] – [E] – [G], the hand never moving.",
          "Keep it quiet and even: the right hand sings the melody on top.",
          "Say \"low high mid high\" as you play until the pattern runs by itself."],
         _repeat("L", [(i / 2, 0.5, (p,)) for i, p in enumerate([C3, G3, E3, G3] * 2)]),
@@ -205,15 +205,15 @@ STYLES: list[Style] = [
         "Boom-Chick", "Root, chord, fifth, chord: the alternating bass.",
         "Similar to stride, the bass alternates between the root on beat 1 and the fifth of the chord "
         "on beat 3, with the chord on beats 2 and 4. Here the right hand plays the \"chick\" so "
-        "the left hand only has to rock between C and G; on its own the left hand can do both, "
+        "the left hand only has to rock between [C] and [G]; on its own the left hand can do both, "
         "as in stride.",
         "Country, folk, bluegrass, polka and marches (\"Oh! Susanna\", \"You Are My Sunshine\").",
-        ["The bass falls from C down to G, the fifth below; it doesn't climb.",
+        ["The bass falls from [C] down to [G], the fifth below; it doesn't climb.",
          "Make the booms full and the chicks short and lighter.",
          "In 3/4 the same idea is the waltz: boom – chick – chick."],
         _repeat("L", [(0, 1, (C3,)), (2, 1, (G2,))])
         + _repeat("R", [(1, 0.6, TRIAD), (3, 0.6, TRIAD)]),
-        on_organ='The booms go on the pedals (C, then G), the left hand plays the chicks, short and detached.',
+        on_organ='The booms go on the pedals ([C], then [G]), the left hand plays the chicks, short and detached.',
         bpm=112,
         say=_say_each_bar([(0, "BOOM"), (1, "chick"), (2, "BOOM"), (3, "chick")])),
     Style(
@@ -224,7 +224,7 @@ STYLES: list[Style] = [
         "which leaves the right hand free for the tune.",
         "Ragtime and Harlem stride: Scott Joplin's \"The Entertainer\", Fats Waller, James P. Johnson.",
         ["Look at the jump, not the keys: aim for the chord before you play the bass.",
-         "Bar 2 drops to the fifth (G) on beat 3, as stride players do to keep the bass moving.",
+         "Bar 2 drops to the fifth ([G]) on beat 3, as stride players do to keep the bass moving.",
          "Start slowly; stride is about accuracy first and speed much later."],
         _repeat("L", [(0, 1, (C2, C3)), (1, 0.6, MID_CHORD), (2, 1, (C2, C3)), (3, 0.6, MID_CHORD)], times=1)
         + _repeat("L", [(4, 1, (C2, C3)), (5, 0.6, MID_CHORD), (6, 1, (G1, G2)), (7, 0.6, MID_CHORD)], times=1),
@@ -238,7 +238,7 @@ STYLES: list[Style] = [
         "root, the notes between walk through the chord and the scale, and the last note "
         "leads into the next chord.",
         "Swing, bebop and jazz standards, boogie-woogie, and the double bass line of a jazz trio.",
-        ["Here the walk stays on C: up C D E G, back A G E D, and the D steps back into C as it repeats.",
+        ["Here the walk stays on [C]: up [C] [D] [E] [G], back [A] [G] [E] [D], and the [D] steps back into [C] as it repeats.",
          "To walk to a new chord, make beat 4 a step above or below its root.",
          "Swing the right-hand chords on 2 and 4 and keep them short, like a drummer's hi-hat."],
         [Hit("L", b, 1, (p,)) for b, p in enumerate([C2, D2, E2, G2, A2, G2, E2, D2])]
@@ -257,7 +257,7 @@ STYLES: list[Style] = [
          "Once it runs by itself, sing or hum a melody over it."],
         _repeat("L", [(0, 1.5, (C2, C3)), (1.5, 1.5, (C2, C3)), (3, 1, (C2, C3))])
         + _eighths("R", [E4, G4, C5, G4] * 4),
-        on_organ='Works as written; choose a bright, percussive sound and keep the left-hand octaves short (or put the low C on the pedals).',
+        on_organ='Works as written; choose a bright, percussive sound and keep the left-hand octaves short (or put the low [C] on the pedals).',
         bpm=100,
         say=_say_each_bar([(0, "DUM"), (1.5, "DUM"), (3, "DUM")])),
     Style(
@@ -265,12 +265,12 @@ STYLES: list[Style] = [
         "The pianist plays only the most essential harmonic tones, typically the root, 3rd and 7th, "
         "leaving out the 5th for a clean, modern jazz sound. The 3rd says major or minor, the 7th "
         "gives the jazz color, and the root anchors it; the 5th adds nothing they need. "
-        "For C major 7 that is C, E and B.",
+        "For [C major 7] that is [C], [E] and [B].",
         "Jazz piano comping (Bill Evans, Red Garland), big-band charts, and lead sheets with "
         "7th chords.",
-        ["Bar 1: root and 7th in the left hand (C – B), the 3rd (E) on top in the right.",
-         "Bar 2: root and 3rd in the left hand (C – E), the 7th (B) in the right.",
-         "For C7 play Bb instead of B; for Cm7, Eb and Bb. The hands barely move from chord to chord."],
+        ["Bar 1: root and 7th in the left hand ([C] – [B]), the 3rd ([E]) on top in the right.",
+         "Bar 2: root and 3rd in the left hand ([C] – [E]), the 7th ([B]) in the right.",
+         "For [=C7] play [=Bb] instead of [=B]; for [=Cm7], [=Eb] and [=Bb]. The hands barely move from chord to chord."],
         [Hit("L", 0, 4, (C3, B3)), Hit("R", 0, 4, (E4,)), Hit("L", 4, 4, (C3, E3)), Hit("R", 4, 4, (B3,))],
         chord="Cmaj7",
         on_organ='The left hand plays the shells on the lower manual, the pedals take the root, and the right hand is free for the tune.',
@@ -522,8 +522,8 @@ def style_page(c, style: Style, page: int, total: int, label: str = "Accompanime
     c.setFont("Helvetica-Bold", size)
     c.setFillColor(INK)
     c.drawString(MARGIN, y - 8, style.name)
-    ty = _wrap(c, style.summary, MARGIN, y - 28, text_w, "Helvetica-Bold", 11, color=MUTED)
-    ty = _wrap(c, style.description, MARGIN, ty - 6, text_w, size=9.5)
+    ty = _wrap(c, plain(style.summary), MARGIN, y - 28, text_w, "Helvetica-Bold", 11, color=MUTED)
+    ty = _wrap(c, plain(style.description), MARGIN, ty - 6, text_w, size=9.5)
     c.setFont("Helvetica-Bold", 9)
     c.setFillColor(INK)
     c.drawString(MARGIN, ty - 8, "Where you hear it")
@@ -540,12 +540,12 @@ def style_page(c, style: Style, page: int, total: int, label: str = "Accompanime
     for tip in style.tips:
         c.setFillColor(HAND_INK["R"])
         c.circle(kx + 3, py + 3, 1.8, stroke=0, fill=1)
-        py = _wrap(c, tip, kx + 10, py, kw - 10, size=8.5) - 3
+        py = _wrap(c, plain(tip), kx + 10, py, kw - 10, size=8.5) - 3
     if style.on_organ:
         c.setFont("Helvetica-Bold", 8.5)
         c.setFillColor(HAND_INK["P"])
         c.drawString(kx, py - 4, "On organ")
-        py = _wrap(c, style.on_organ, kx + c.stringWidth("On organ", "Helvetica-Bold", 8.5) + 6, py - 4,
+        py = _wrap(c, plain(style.on_organ), kx + c.stringWidth("On organ", "Helvetica-Bold", 8.5) + 6, py - 4,
                    kw - 50, size=8.5) - 3
     # bottom: the pattern
     roll_top = min(ty, py) - 14
@@ -598,8 +598,8 @@ def overview_page(c, sheet: Sheet, total: int) -> None:
     y = draw_page_header(c, sheet.title, page_count_label(sheet.label, 1, total))
     c.setFont("Helvetica-Bold", 22)
     c.setFillColor(INK)
-    c.drawString(MARGIN, y - 8, sheet.heading)
-    _wrap(c, sheet.intro, MARGIN, y - 28, 420, size=10, color=MUTED)
+    c.drawString(MARGIN, y - 8, plain(sheet.heading))
+    _wrap(c, plain(sheet.intro), MARGIN, y - 28, 420, size=10, color=MUTED)
     # the chord itself, top right
     cw = 230
     entry = ChartEntry("C", "I", "C major", list(TRIAD), ["C", "E", "G"], label="C", roman_label="I")
@@ -633,10 +633,10 @@ def overview_page(c, sheet: Sheet, total: int) -> None:
         c.setFillColor(MUTED)
         c.drawRightString(cx + 10 + text_w, cy - 20, f"page {first + n}")
         if cols == 2:
-            _wrap(c, style.summary, cx + 10, cy - 34, text_w, size=8.5, color=MUTED)
+            _wrap(c, plain(style.summary), cx + 10, cy - 34, text_w, size=8.5, color=MUTED)
             draw_roll(c, style, cx + 168, cy - 14, card_w - 178, card_h - 30, detail=False)
         else:
-            below = _wrap(c, style.summary, cx + 10, cy - 31, text_w, size=7.5, color=MUTED)
+            below = _wrap(c, plain(style.summary), cx + 10, cy - 31, text_w, size=7.5, color=MUTED)
             roll_top = below + 4
             draw_roll(c, style, cx + 10, roll_top, card_w - 20, roll_top - (cy - card_h + 16), detail=False)
 
@@ -769,18 +769,64 @@ def _triad_suffix(ints: frozenset) -> str:
     return third
 
 
+# The words of a style mark each note or chord of its example in brackets:
+# "[C]–[G]–[E]–[G]", "[G7]", "[C3]" (a note at an octave, 2 to 5), "[C major 7]". fit_text moves each one to
+# the chosen chord by the same rule as the notes; plain drops the brackets (the
+# PDFs, always in C). "[=Eb]" only moves with the root, for words about the other
+# quality ("on a minor chord ...", "the flat 3rd crushed into the 3rd").
+
+_MARKED = re.compile(r"\[([^\[\]]+)\]")
+_SAID = {"": "major", "m": "minor", "maj7": "major 7", "m7": "minor 7"}  # a chord written out in words
+
+
+def plain(text: str) -> str:
+    """The text as written, over C, without its brackets."""
+    return _MARKED.sub(lambda m: m.group(1).lstrip("="), text)
+
+
+def fit_text(text: str, pc: int, quality: str, home: str = "major") -> str:
+    """A style's words, each bracketed note or chord moved from C to the chord
+    ``pc`` ``quality`` (the brackets dropped)."""
+    if pc % 12 == 0 and quality == home:
+        return plain(text)
+
+    def one(m: re.Match) -> str:
+        token, q = m.group(1), quality
+        if token.startswith("="):  # moves with the root only, keeping the quality it was written for
+            token, q = token[1:], home
+        note = re.fullmatch(r"([A-G][#b]?)([2-5]?)", token)  # an octave 2-5: a note; 6, 7, 9: a chord
+        if note:
+            letter, octave = note.groups()
+            moved = fit_pitch(n(letter + (octave or "4")), pc, q, home)
+            return _key_names(pc, q)[moved % 12] + (str(moved // 12 - 1) if octave else "")
+        said = re.fullmatch(r"([A-G][#b]?) (major|minor)( 7)?", token)
+        if said:
+            suffix = {("major", ""): "", ("minor", ""): "m", ("major", " 7"): "maj7",
+                      ("minor", " 7"): "m7"}[(said.group(2), said.group(3) or "")]
+            moved = re.match(r"^([A-G][#b]?)(.*)$", fit_symbol(said.group(1) + suffix, pc, q, home))
+            return f"{moved.group(1)} {_SAID.get(moved.group(2), moved.group(2))}"
+        return fit_symbol(token, pc, q, home)
+    return _MARKED.sub(one, text)
+
+
 def fit_to_chord(style: Style, pc: int, quality: str) -> Style:
     """The style moved from its chord over C to the chord ``pc`` (0-11) ``quality``
-    ("major" or "minor"), by the rule above: its notes, chord symbols and spelling."""
+    ("major" or "minor"), by the rule above: its notes, chord symbols, spelling
+    and the notes and chords its words name."""
     from dataclasses import replace
     home = home_quality(style)
+
+    def words(text: str) -> str:
+        return fit_text(text, pc, quality, home)
+    said = dict(summary=words(style.summary), description=words(style.description),
+                tips=[words(t) for t in style.tips], on_organ=words(style.on_organ))
     if pc % 12 == 0 and quality == home:
-        return style
+        return replace(style, **said)
     hits = [Hit(h.hand, h.start, h.length, tuple(fit_pitch(p, pc, quality, home) for p in h.pitches)) for h in style.hits]
     marks = [(beat, fit_symbol(name, pc, quality, home)) for beat, name in style.chord_marks()]
     names = _key_names(pc, quality)
     return replace(style, hits=hits, chords=marks, chord=marks[0][1] if marks else style.chord,
-                   spell={i: names[i] for i in range(12)})
+                   spell={i: names[i] for i in range(12)}, **said)
 
 
 # ---- a song played in a style
@@ -973,8 +1019,8 @@ def write_sheet(sheet: Sheet, path: Path) -> int:
 
 
 SHEET = Sheet("Accompaniment Styles", "Accompaniment", "One chord, eight ways to play it",
-              "Each style takes the same C major chord (C E G) and spreads it out differently in time and "
-              "between the hands. Learn them on C first; every one works the same way on any chord.",
+              "Each style takes the same [C major] chord ([C] [E] [G]) and spreads it out differently in time and "
+              "between the hands. Learn them on [C] first; every one works the same way on any chord.",
               STYLES, "accompaniment_examples")
 
 

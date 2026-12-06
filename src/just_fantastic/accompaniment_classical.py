@@ -59,7 +59,7 @@ STYLES: list[Style] = [
         "while the violas repeat chord tones.",
         "Classical-era keyboard and orchestral music, baroque allegros, opening accompaniments of arias.",
         ["Keep the repeated notes light and exactly even; it's a pulse, not a tune.",
-         "Bar 2 moves to G7: only the bass note changes its key, the repetition stays.",
+         "Bar 2 moves to [G7]: only the bass note changes its key, the repetition stays.",
          "Use the same finger and play from the wrist, or alternate fingers 1 and 2 for speed."],
         run("L", 0, 0.5, ["C3"] * 8) + run("L", 4, 0.5, ["G2"] * 8)
         + [Hit("R", 0, 4, chord("E4", "G4", "C5")), Hit("R", 4, 4, chord("D4", "F4", "B4"))],
@@ -68,12 +68,12 @@ STYLES: list[Style] = [
         say=[(0, "drum ..."), (4, "... a new note")]),
     Style(
         "Tremolo", "A fast shake between the chord's lower and upper notes.",
-        "A fast alternation between the lower and upper notes of a chord (here C against E-G), or "
+        "A fast alternation between the lower and upper notes of a chord (here [C] against [E]-[G]), or "
         "between a note and its octave. Soft and high it shimmers; loud and low it rumbles with tension. "
         "Faster than you can count: play it as fast as stays even.",
         "Silent-film accompaniment, romantic piano reductions of orchestral music, and blues right hands.",
-        ["Bar 1: rock the hand between C and E-G; the wrist turns, the fingers stay on the keys.",
-         "Bar 2: the octave tremolo, C and C, thumb and fifth finger.",
+        ["Bar 1: rock the hand between [C] and [E]-[G]; the wrist turns, the fingers stay on the keys.",
+         "Bar 2: the octave tremolo, [C] and [C], thumb and fifth finger.",
          "Save it for a phrase end or a dramatic moment: all the time, it tires the ear."],
         [Hit("L", i / 8, 1 / 8, chord("C3") if i % 2 == 0 else chord("E3", "G3")) for i in range(32)]
         + run("L", 4, 1 / 8, ["C2", "C3"] * 16)
@@ -98,25 +98,25 @@ STYLES: list[Style] = [
     Style(
         "Nocturne Left Hand", "Root – 5th – octave – 10th and back, wide and pedaled.",
         "The romantic left hand: a broken chord spread wider than an octave, rising root, 5th, octave, "
-        "10th and folding back (C G C E C G), in 6/8 eighths with the sustain pedal down, so the notes "
+        "10th and folding back ([C] [G] [C] [E] [C] [G]), in 6/8 eighths with the sustain pedal down, so the notes "
         "ring together into one wide chord.",
         "Chopin and Field nocturnes, romantic piano pieces, power ballads and film scores.",
-        ["Let the hand open across the keys: the thumb reaches the E, a tenth above the low C.",
+        ["Let the hand open across the keys: the thumb reaches the [E], a tenth above the low [C].",
          "Change the pedal at the start of each bar (here each chord); never mid-bar.",
-         "Lean on the low C, then let the others ring softly above it."],
+         "Lean on the low [C], then let the others ring softly above it."],
         run("L", 0, 1 / 3, ["C2", "G2", "C3", "E3", "C3", "G2"] * 2),
         beats=2, split=3, bpm=56, program=PIANO,
-        on_organ="No damper pedal: hold the low C with the fifth finger, or play it on the pedals and arpeggiate the rest.",
+        on_organ="No damper pedal: hold the low [C] with the fifth finger, or play it on the pedals and arpeggiate the rest.",
         say=[(0, "up ..."), (1, "... and back")]),
     Style(
         "Chorale", "Four voices, each moving to the nearest note of the next chord.",
         "Four-part harmony, soprano and alto in the right hand, tenor and bass in the left, a chord on "
         "each change, held. Each voice keeps any note the next chord shares and otherwise steps to the "
-        "nearest note: here C, F, G, C, a half note each.",
+        "nearest note: here [C], [F], [G], [C], a half note each.",
         "Bach chorales, hymns, gospel ballads, anthems, and the endings of many pieces.",
-        ["Sing each line: the top holds C, then steps down to B and back up.",
-         "Tied notes stay down: the top C through C and F, the tenor's G through G and C.",
-         "Only the bass leaps (C, F, G, C); the other voices move as little as they can."],
+        ["Sing each line: the top holds [C], then steps down to [B] and back up.",
+         "Tied notes stay down: the top [C] through [C] and [F], the tenor's [G] through [G] and [C].",
+         "Only the bass leaps ([C], [F], [G], [C]); the other voices move as little as they can."],
         [Hit("R", 0, 4, chord("C5")), Hit("R", 4, 2, chord("B4")), Hit("R", 6, 2, chord("C5")),
          Hit("R", 0, 2, chord("E4")), Hit("R", 2, 2, chord("F4")), Hit("R", 4, 2, chord("D4")),
          Hit("R", 6, 2, chord("E4")),
@@ -131,8 +131,8 @@ STYLES: list[Style] = [
         "Two classical ways to spread the bass. Bar 1: a broken tenth, the root and the 3rd an octave "
         "up taken in turn. Bar 2: a rising arpeggio over two octaves under a chord the right hand holds.",
         "Classical and early romantic piano music: Beethoven, Schubert and Clementi.",
-        ["Bar 1: the hand stretches a tenth (C to E) and rocks across it; if it's too wide, roll the wrist.",
-         "Bar 2: C E G C E G C E, crossing the thumb under at each C.",
+        ["Bar 1: the hand stretches a tenth ([C] to [E]) and rocks across it; if it's too wide, roll the wrist.",
+         "Bar 2: [C] [E] [G] [C] [E] [G] [C] [E], crossing the thumb under at each [C].",
          "The right hand's chord stays down through both bars."],
         run("L", 0, 0.5, ["C2", "E3"] * 4) + run("L", 4, 0.5, ["C2", "E2", "G2", "C3", "E3", "G3", "C4", "E4"])
         + [Hit("R", 0, 8, chord("G4", "C5", "E5"))],
@@ -143,11 +143,11 @@ STYLES: list[Style] = [
         "Continuo", "A bass line, with three close notes above each bass note.",
         "The baroque accompaniment: a bass instrument plays the bass line, and a harpsichord or organ "
         "adds three close notes above it, a new chord on each bass note, the top voice moving as "
-        "little as possible. At the cadence the top note is held over (a 4-3 suspension: C over G, "
-        "resolving to B).",
+        "little as possible. At the cadence the top note is held over (a 4-3 suspension: [C] over [G], "
+        "resolving to [B]).",
         "Baroque music: Bach, Handel, Vivaldi and Corelli sonatas, cantatas and operas.",
-        ["The left hand plays the bass (C F G C); the right hand stays in one place above it.",
-         "The top C is held from the C chord through the F into the G, then falls to B: the suspension.",
+        ["The left hand plays the bass ([C] [F] [G] [C]); the right hand stays in one place above it.",
+         "The top [C] is held from the [C] chord through the [F] into the [G], then falls to [B]: the suspension.",
          "At a cadence, players often trill on the suspended note before it resolves."],
         [Hit("L", 0, 2, chord("C3")), Hit("L", 2, 2, chord("F2")), Hit("L", 4, 2, chord("G2")),
          Hit("L", 6, 2, chord("C3")),
@@ -164,7 +164,7 @@ STYLES: list[Style] = [
         "octaves in sextuplets (six to a beat), then rolled chords on the strong beats. With the "
         "sustain pedal down, it all rings together.",
         "Romantic piano music (Liszt, Debussy), film and dream sequences, harp parts in orchestras.",
-        ["Bar 1: C G C E G C ... up for two beats and back for two, the hands taking turns at middle C.",
+        ["Bar 1: [C] [G] [C] [E] [G] [C] ... up for two beats and back for two, the hands taking turns at middle C.",
          "Keep the sweep smooth at the hand-over; practice the join slowly.",
          "Bar 2: roll each chord from the bottom, like a harpist's fingers."],
         split_hands(run("?", 0, 1 / 6, _HARP_UP + _HARP_UP[::-1]))
@@ -175,11 +175,11 @@ STYLES: list[Style] = [
     Style(
         "Minuet", "3/4: a walking bass in quarters, the chord on 1.",
         "The minuet's accompaniment: a bass walking in even quarter notes, with the right hand's chord "
-        "on beat 1 of each bar. Here the bass walks down from C to A over the C chord, then back up "
-        "from G over the G chord.",
+        "on beat 1 of each bar. Here the bass walks down from [C] to [A] over the [C] chord, then back up "
+        "from [G] over the [G] chord.",
         "Baroque and classical minuets: Bach's Notebook for Anna Magdalena, Mozart's early minuets, Haydn.",
         ["Count \"1 2 3\", with weight on 1; the bass keeps an even step.",
-         "Bar 1: C B A over C; bar 2: G A B, leading back to C.",
+         "Bar 1: [C] [B] [A] over [C]; bar 2: [G] [A] [B], leading back to [C].",
          "Keep the right hand's chord light and short: a dance, not a march."],
         run("L", 0, 1, ["C3", "B2", "A2", "G2", "A2", "B2"])
         + [Hit("R", 0, 1, chord("E4", "G4", "C5")), Hit("R", 3, 1, chord("D4", "G4", "B4"))],
@@ -193,7 +193,7 @@ STYLES: list[Style] = [
         "Baroque slow movements: Bach's Siciliano (Flute Sonata in E flat), Handel; pastoral Christmas music.",
         ["Count \"1 & a 2 & a\": the chord on 1, a short one halfway between the \"&\" and the \"a\", another on the \"a\".",
          "Long – short – medium: a gentle limp, not a march.",
-         "The bass falls from C to the G below on the second beat of each bar."],
+         "The bass falls from [C] to the [G] below on the second beat of each bar."],
         each_bar("R", [(0, 0.5, chord("E4", "G4", "C5")), (0.5, 1 / 6, chord("E4", "G4", "C5")),
                        (2 / 3, 1 / 3, chord("E4", "G4", "C5")), (1, 0.5, chord("E4", "G4", "C5")),
                        (1.5, 1 / 6, chord("E4", "G4", "C5")), (5 / 3, 1 / 3, chord("E4", "G4", "C5"))], beats=2)
@@ -203,8 +203,8 @@ STYLES: list[Style] = [
         say=[(b, "long – short – med") for b in range(4)]),
 ]
 
-SHEET = Sheet("Classical Accompaniment", "Classical", "Classical accompaniment, on C",
-              "Accompaniment figures of baroque, classical and romantic keyboard music, each on C (the "
-              "chorale and continuo move through C, F, G, C, as they must). The Alberti bass is in "
+SHEET = Sheet("Classical Accompaniment", "Classical", "Classical accompaniment, on [C]",
+              "Accompaniment figures of baroque, classical and romantic keyboard music, each on [C] (the "
+              "chorale and continuo move through [C], [F], [G], [C], as they must). The Alberti bass is in "
               "accompaniment.pdf.",
               STYLES, "accompaniment_classical_examples")

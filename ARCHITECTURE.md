@@ -101,7 +101,9 @@ running server.
 - **Other chords and accompaniment styles.** The Accompaniment pages share one
   chosen chord (`accChord.ts`, picked with `AccChordPicker.vue`, kept in
   `?chord=`); the page asks `/api/accompaniment/<sheet>?chord=Dm` and the
-  server moves every style there with `accompaniment.fit_to_chord`. On song
+  server moves every style there with `accompaniment.fit_to_chord`, its words
+  too: the notes and chords they name are written in brackets (`[C]–[G]–[E]–[G]`)
+  and `fit_text` rewrites them for the chord (the PDFs print them as written). On song
   pages the accompaniment icon (`AccompanyButton.vue`, `accompany.ts`) picks
   how the chords play: as written, block chords, or a style; every song play
   button then asks `/api/library/song/accompany` for the chords part

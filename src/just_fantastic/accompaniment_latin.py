@@ -34,7 +34,7 @@ STYLES: list[Style] = [
         "two-bar rhythm the whole band follows; this one sits on the 2-3 side, starting on the bar "
         "with the clave's two notes.",
         "Son, salsa, mambo, Latin jazz, Latin rock and Latin soul.",
-        ["The B on the \"& of 4\" in bar 1 is G7 arriving early: let it ring into bar 2. The E does the same into C.",
+        ["The [B] on the \"& of 4\" in bar 1 is [G7] arriving early: let it ring into bar 2. The [E] does the same into [C].",
          "Play the octaves with thumb and little finger, the wrist loose; the hand barely moves.",
          "Learn the right hand alone at a slow tempo, then add the bass on 1, the \"& of 2\" and 4."],
         [_octaves(0, 0.5, "C4"), _octaves(0.5, 0.5, "E4"), _octaves(1.5, 0.5, "G4"), _octaves(2.5, 0.5, "E4"),
@@ -53,7 +53,7 @@ STYLES: list[Style] = [
         "straight (never swung) and the same every two bars.",
         "Bossa nova, light jazz, lounge pop.",
         ["Count eighths: the chords fall on 1, the \"& of 2\" and 4, then on 2 and the \"& of 3\".",
-         "The chord has no root and no 5th: E G B D is Cmaj7 with a 9th on top; the bass gives the root.",
+         "The chord has no root and no 5th: [E] [G] [B] [D] is [Cmaj7] with a 9th on top; the bass gives the root.",
          "Keep it soft and even; it should sound like a guitar brushed with the fingers."],
         each_bar("L", [(0, 2, chord("C3")), (2, 2, chord("G2"))])
         + [Hit("R", s, 0.75, CMAJ9) for s in (0, 1.5, 3, 5, 6.5)],
@@ -79,8 +79,8 @@ STYLES: list[Style] = [
         "new note on beat 1: the 5th comes on the \"& of 2\" and the next chord's root on 4, held "
         "over the barline. The bass is always a beat ahead of the harmony.",
         "Son, salsa, mambo, Latin jazz and Latin rock.",
-        ["Bar 1 starts on C for the downbeat; from then on, beat 1 is a held note, not a new one.",
-         "Beat 4 is the next chord's root: F2 in bar 1 (for F), C2 in bar 2 (for C again). Hold it across the barline.",
+        ["Bar 1 starts on [C] for the downbeat; from then on, beat 1 is a held note, not a new one.",
+         "Beat 4 is the next chord's root: [F2] in bar 1 (for [F]), [C2] in bar 2 (for [C] again). Hold it across the barline.",
          "Don't play it under another part that hammers roots on beat 1: the two will smear."],
         [Hit("L", 0, 1.5, chord("C3")), Hit("L", 1.5, 1.5, chord("G2")), Hit("L", 3, 1, chord("F2")),
          Hit("L", 5.5, 1.5, chord("C3")), Hit("L", 7, 1, chord("C2")),
@@ -92,7 +92,7 @@ STYLES: list[Style] = [
         "the 5th as a dotted quarter on 3, and a pickup on the \"& of 4\" leading back to the root. "
         "Samba plays the same pattern twice as fast, as in bar 2.",
         "Bossa nova, samba, soft pop and light jazz.",
-        ["Bar 1, bossa: C – G – G – C, long-short-long-short.",
+        ["Bar 1, bossa: [C] – [G] – [G] – [C], long-short-long-short.",
          "Bar 2, samba: the same four notes in each half of the bar, in sixteenths.",
          "Lean on beats 1 and 3 (the long notes); the pickups are light."],
         [Hit("L", 0, 1.5, chord("C3")), Hit("L", 1.5, 0.5, chord("G2")), Hit("L", 2, 1.5, chord("G2")),
@@ -116,9 +116,9 @@ STYLES: list[Style] = [
         "Cumbia", "A half note on the root, then the 3rd and the 5th; offbeat chords above.",
         "The cumbia bass: a half note on the root, then quarter notes on the 3rd and 5th on beats 3 and 4. "
         "Above it the right hand plays short chords on every offbeat, like the scraper in the band. "
-        "Cumbia usually swings between I and V, here C and G.",
+        "Cumbia usually swings between I and V, here [C] and [G].",
         "Cumbia from Colombia and its versions across Latin America.",
-        ["Left hand: C (2 beats) E G, then G (2 beats) B D.",
+        ["Left hand: [C] (2 beats) [E] [G], then [G] (2 beats) [B] [D].",
          "Right hand: a short chord on every \"&\", even and light.",
          "Feel it in two: a slow ONE ... TWO under the busy offbeats."],
         [Hit("L", 0, 2, chord("C3")), Hit("L", 2, 1, chord("E3")), Hit("L", 3, 1, chord("G3")),
@@ -130,10 +130,10 @@ STYLES: list[Style] = [
         "Tango and Milonga", "Four strong, detached beats; then the habanera lilt.",
         "Tango marcato marks all four beats with short, heavy chords, the bass on the root (1 and 3) "
         "and the 5th (2 and 4), with a chromatic slide into the next downbeat. The milonga, tango's "
-        "quicker cousin, uses the habanera rhythm instead (bar 2). Tango is usually minor: Cm here.",
+        "quicker cousin, uses the habanera rhythm instead (bar 2). Tango is usually minor; this one is on [Cm].",
         "Argentine tango, milonga, and tango color in film and stage music.",
-        ["Bar 1: every beat detached and accented, as if stamping; the B on the \"& of 4\" slides into C.",
-         "Bar 2: the bass plays the habanera, C G C G on 1, the \"& of 2\", 3 and 4.",
+        ["Bar 1: every beat detached and accented, as if stamping; the [B] on the \"& of 4\" slides into [C].",
+         "Bar 2: the bass plays the habanera, [C] [G] [C] [G] on 1, the \"& of 2\", 3 and 4.",
          "Make the short notes really short: tango's drama is in the silences."],
         [Hit("L", b, 0.5, chord(name)) for b, name in ((0, "C3"), (1, "G2"), (2, "C3"), (3, "G2"))]
         + [Hit("L", 3.5, 0.5, chord("B2"))]
@@ -145,7 +145,7 @@ STYLES: list[Style] = [
 
 
 SHEET = Sheet("Latin Accompaniment", "Latin", "Latin and Caribbean grooves",
-              "Eight rhythms from Cuba, Brazil, Jamaica, Colombia and Argentina, each on C (moving to the "
+              "Eight rhythms from Cuba, Brazil, Jamaica, Colombia and Argentina, each on [C] (moving to the "
               "chord it needs). Most are about the bass rhythm: learn the left hand first, slowly and "
               "straight, then add the right.",
               STYLES, "accompaniment_latin_examples")
