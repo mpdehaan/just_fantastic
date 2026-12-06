@@ -1,4 +1,4 @@
-# just_fantastic: learn music at the keyboard
+# just_fantastic: music theory and song explorer
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -206,3 +206,61 @@ def test_songs_and_categories_move_between_categories(tmp_path):
     assert c.post("/api/library/move", json={"path": "rock", "to": "rock/shanties/what_shall_we_do_with_the_drunken_sailor"}).status_code == 400
     assert c.post("/api/library/move", json={"path": "", "to": "rock"}).status_code == 400
     assert c.post("/api/library/move", json={"path": "../x", "to": ""}).status_code == 400
+
+
+def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
+    """The rule: everything in the sidebar is navigable. Every node has an address,
+    and every address names a page whose data exists."""
+    from urllib.parse import unquote
+    from fastapi.testclient import TestClient
+    from just_fantastic.server.app import create_app
+    import tempfile
+    c = TestClient(create_app(tempfile.mkdtemp()))
+    nav = c.get("/api/nav").json()["sections"]
+    scales = {p["id"] for p in c.get("/api/scales").json()["pages"]}
+    chords = {(p["key"], p["scale"].replace(" ", "-")) for p in c.get("/api/chords").json()["pages"]}
+    circle = c.get("/api/circle").json()
+    circle_keys = {k["key"].replace("#", "sharp") for k in circle["keys"]}
+    progressions = {(p["id"], k) for p in circle["progressions"] for k in p["keys"]}
+    sheets = {s["key"]: s for s in c.get("/api/accompaniment").json()["sheets"]}
+    styles = {key: {st["slug"] for st in c.get(f"/api/accompaniment/{key}").json()["styles"]} for key in sheets}
+
+    def exists(to: str) -> bool:
+        parts = [unquote(p) for p in to.strip("/").split("/")]
+        match parts:
+            case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"]:
+                return True
+            case ["scales", page]:
+                return page in scales
+            case ["chords", key, scale]:
+                return (key, scale) in chords
+            case ["circle", "circle" | "scales"]:
+                return True
+            case ["circle", "chords", "major" | "minor"]:
+                return True
+            case ["circle", "progressions", item]:
+                return tuple(item.split("~")) in progressions
+            case ["circle-scales", key]:
+                return key in circle_keys
+            case ["accompaniment", sheet]:
+                return sheet in sheets
+            case ["accompaniment", sheet, "the-organ"]:
+                return sheet == "organ"
+            case ["accompaniment", sheet, style]:
+                return style in styles.get(sheet, set())
+        return False
+
+    missing, broken = [], []
+
+    def walk(nodes, trail):
+        for n in nodes:
+            here = [*trail, n["title"]]
+            if not n.get("to"):
+                missing.append(" > ".join(here))
+            elif not exists(n["to"]):
+                broken.append(f"{' > '.join(here)}: {n['to']}")
+            walk(n.get("children", []), here)
+
+    walk(nav, [])
+    assert not missing, f"tree nodes with no page: {missing[:10]}"
+    assert not broken, f"tree nodes whose page doesn't exist: {broken[:10]}"

@@ -2,7 +2,7 @@
 
 > the band is just fantastic, that is really what we think -- Pink Floyd
 
-A local app for learning music at the keyboard. Import your own MIDI or ABC files
+just_fantastic is a music theory and song explorer, running on your own computer. Import your own MIDI or ABC files
 (MusicXML and Humdrum work too),
 keep them organized, and turn each one into learning material: a piano roll,
 lead sheets, chord charts and chord changes, all in color by scale degree,

@@ -1,4 +1,4 @@
-<!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // One page, laid out like the PDFs: a white sheet, the title and what the page
 // is in the upper right (as draw_page_header does), the print icon beside them.

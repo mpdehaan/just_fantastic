@@ -1,4 +1,4 @@
-<!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // Accompaniment: a tab per accompaniment sheet (the same sheets as the
 // accompaniment*.pdf study sheets); each opens on its contents page, and each

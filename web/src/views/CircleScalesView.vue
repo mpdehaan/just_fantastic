@@ -1,4 +1,4 @@
-<!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // Circle of 5ths Scales: each key's page of circle.pdf on its own, going round
 // the circle: the small circle with the key's six chords highlighted, its scale,

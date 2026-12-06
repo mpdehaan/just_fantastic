@@ -1,4 +1,4 @@
-<!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // The app: a sidebar that opens and closes, with every section as a tree of
 // its pages (each node opens and closes; all can be opened or closed at once),

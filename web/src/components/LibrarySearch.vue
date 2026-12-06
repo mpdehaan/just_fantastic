@@ -1,4 +1,4 @@
-<!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // Searching the whole library: a search field and a "Favorites only" switch.
 // While either is in use the results replace the category's page.

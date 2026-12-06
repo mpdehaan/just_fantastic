@@ -1,6 +1,6 @@
 # just_fantastic
 
-A local app for learning music at the keyboard: a Python package (src/just_fantastic/),
+A music theory and song explorer: a Python package (src/just_fantastic/),
 a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE.md.
 
 ## Rules
@@ -16,5 +16,8 @@ a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE
   (throwaway profile, local app only, never port 8765).
 - After a visible change, update the docs pages (professional, concise) and retake the
   screenshots (make docs-screenshots, make docs).
+- Every node in the sidebar tree navigates to a page. `make test` checks every address;
+  after changing navigation, pages or routes, also run `make check-nav` (clicks every node
+  in a real browser).
 - Keep ARCHITECTURE.md current with structural changes.
 - Git: work on main and commit freely; push and `make publish-docs` only when told "push".

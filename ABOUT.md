@@ -2,7 +2,7 @@
 
 > the band is just fantastic, that is really what we think -- Pink Floyd
 
-just_fantastic is a local application for learning music at the keyboard. It
+just_fantastic is a music theory and song explorer, a local application. It
 turns MIDI files into color-coded piano rolls, chord charts and lead material,
 and includes interactive study pages for scales, chords, the circle of fifths
 and accompaniment styles. Everything can be played back and printed.

@@ -1,4 +1,4 @@
-// just_fantastic: learn music at the keyboard
+// just_fantastic: music theory and song explorer
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -13,7 +13,7 @@ export default withMermaid({
   outDir: '../web_docs',
   srcExclude: ['README.md'],  // notes for maintainers, not a page of the site
   title: 'just_fantastic',
-  description: 'Learn music at the keyboard from your own MIDI files: piano rolls, chord charts, study pages and playback.',
+  description: 'A music theory and song explorer: study pages, your own songs as piano rolls and chord charts, playback and printing.',
   base: BASE,
   cleanUrls: true,
   lastUpdated: false,

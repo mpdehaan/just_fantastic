@@ -1,4 +1,4 @@
-# just_fantastic: learn music at the keyboard
+# just_fantastic: music theory and song explorer
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -23,7 +23,7 @@ CATEGORY ?=
 DOCS_PORT ?= 8798
 OUTPUT  ?= output
 
-.PHONY: help install test web app song study import docs serve-docs publish-docs docs-screenshots soundfont
+.PHONY: help install test check-nav web app song study import docs serve-docs publish-docs docs-screenshots soundfont
 
 help:
 	@echo "make install            create $(VENV) and install just_fantastic with its test tools"
@@ -32,6 +32,7 @@ help:
 	@echo "make song SONG=file.mid one song's learn packet, chord chart, MIDI and WAV in $(OUTPUT)/ (a file or a URL)"
 	@echo "make study              every study sheet (scales, chords, circle of fifths, accompaniment) in $(OUTPUT)/study/"
 	@echo "make test               run the tests"
+	@echo "make check-nav          click every node of the app's sidebar in a real browser (Chrome) and check each opens its page"
 	@echo "make import CATEGORY='Rock/1980s' URLS='url url…'   songs from addresses into the library"
 	@echo "make docs               build the documentation site into web_docs/"
 	@echo "make serve-docs         show the built site in your browser (builds it first if needed; port $(DOCS_PORT))"
@@ -54,6 +55,9 @@ soundfont:
 
 test: install
 	$(BIN)/pytest -q
+
+check-nav: install web
+	node web/scripts/check-nav.mjs
 
 web/node_modules/.package-lock.json: web/package.json web/package-lock.json
 	cd web && npm ci

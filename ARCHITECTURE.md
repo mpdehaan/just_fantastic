@@ -236,7 +236,10 @@ sheet as a PDF.
 ## Tests and documentation
 
 `tests/` runs offline (`make test`): no test touches the network, and the MIDI
-file a test needs is written by the test. `tests/test_boundary.py` checks that
+file a test needs is written by the test. A test checks that every node of the sidebar tree
+(`/api/nav`) has an address naming a page that exists; `make check-nav`
+(`web/scripts/check-nav.mjs`) clicks every node in headless Chrome, at a laptop
+and a full-screen window size, and checks each opens its page. `tests/test_boundary.py` checks that
 only `fetch.py` imports networking code and that every source file carries the
 license header.
 

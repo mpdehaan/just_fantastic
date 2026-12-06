@@ -1,4 +1,4 @@
-# just_fantastic: learn music at the keyboard
+# just_fantastic: music theory and song explorer
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -76,8 +76,22 @@ def _accompaniment() -> list:
     return sheets
 
 
+def _every_node_navigates(nodes: list) -> list:
+    """Every node of the tree goes to a page: a group with no page of its own goes
+    to its first page (and still opens its branch in the sidebar)."""
+    for n in nodes:
+        if n.get("children"):
+            _every_node_navigates(n["children"])
+            n.setdefault("to", n["children"][0]["to"])
+    return nodes
+
+
 @lru_cache(maxsize=1)
 def _study() -> list:
+    return _every_node_navigates(_sections())
+
+
+def _sections() -> list:
     circle, keys = _circle()
     return [
         {"id": "scales", "title": "Scales", "to": "/scales", "children": _scales()},
