@@ -45,16 +45,26 @@ make song SONG=path/to/song.mid   # its learn packet, chord chart, MIDI and WAV,
 make study                        # every study sheet as a PDF, in output/study/
 ```
 
+`make import CATEGORY="Rock/1980s" URLS="url url…"` adds songs to the library from
+addresses (MIDI files, or pages an installed plugin reads).
+
 Each song gets a folder with its learn packet (piano roll by section, chord
 chart, chord changes, chord sequence), a simplified version, the MIDI and a
 WAV (with FluidSynth). `SONG` can also be the address of a MIDI file.
+
+## Documentation
+
+```sh
+make docs               # build the documentation site into web_docs/
+make serve-docs         # show it in your browser
+make publish-docs       # publish it to the gh-pages branch (GitHub Pages)
+make docs-screenshots   # retake its screenshots (Google Chrome and pdftoppm)
+```
 
 ## Working on just_fantastic
 
 ```sh
 make test               # the tests (offline)
-make docs               # the documentation site
-make docs-screenshots   # retake its screenshots (Google Chrome and pdftoppm)
 ```
 
 For working on the pages: `make app` once, then `.venv/bin/just_fantastic serve

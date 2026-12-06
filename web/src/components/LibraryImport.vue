@@ -1,18 +1,21 @@
 <!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // Bringing songs into a category: files from this computer (dropped or picked),
-// or the address of one on the web. (Installed plugins may read other kinds of
-// address, but the dialog never names plugins or sites.)
-import { computed, ref } from 'vue'
+// or addresses on the web, one per line, imported in the background. Each
+// address is marked as readable or not; the dialog never names plugins or sites.
+import { computed, ref, watch } from 'vue'
 import { postForm, postJSON } from '../api'
+import { startImport } from '../importJobs'
 
 const props = defineProps<{ category: string; categoryName: string; files?: File[] }>()
 const emit = defineEmits<{ close: []; imported: [paths: string[]] }>()
 
 const SUFFIXES = ['.mid', '.midi', '.abc', '.xml', '.musicxml', '.mxl', '.krn']
-const tab = ref<'file' | 'url'>('file')
+// ?import=url&addresses=a|b opens on the URL tab with those addresses (for screenshots)
+const query = new URLSearchParams(location.search)
+const tab = ref<'file' | 'url'>(query.get('import') === 'url' ? 'url' : 'file')
 const picked = ref<File[]>(props.files ?? [])
-const url = ref('')
+const addresses = ref((query.get('addresses') ?? '').split('|').filter(Boolean).join('\n'))
 const title = ref('')
 const artist = ref('')
 const busy = ref(false)
@@ -23,8 +26,26 @@ const fileInput = ref<HTMLInputElement | null>(null)
 
 const ok = (f: File) => SUFFIXES.some((s) => f.name.toLowerCase().endsWith(s))
 const wrong = computed(() => picked.value.filter((f) => !ok(f)))
-const one = computed(() => tab.value === 'url' || picked.value.length === 1)
-const ready = computed(() => tab.value === 'file' ? picked.value.length > 0 && !wrong.value.length : /^https?:\/\/\S+$/.test(url.value.trim()))
+const lines = computed(() => addresses.value.split('\n').map((l) => l.trim()).filter(Boolean))
+const one = computed(() => (tab.value === 'url' ? lines.value.length === 1 : picked.value.length === 1))
+const ready = computed(() => tab.value === 'file' ? picked.value.length > 0 && !wrong.value.length
+  : lines.value.length > 0 && lines.value.every((l) => readable.value[l] !== false))
+
+// which addresses an installed plugin can read (asked shortly after typing stops)
+const readable = ref<Record<string, boolean>>({})
+let checkTimer = 0
+watch(lines, (now) => {
+  clearTimeout(checkTimer)
+  checkTimer = window.setTimeout(async () => {
+    const unknown = now.filter((l) => !(l in readable.value))
+    if (!unknown.length) return
+    try {
+      const r = await postJSON<{ url: string; readable: boolean }[]>('/api/library/import/check', { urls: unknown })
+      readable.value = { ...readable.value, ...Object.fromEntries(r.map((x) => [x.url, x.readable])) }
+    } catch { /* checked again on import */ }
+  }, 300)
+}, { immediate: true })
+const notReadable = computed(() => lines.value.filter((l) => readable.value[l] === false))
 
 function add(list: FileList | null | undefined) {
   if (list) picked.value = [...picked.value, ...Array.from(list)]
@@ -47,8 +68,10 @@ async function run() {
         paths.push((await postForm<{ path: string }>('/api/library/import/file', form)).path)
       }
     } else {
-      paths.push((await postJSON<{ path: string }>('/api/library/import/url',
-        { category: props.category, url: url.value.trim(), title: title.value, artist: artist.value })).path)
+      // addresses import in the background: the progress panel takes over
+      await startImport(props.category, lines.value, one.value ? title.value : '', one.value ? artist.value : '')
+      emit('close')
+      return
     }
     emit('imported', paths)
   } catch (e) {
@@ -92,11 +115,20 @@ async function run() {
       </div>
 
       <div v-else class="url">
-        <label>Address of the song
-          <input v-model="url" placeholder="https://example.com/songs/tune.mid" spellcheck="false" @keydown.enter="ready && run()" />
+        <label>Addresses <span class="opt">(one per line)</span>
+          <textarea v-model="addresses" rows="5" spellcheck="false" wrap="off"
+            placeholder="https://example.com/songs/tune.mid&#10;https://example.com/songs/another.mid" />
         </label>
-        <div class="plugins">
-          <div class="hint">The address of a MIDI or score file. It is downloaded once and kept in your library.</div>
+        <ul v-if="lines.length" class="checks">
+          <li v-for="l in lines" :key="l" :class="{ yes: readable[l] === true, no: readable[l] === false }">
+            <span class="mark">{{ readable[l] === true ? '✓' : readable[l] === false ? '✗' : '·' }}</span>
+            <span class="addr">{{ l }}</span>
+            <span class="what">{{ readable[l] === true ? 'can be read' : readable[l] === false ? 'not recognized' : '' }}</span>
+          </li>
+        </ul>
+        <div class="hint">
+          Each address is downloaded once and kept; songs already in the library are skipped.
+          <template v-if="notReadable.length"> Remove the addresses that aren't recognized to continue.</template>
         </div>
       </div>
 
@@ -109,7 +141,8 @@ async function run() {
       <footer>
         <button class="ghost" @click="emit('close')">Cancel</button>
         <button class="primary" :disabled="!ready || busy" @click="run">
-          {{ busy ? 'Importing…' : tab === 'file' && picked.length > 1 ? `Import ${picked.length} songs` : 'Import' }}
+          {{ busy ? 'Importing…' : tab === 'file' && picked.length > 1 ? `Import ${picked.length} songs`
+            : tab === 'url' && lines.length > 1 ? `Import ${lines.length} songs` : 'Import' }}
         </button>
       </footer>
     </div>
@@ -142,9 +175,17 @@ label input { display: block; width: 100%; margin-top: 5px; font: inherit; font-
   border: 1px solid #d8d8d4; border-radius: 7px; outline: none; }
 label input:focus { border-color: #3d63dd; box-shadow: 0 0 0 3px rgba(61, 99, 221, 0.15); }
 .opt { font-weight: 400; color: #9a9a96; }
-.plugins { font-size: 12.5px; color: #6b6b6b; line-height: 1.8; }
-.chip { display: inline-block; border: 1px solid #e0e0dc; border-radius: 999px; padding: 0 9px; margin: 0 4px 0 0; color: #1a1a1a; line-height: 20px; }
-.hint { font-size: 12px; color: #9a9a96; }
+textarea { display: block; width: 100%; margin-top: 5px; font: 13px/1.6 ui-monospace, Menlo, monospace; font-weight: 400; padding: 8px 10px;
+  border: 1px solid #d8d8d4; border-radius: 7px; outline: none; resize: vertical; }
+textarea:focus { border-color: #3d63dd; box-shadow: 0 0 0 3px rgba(61, 99, 221, 0.15); }
+.checks { list-style: none; padding: 0; margin: -4px 0 8px; max-height: 140px; overflow: auto; }
+.checks li { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 2px 0; color: #6b6b6b; }
+.checks .mark { width: 12px; text-align: center; flex: none; }
+.checks .addr { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checks .what { flex: none; }
+.checks li.yes .mark { color: #30a46c; }
+.checks li.no { color: #b42318; }
+.hint { font-size: 12px; color: #9a9a96; line-height: 1.5; }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 16px; }
 .error { background: #fdecec; color: #b42318; border-radius: 7px; padding: 9px 12px; font-size: 13px; margin-top: 4px; }
 footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }

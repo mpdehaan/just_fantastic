@@ -41,8 +41,21 @@ its notes (`song.json`), the file it was imported from, and its printed PDFs.
 - **From this computer**: drop files on the page or choose them. MIDI files
   (`.mid`, `.midi`) are the main format; MusicXML, ABC and Humdrum files work
   too.
-- **From a URL**: the address of a single MIDI or score file. Installed
-  [plugins](/guide/plugins) can read other kinds of address.
+- **From a URL**: addresses, one per line. Each line is marked *can be read* or
+  *not recognized* as you type. The built-in plugin reads the address of a MIDI
+  or score file; installed [plugins](/guide/plugins) can read other kinds of
+  address.
+
+![Importing from addresses](/screenshots/library-import-urls.png)
+
+Addresses are imported in the background, one at a time. A progress panel lists
+each address and what happened to it: waiting its turn, waiting for a pause a
+site asks for (with a countdown), downloading, added, already in the library, or
+not imported (with the reason). The panel can be closed while the import
+continues; a small indicator in the corner shows progress and reopens it.
+**Cancel the rest** stops the addresses not yet started. Each download is kept,
+so an address is never downloaded twice, and an address already in the library
+is skipped.
 
 The title and artist come from the file when it names them, otherwise from the
 file name; both can be renamed later.

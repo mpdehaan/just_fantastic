@@ -4,14 +4,19 @@
 
 import { defineConfig } from 'vitepress'
 
-// DOCS_BASE is the site's path on GitHub Pages (e.g. /just_fantastic/); "/" locally.
+// The site is built into ../web_docs (make docs) and served on GitHub Pages as a
+// project site, under /just_fantastic/; DOCS_BASE overrides the path.
+const BASE = process.env.DOCS_BASE || '/just_fantastic/'
+
 export default defineConfig({
+  outDir: '../web_docs',
+  srcExclude: ['README.md'],  // notes for maintainers, not a page of the site
   title: 'just_fantastic',
   description: 'Learn music at the keyboard from your own MIDI files: piano rolls, chord charts, study pages and playback.',
-  base: process.env.DOCS_BASE || '/',
+  base: BASE,
   cleanUrls: true,
   lastUpdated: false,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE || '/'}favicon.svg` }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}favicon.svg` }]],
   themeConfig: {
     nav: [
       { text: 'Guide', link: '/guide/setup' },

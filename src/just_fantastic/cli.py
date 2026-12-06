@@ -7,6 +7,7 @@
     just_fantastic song.mid --output-directory output --output-all
     just_fantastic https://example.com/tune.mid --output-all     (one file, by URL)
     just_fantastic serve                                          (the app, in your browser)
+    just_fantastic import URL... --category "Rock/1980s"          (songs into the library)
 
 A song can be a MIDI file on disk (or MusicXML, ABC, Humdrum), or the URL of
 one, which is downloaded once into --cache-dir. Installed plugins can read
@@ -76,16 +77,54 @@ def serve_main(argv: list[str]) -> int:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--soundfont", help="the SoundFont to play with (default: found automatically)")
     p.add_argument("--no-browser", action="store_true", help="don't open a browser window")
+    p.add_argument("--no-plugins", action="store_true",
+                   help="load no plugins except the built-in one (as JUST_FANTASTIC_NO_PLUGINS=1 does)")
     args = p.parse_args(argv)
+    if args.no_plugins:
+        import os
+        os.environ["JUST_FANTASTIC_NO_PLUGINS"] = "1"
     from just_fantastic.server.app import serve
     serve(args.library, port=args.port, soundfont=args.soundfont, open_browser=not args.no_browser)
     return 0
+
+
+def import_main(argv: list[str]) -> int:
+    """just_fantastic import URL... --category "Rock/1980s": songs into the library."""
+    p = argparse.ArgumentParser(prog="just_fantastic import", description="Add songs to the library from addresses.")
+    p.add_argument("urls", nargs="+", metavar="URL", help="addresses of songs (a MIDI file, or a page a plugin reads)")
+    p.add_argument("--category", default="", help='the category, by name, made if missing (e.g. "Rock/1980s")')
+    p.add_argument("--library", default="~/just_fantastic_library", help="the library folder (default: ~/just_fantastic_library)")
+    p.add_argument("--cache-dir", default=None, help="where downloads are kept (default: ~/.cache/just_fantastic/downloads)")
+    p.add_argument("--title", default="", help="the song's title (one address only)")
+    p.add_argument("--artist", default="", help="the song's artist (one address only)")
+    args = p.parse_args(argv)
+    if (args.title or args.artist) and len(args.urls) > 1:
+        p.error("--title and --artist name one song; give one URL with them")
+    from just_fantastic.fetch import default_cache_dir
+    from just_fantastic.server.imports import ADDED, FAILED, SKIPPED, import_one
+    from just_fantastic.server.library import Library
+    library = Library(args.library)
+    try:
+        category = library.ensure_category(args.category)
+    except JustFantasticError as exc:
+        print(f"just_fantastic: error: {exc}", file=sys.stderr)
+        return 1
+    failed = 0
+    for url in args.urls:
+        status, detail = import_one(library, url, category, Path(args.cache_dir) if args.cache_dir else default_cache_dir(),
+                                    args.title, args.artist)
+        label = {ADDED: "added", SKIPPED: "already in the library", FAILED: "failed"}[status]
+        print(f"{label}: {url}" + (f" -> {detail}" if status != FAILED else f": {detail}"), flush=True)
+        failed += status == FAILED
+    return 1 if failed else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["serve"]:
         return serve_main(argv[1:])
+    if argv[:1] == ["import"]:
+        return import_main(argv[1:])
     try:
         run(argv)
     except JustFantasticError as exc:

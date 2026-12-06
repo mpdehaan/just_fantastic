@@ -150,17 +150,70 @@ async def import_file(request: Request, category: str = Form(""), file: UploadFi
 def import_url(body: ImportUrl, request: Request) -> dict:
     """A song from a URL, through whichever plugin reads it (built in: one MIDI or score file)."""
     from just_fantastic.fetch import DiskCache, HttpFetcher
-    from just_fantastic.plugins import load_song
+    from just_fantastic.plugins import find_plugin, is_builtin
     try:
-        song = load_song(body.url.strip(), DiskCache(request.app.state.download_cache, HttpFetcher()))
+        plugin = find_plugin(body.url.strip())
+        song = plugin.load(body.url.strip(), DiskCache(request.app.state.download_cache, HttpFetcher()), part=None)
         if body.title:
             song.title = body.title
         if body.artist:
             song.artist = body.artist
         original = Path(song.source_midi) if song.source_midi and Path(song.source_midi).is_file() else None
-        return {"path": lib(request).add_song(body.category, song, original=original, source=body.url.strip())}
+        return {"path": lib(request).add_song(body.category, song, original=original, source=body.url.strip(),
+                                              via_plugin=not is_builtin(plugin))}
     except JustFantasticError as exc:
         _fail(exc)
+
+
+class CheckUrls(BaseModel):
+    urls: list[str]
+
+
+class ImportUrls(BaseModel):
+    category: str = ""
+    urls: list[str]
+    title: str = ""
+    artist: str = ""
+
+
+@router.post("/import/check")
+def check_urls(body: CheckUrls) -> list[dict]:
+    """Which addresses an installed plugin can read (no plugin is named)."""
+    from just_fantastic.server.imports import readable
+    return [{"url": u, "readable": readable(u)} for u in body.urls]
+
+
+@router.post("/import/urls")
+def import_urls(body: ImportUrls, request: Request) -> dict:
+    """Start importing addresses in the background; returns the job to watch."""
+    try:
+        return {"job": request.app.state.imports.start(body.category, body.urls, body.title, body.artist)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/import/jobs")
+def import_jobs(request: Request) -> list[dict]:
+    """The imports running now and the last few finished, newest first."""
+    return request.app.state.imports.views()
+
+
+@router.get("/import/jobs/{job}")
+def import_job(job: str, request: Request) -> dict:
+    try:
+        return request.app.state.imports.view(job)
+    except JustFantasticError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/import/jobs/{job}/cancel")
+def cancel_import(job: str, request: Request) -> dict:
+    """Stop an import: addresses not started yet are skipped."""
+    try:
+        request.app.state.imports.cancel(job)
+        return request.app.state.imports.view(job)
+    except JustFantasticError as exc:
+        raise HTTPException(404, str(exc)) from exc
 
 
 @router.get("/song")
@@ -287,7 +340,7 @@ def song_view(song) -> dict:
 def song_view_route(path: str, request: Request) -> dict:
     try:
         library = lib(request)
-        return {**song_view(library.load_song(path)), "summary": library.song_summary(library.resolve(path)),
+        return {**song_view(library.load_song(path)), "summary": library._public(library.song_summary(library.resolve(path))),
                 "trail": library.trail(path)}
     except JustFantasticError as exc:
         _fail(exc)

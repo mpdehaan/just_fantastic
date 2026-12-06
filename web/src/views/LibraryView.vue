@@ -38,6 +38,7 @@ async function load() {
   }
 }
 watch(path, load, { immediate: true })
+watch(libraryVersion, load) // songs arriving from a background import
 
 async function changed(go?: string) {
   libraryVersion.value++ // the sidebar's tree fetches the library again

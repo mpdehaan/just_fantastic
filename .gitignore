@@ -10,5 +10,5 @@ cache_dir/
 node_modules/
 src/just_fantastic/server/static/
 web/public/spessasynth_processor.min.js
-docs/.vitepress/dist/
+web_docs/
 docs/.vitepress/cache/

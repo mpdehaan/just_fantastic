@@ -7,7 +7,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { getJSON } from './api'
 import { sounding } from './audio/engine'
+import ImportProgress from './components/ImportProgress.vue'
 import NavNodeView from './components/NavNode.vue'
+import { resumeImports } from './importJobs'
 import type { CategoryNode } from './components/libraryTypes'
 import { libraryLink } from './components/libraryTypes'
 import { allIds, ancestorsOf, favoritesOnly, libraryVersion, open as opened, withIds, type NavNode } from './nav'
@@ -94,6 +96,7 @@ onMounted(async () => {
   study.value = nav.sections.map((s) => ({ ...s, children: withIds(s.children, `/${s.title}`) }))
   await loadLibrary()
   revealCurrent()
+  resumeImports()
 })
 watch(libraryVersion, loadLibrary)
 
@@ -173,6 +176,7 @@ function collapseAll() { opened.clear() }
       </div>
     </aside>
     <main ref="mainEl" class="main"><div ref="stageEl" class="stage" :style="{ zoom }"><RouterView /></div></main>
+    <ImportProgress />
   </div>
 </template>
 

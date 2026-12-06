@@ -7,7 +7,9 @@
 # make song SONG=file.mid      one song's learning material (PDFs, MIDI, WAV) in output/
 # make study                   every study sheet as a PDF in output/study/
 # make test                    the test suite (offline)
-# make docs                    build the documentation site; make docs-screenshots retakes its pictures
+# make import CATEGORY=… URLS=… songs from addresses into the library
+# make docs                    build the documentation site into web_docs/; make serve-docs shows it,
+#                              make publish-docs puts it on the gh-pages branch, make docs-screenshots retakes its pictures
 
 PYTHON ?= python3
 VENV   := .venv
@@ -15,9 +17,12 @@ BIN    := $(VENV)/bin
 LIBRARY ?=
 PORT    ?=
 SONG    ?=
+URLS    ?=
+CATEGORY ?=
+DOCS_PORT ?= 8798
 OUTPUT  ?= output
 
-.PHONY: help install test web app song study docs docs-screenshots soundfont
+.PHONY: help install test web app song study import docs serve-docs publish-docs docs-screenshots soundfont
 
 help:
 	@echo "make install            create $(VENV) and install just_fantastic with its test tools"
@@ -26,7 +31,10 @@ help:
 	@echo "make song SONG=file.mid one song's learn packet, chord chart, MIDI and WAV in $(OUTPUT)/ (a file or a URL)"
 	@echo "make study              every study sheet (scales, chords, circle of fifths, accompaniment) in $(OUTPUT)/study/"
 	@echo "make test               run the tests"
-	@echo "make docs               build the documentation site into docs/.vitepress/dist"
+	@echo "make import CATEGORY='Rock/1980s' URLS='url url…'   songs from addresses into the library"
+	@echo "make docs               build the documentation site into web_docs/"
+	@echo "make serve-docs         show the built site in your browser (builds it first if needed; port $(DOCS_PORT))"
+	@echo "make publish-docs       publish web_docs/ to the gh-pages branch (after main is pushed)"
 	@echo "make docs-screenshots   retake the documentation's screenshots (needs Google Chrome and pdftoppm)"
 	@echo "make -f Makefile.study help   the study sheets one at a time"
 
@@ -65,8 +73,25 @@ study: install
 docs/node_modules/.package-lock.json: docs/package.json docs/package-lock.json
 	cd docs && npm ci
 
+DOCS_PAGES := $(shell find docs -path docs/node_modules -prune -o -type f \( -name '*.md' -o -name '*.mts' -o -name '*.png' -o -name '*.svg' \) -print 2>/dev/null) ABOUT.md
+
+web_docs/index.html: docs/node_modules/.package-lock.json $(DOCS_PAGES)
+	cd docs && npm run docs:build
+
 docs: docs/node_modules/.package-lock.json
 	cd docs && npm run docs:build
+
+serve-docs: web_docs/index.html
+	@echo "the documentation at http://127.0.0.1:$(DOCS_PORT)/just_fantastic/ (Ctrl-C stops it)"
+	@(sleep 2; $(PYTHON) -m webbrowser -t "http://127.0.0.1:$(DOCS_PORT)/just_fantastic/" >/dev/null 2>&1) &
+	cd docs && npx vitepress preview --port $(DOCS_PORT)
+
+publish-docs:
+	sh docs/publish.sh
+
+import: install
+	@test -n "$(URLS)" || (echo "usage: make import CATEGORY='Rock/1980s' URLS='https://… https://…'"; exit 2)
+	$(BIN)/just_fantastic import $(URLS) --category "$(CATEGORY)" $(if $(LIBRARY),--library="$(LIBRARY)")
 
 docs-screenshots: install web
 	$(BIN)/python docs/screenshots.py

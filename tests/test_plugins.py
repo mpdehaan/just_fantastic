@@ -12,8 +12,11 @@ from just_fantastic import fetch, plugins as registry
 
 
 @pytest.fixture
-def fresh(monkeypatch):
-    """An empty registry for each test."""
+def fresh(monkeypatch, tmp_path):
+    """An empty registry for each test (and a home folder of our own, so no
+    plugins installed on this computer are picked up)."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("JUST_FANTASTIC_NO_PLUGINS", raising=False)
     monkeypatch.setattr(registry, "_registered", [])
     monkeypatch.setattr(registry, "_problems", [])
     monkeypatch.setattr(registry, "_loaded", {"done": False})

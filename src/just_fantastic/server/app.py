@@ -31,6 +31,8 @@ def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, sou
     cache = Path(cache_dir) if cache_dir else Path(tempfile.mkdtemp(prefix="just_fantastic_"))
     from just_fantastic.fetch import default_cache_dir
     app.state.download_cache = default_cache_dir()  # kept for good: nothing is downloaded twice
+    from just_fantastic.server.imports import ImportJobs
+    app.state.imports = ImportJobs(app.state.library, app.state.download_cache)
     app.state.soundfont = soundfont
 
     @app.exception_handler(JustFantasticError)

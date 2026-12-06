@@ -47,6 +47,9 @@ SHOTS = [
      + urllib.parse.quote("acc:basics:stride~36,48~n0-36,n0-48"), (1440, 1000)),
     ("library", "/library/traditional", (1440, 760)),
     ("library-import", "/library/traditional?import=1", (1440, 760)),
+    ("library-import-urls", "/library/traditional?import=url&addresses=" + urllib.parse.quote(
+        "https://example.com/songs/spanish-ladies.mid|https://example.com/songs/haul-away-joe.mid|https://example.com/about"),
+     (1440, 760)),
     ("library-delete", f"/library/traditional?delete={urllib.parse.quote(SONG)}", (1440, 760)),
     ("library-search", "/library?q=sailor", (1440, 600)),
     ("song", f"/library/{SONG}?light=" + urllib.parse.quote(f"song:{SONG}~69,62,65~m0,c0"), (1440, 1000)),
@@ -93,8 +96,11 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="jf_docs_") as tmp:
         tmp = Path(tmp)
+        # no plugins and no plugin-imported songs: the pictures show just_fantastic itself
+        env = {**os.environ, "JUST_FANTASTIC_NO_PLUGINS": "1", "JUST_FANTASTIC_HIDE_PLUGIN_SONGS": "1",
+               "JUST_FANTASTIC_CACHE": str(tmp / "cache")}
         server = subprocess.Popen([sys.executable, "-m", "just_fantastic", "serve", "--library", str(tmp / "library"),
-                                   "--port", str(PORT), "--no-browser"])
+                                   "--port", str(PORT), "--no-browser", "--no-plugins"], env=env)
         try:
             wait_for_server()
             urllib.request.urlopen(BASE + "/api/library", timeout=30).read()  # a new library gets the example song

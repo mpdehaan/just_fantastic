@@ -22,6 +22,17 @@ Each song gets a folder, `output/<artist>/<song>/`, with:
 --output-all`; run `.venv/bin/just_fantastic --help` for every option: choosing
 outputs, simplified versions, transposing, black-and-white printing and more.
 
+## Adding songs to the library
+
+```sh
+make import CATEGORY="Rock/1980s" URLS="https://example.com/songs/one.mid https://example.com/songs/two.mid"
+```
+
+This runs `.venv/bin/just_fantastic import URL... --category "Rock/1980s"`. The
+category is given by name and made if it does not exist; each address is
+reported as added, already in the library, or failed (with the reason). Options:
+`--library DIR`, `--title` and `--artist` (one address only).
+
 ## Study sheets
 
 The study pages' PDFs can be made directly:

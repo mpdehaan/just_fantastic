@@ -1,19 +1,28 @@
 # just_fantastic documentation
 
-The documentation site, built with [VitePress](https://vitepress.dev).
+The documentation site, built with [VitePress](https://vitepress.dev). From the
+repository's top folder:
 
 ```sh
-npm ci                      # once
-npm run docs:dev            # preview while editing
-npm run docs:build          # build into .vitepress/dist
-npm run docs:screenshots    # retake every screenshot (needs the app installed and its pages built)
+make docs               # build the site into web_docs/ (git-ignored)
+make serve-docs         # show it at http://127.0.0.1:8798/just_fantastic/ (builds it first if needed)
+make publish-docs       # publish web_docs/ to the gh-pages branch (after main is pushed)
+make docs-screenshots   # retake every screenshot (installs the app and builds its pages first)
 ```
 
-`docs:screenshots` runs `screenshots.py`: it starts the app on port 8795 with
-a fresh library (holding only the example song), photographs each page with
-headless Chrome (`CHROME=` overrides the path), renders the example song's
-printed pages with pdftoppm, and writes `public/screenshots/*.png`. Retake the
-screenshots whenever a page changes.
+In `docs/`, `npm run docs:dev` previews while editing.
 
-The site deploys to GitHub Pages from `.github/workflows/docs.yml` once
-just_fantastic is in its own repository (`DOCS_BASE` sets the site's path).
+`make docs-screenshots` runs `screenshots.py`: it starts the app on port 8795
+with a fresh library (holding only the example song) and plugins turned off,
+photographs each page with headless Chrome (`CHROME=` overrides the path),
+renders the example song's printed pages with pdftoppm, and writes
+`public/screenshots/*.png`. Retake the screenshots whenever a page changes.
+
+## Publishing
+
+The site is a GitHub Pages project site under `/just_fantastic/` (`DOCS_BASE`
+overrides the path). In the repository's Settings > Pages, set the source to
+**Deploy from a branch**: `gh-pages` / `(root)`. `make publish-docs`
+(`docs/publish.sh`) makes one fresh commit of `web_docs/` with no history and
+force-pushes it to `gh-pages`; it refuses if the site isn't built or if main has
+commits that origin/main doesn't.

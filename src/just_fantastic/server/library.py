@@ -21,6 +21,7 @@ reached. Renaming changes the display name and the folder's name to match.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import unicodedata
@@ -112,7 +113,25 @@ class Library:
                 "artist": data.get("artist", ""), "key": f"{keys[0]['tonic']} {keys[0]['scale']}" if keys else "",
                 "bpm": round(bpm) if tempos else None, "beats": length, "seconds": round(length * 60 / bpm),
                 "imported": data.get("imported", ""), "source": data.get("source", ""),
-                "favorite": bool(data.get("favorite"))}
+                "favorite": bool(data.get("favorite")), "_via": bool(data.get("via_plugin"))}
+
+    # ---- songs that came in through a plugin can be hidden (JUST_FANTASTIC_HIDE_PLUGIN_SONGS=1)
+
+    @staticmethod
+    def hiding() -> bool:
+        return os.environ.get("JUST_FANTASTIC_HIDE_PLUGIN_SONGS", "").strip().lower() not in ("", "0", "no", "false")
+
+    def _shown(self, summary: dict) -> bool:
+        return not (summary.get("_via") and self.hiding())
+
+    @staticmethod
+    def _public(summary: dict) -> dict:
+        """A summary as the app sees it (the plugin flag stays internal)."""
+        return {k: v for k, v in summary.items() if k != "_via"}
+
+    def _visible(self, path: Path, rel: str) -> None:
+        if self.is_song(path) and not self._shown(self.song_summary(path)):
+            raise JustFantasticError(f"no such song: {rel}")
 
     def tree(self, path: Path | None = None) -> dict:
         """A category with its subcategories and songs, all the way down."""
@@ -120,7 +139,9 @@ class Library:
         categories, songs = [], []
         for child in sorted(p for p in path.iterdir() if p.is_dir() and not p.name.startswith(".")):
             if self.is_song(child):
-                songs.append(self.song_summary(child))
+                summary = self.song_summary(child)
+                if self._shown(summary):
+                    songs.append(self._public(summary))
             else:
                 categories.append(self.tree(child))
         categories.sort(key=lambda c: c["name"].lower())
@@ -144,7 +165,8 @@ class Library:
     def item(self, rel: str) -> dict:
         """A category (with its contents) or a song (its summary), plus the trail to it."""
         path = self.resolve(rel)
-        node = self.song_summary(path) if self.is_song(path) else self.tree(path)
+        self._visible(path, rel)
+        node = self._public(self.song_summary(path)) if self.is_song(path) else self.tree(path)
         return {**node, "trail": self.trail(rel)}
 
     # ---- the example song, once
@@ -175,12 +197,14 @@ class Library:
         path = self.resolve(rel)
         if not self.is_song(path):
             raise JustFantasticError(f"not a song: {rel}")
+        self._visible(path, rel)
         return song_from_dict(json.loads((path / SONG_FILE).read_text()))
 
     def song_data(self, rel: str) -> dict:
         path = self.resolve(rel)
         if not self.is_song(path):
             raise JustFantasticError(f"not a song: {rel}")
+        self._visible(path, rel)
         return json.loads((path / SONG_FILE).read_text())
 
     # ---- changing
@@ -233,13 +257,13 @@ class Library:
         found = []
         for file in sorted(self.root.rglob(SONG_FILE)):
             song = self.song_summary(file.parent)
-            if favorites_only and not song["favorite"]:
+            if not self._shown(song) or (favorites_only and not song["favorite"]):
                 continue
             parents = [p for p in file.parent.relative_to(self.root).parents if str(p) != "."][::-1]
             where = [self.category_name(self.root / p) for p in parents]
             text = " ".join([song["title"], song["artist"], song["key"], *where]).lower()
             if all(w in text for w in words):
-                found.append({**song, "where": " / ".join(where)})
+                found.append({**self._public(song), "where": " / ".join(where)})
         found.sort(key=lambda s: s["title"].lower())
         return {"songs": found[:limit], "total": len(found)}
 
@@ -267,8 +291,33 @@ class Library:
         shutil.rmtree(path)
         return parent
 
-    def add_song(self, category: str, song: Song, original: Path | None = None, source: str = "") -> str:
-        """Save an imported Song into a category; returns its path."""
+    def find_by_source(self, source: str) -> str | None:
+        """The path of a song imported from ``source`` (an address), if any."""
+        source = source.strip()
+        if not source:
+            return None
+        for file in self.root.rglob(SONG_FILE):
+            if self.song_summary(file.parent).get("source") == source:
+                return self.rel(file.parent)
+        return None
+
+    def ensure_category(self, names: str) -> str:
+        """The category at a path of display names ("Rock/1980s"), made where
+        missing (an existing category matches its name or folder, any case)."""
+        rel = ""
+        for name in [n.strip() for n in names.split("/") if n.strip()]:
+            parent = self.resolve(rel)
+            match = next((c for c in sorted(parent.iterdir()) if c.is_dir() and not c.name.startswith(".")
+                          and not self.is_song(c) and c.name != "print"
+                          and name.lower() in (self.category_name(c).lower(), c.name.lower(), folder_name(name))), None)
+            rel = self.rel(match) if match else self.add_category(rel, name)
+        return rel
+
+    def add_song(self, category: str, song: Song, original: Path | None = None, source: str = "",
+                 via_plugin: bool = False) -> str:
+        """Save an imported Song into a category; returns its path. ``via_plugin``
+        marks a song brought in by a plugin other than the built-in one (an
+        internal flag, never shown; such songs can be hidden)."""
         parent = self.resolve(category)
         if self.is_song(parent):
             raise JustFantasticError("songs go in a category, not inside another song")
@@ -279,5 +328,7 @@ class Library:
             song.source_midi = str(path / f"original{Path(original).suffix.lower()}")
         data = song_to_dict(song)
         data.update({"imported": datetime.now().isoformat(timespec="seconds"), "source": source})
+        if via_plugin:
+            data["via_plugin"] = True
         (path / SONG_FILE).write_text(json.dumps(data))
         return self.rel(path)
