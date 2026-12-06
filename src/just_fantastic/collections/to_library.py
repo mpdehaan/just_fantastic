@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import tempfile
 import time
@@ -31,7 +32,7 @@ from just_fantastic.collections.sources import BY_NAME, OPT_IN
 
 TOP = "Collections"
 INDEX = ".collections_index.json"
-ERRORS = "errors.txt"  # in the collections folder
+ERRORS = "errors.txt"  # in the collections folder, unless $JUST_FANTASTIC_ERRORS names a file
 SMALL = {"a", "an", "and", "of", "the", "in", "on", "for", "to", "with"}
 MUTOPIA_HOST = "www.mutopiaproject.org"
 
@@ -57,10 +58,17 @@ def source_key(entry: cat.Entry) -> str:
     return f"collection:{entry.corpus}:{entry.path}" + (f"#{entry.locator}" if entry.locator else "")
 
 
+def errors_file(corpus_dir: Path) -> Path:
+    """Where songs that couldn't be added are listed."""
+    named = os.environ.get("JUST_FANTASTIC_ERRORS")
+    return Path(named).expanduser() if named else corpus_dir / ERRORS
+
+
 def log_error(corpus_dir: Path, entry: cat.Entry, exc: Exception) -> None:
     message = " ".join(str(exc).split()) or type(exc).__name__
     try:
-        with (corpus_dir / ERRORS).open("a", encoding="utf-8") as fh:
+        errors_file(corpus_dir).parent.mkdir(parents=True, exist_ok=True)
+        with errors_file(corpus_dir).open("a", encoding="utf-8") as fh:
             fh.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M}  {entry.title} ({entry.corpus}, {entry.composer}): "
                      f"could not be added to the library: {message}\n")
     except OSError:
@@ -159,7 +167,7 @@ def add_to_library(corpus_dir: str | Path, library_dir: str | Path, corpus: str 
                 say(f"{n}/{len(work)} songs, about {left / 60:.0f} min left")
     finally:
         save()
-    failed = f", failed {counts['failed']} (see {corpus_dir / ERRORS})" if counts["failed"] else ""
+    failed = f", failed {counts['failed']} (see {errors_file(corpus_dir)})" if counts["failed"] else ""
     say(f"added {counts['added']}{failed}, already there {counts['skipped']}; "
         f"{time.monotonic() - start:.0f} s; library: {library.root}")
     return counts

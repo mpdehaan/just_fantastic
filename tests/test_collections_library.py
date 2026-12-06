@@ -48,7 +48,7 @@ def test_a_rerun_skips_what_was_added_and_downloads_nothing(corpus, tmp_path, mo
     lib = tmp_path / "lib"
     first = to_library.add_to_library(corpus, lib)
     assert first["failed"] == 2  # the Mutopia pieces: their MIDI can't be downloaded in tests
-    assert "could not be added" in (corpus / to_library.ERRORS).read_text()
+    assert "could not be added" in to_library.errors_file(corpus).read_text()
     import just_fantastic.collections.readers as readers
     real, read = readers.load_entry, []
     monkeypatch.setattr(readers, "load_entry", lambda d, e: read.append(e.corpus) or real(d, e))

@@ -69,7 +69,8 @@ Each song's folder holds a copy of its own file (`original.krn`,
 `original.abc`, `original.mxl` …); a tune from a book of tunes is cut out into
 an ABC file of its own. Running the script again adds only songs not added
 before, and a song you delete is not added back. Songs that cannot be read are
-listed in `errors.txt` in the collections folder.
+listed in `errors.txt` in the collections folder (or the file named by
+`JUST_FANTASTIC_ERRORS`).
 
 The Session's 23,000 tunes are added only when named
 (`make collections NAMES=thesession COMPOSER=reels`). Mutopia has no single
