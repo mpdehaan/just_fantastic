@@ -14,7 +14,9 @@ In `docs/`, `npm run docs:dev` previews while editing.
 
 `make docs-screenshots` runs `screenshots.py`: it starts the app on port 8795
 with a fresh library (holding only the example song) and plugins turned off,
-photographs each page with headless Chrome (`CHROME=` overrides the path),
+photographs each page with headless Chrome (`CHROME=` overrides the path)
+using a throwaway profile made for the run and deleted afterwards, so it never
+touches your own browser and loads only the local app (127.0.0.1),
 renders the example song's printed pages with pdftoppm, and writes
 `public/screenshots/*.png`. Retake the screenshots whenever a page changes.
 

@@ -72,10 +72,20 @@ def wait_for_server(timeout: float = 30) -> None:
     raise SystemExit(f"the server didn't start on port {PORT}")
 
 
+# Chrome runs headless with a throwaway profile (made for this run, deleted at the
+# end), so it never touches your own browser: no history, cookies, extensions or sync.
+PROFILE = {"dir": ""}
+
+
 def shot(name: str, address: str, size: tuple[int, int]) -> None:
     out = OUT / f"{name}.png"
-    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size[0]},{size[1]}",
-                    "--virtual-time-budget=6000", f"--screenshot={out}", BASE + address],
+    url = BASE + address
+    if not url.startswith("http://127.0.0.1:"):
+        raise SystemExit(f"screenshots load only the local app, not {url}")
+    subprocess.run([CHROME, "--headless=new", f"--user-data-dir={PROFILE['dir']}", "--no-first-run",
+                    "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-gpu",
+                    "--hide-scrollbars", f"--window-size={size[0]},{size[1]}", "--virtual-time-budget=6000",
+                    f"--screenshot={out}", url],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     print(f"wrote {out.relative_to(HERE)}")
 
@@ -94,6 +104,14 @@ def main() -> int:
     if not shutil.which("pdftoppm"):
         raise SystemExit("pdftoppm is needed (brew install poppler)")
     OUT.mkdir(parents=True, exist_ok=True)
+    PROFILE["dir"] = tempfile.mkdtemp(prefix="jf_docs_chrome_")
+    try:
+        return take_all()
+    finally:
+        shutil.rmtree(PROFILE["dir"], ignore_errors=True)
+
+
+def take_all() -> int:
     with tempfile.TemporaryDirectory(prefix="jf_docs_") as tmp:
         tmp = Path(tmp)
         # no plugins and no plugin-imported songs: the pictures show just_fantastic itself
