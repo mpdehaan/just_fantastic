@@ -59,3 +59,75 @@ def test_unknown_sheet(client):
 def test_the_print_icon_gets_the_sheets_pdf(client):
     r = client.get("/api/print/study/accompaniment-organ")
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
+
+
+# ---- every style over any chord (accompaniment.fit_to_chord)
+
+def _style(name):
+    return next(s for sheet in acc.available_sheets() for s in acc.load_sheet(sheet).styles if s.name == name)
+
+
+def _names(style, hits=None):
+    return [acc.note_name(h.pitches[0], spell=style.spell) for h in (hits or style.hits)]
+
+
+def test_alberti_bass_over_d_minor():
+    dm = acc.fit_to_chord(_style("Alberti Bass"), 2, "minor")
+    assert _names(dm)[:4] == ["D", "A", "F", "A"]
+    assert dm.chord_marks()[0][1] == "Dm"
+
+
+def test_shell_voicings_over_d_minor_keep_root_third_and_seventh():
+    shell = acc.fit_to_chord(_style("Shell Voicings"), 2, "minor")
+    assert {acc.note_name(p, spell=shell.spell) for h in shell.hits for p in h.pitches} == {"D", "F", "C"}
+    assert {m for _, m in shell.chord_marks()} == {"Dm7"}
+
+
+def test_notes_stay_in_their_register():
+    alberti = _style("Alberti Bass")
+    for pc in range(12):
+        for q in ("major", "minor"):
+            moved = acc.fit_to_chord(alberti, pc, q)
+            for a, b in zip(alberti.hits, moved.hits):
+                assert all(abs(x - y) <= 7 for x, y in zip(a.pitches, b.pitches))
+
+
+def test_chord_symbols_follow_the_same_rule():
+    assert acc.fit_symbol("C", 2, "minor") == "Dm"
+    assert acc.fit_symbol("F/C", 0, "minor") == "Fm/C"
+    assert acc.fit_symbol("G7/C", 0, "minor") == "Gm7/C"
+    assert acc.fit_symbol("Cmaj7", 0, "minor") == "Cm7"
+    assert acc.fit_symbol("C7", 10, "major") == "Bb7"  # flats for a flat key
+    assert acc.fit_symbol("F/C", 10, "major") == "Eb/Bb"
+    assert acc.fit_symbol("Cm", 0, "major", home="minor") == "C"  # a minor style (tango) moved to major
+    tango = acc.fit_to_chord(_style("Tango and Milonga"), 7, "major")
+    assert tango.chord_marks()[0][1] == "G"
+
+
+def test_every_style_moves_to_every_chord():
+    for sheet in acc.available_sheets():
+        for style in acc.load_sheet(sheet).styles:
+            for pc in range(12):
+                for q in ("major", "minor"):
+                    moved = acc.fit_to_chord(style, pc, q)
+                    assert len(moved.hits) == len(style.hits) and moved.chord_marks()
+
+
+def test_the_api_moves_a_sheet_to_the_chosen_chord(client):
+    dm = client.get("/api/accompaniment/basics", params={"chord": "Dm"}).json()
+    assert dm["chord"]["symbol"] == "Dm" and dm["chord"]["name"] == "D minor"
+    assert "D minor chord (D F A)" in dm["intro"]
+    alberti = next(s for s in dm["styles"] if s["slug"] == "alberti-bass")
+    assert [h["pitches"][0] % 12 for h in alberti["hits"][:4]] == [2, 9, 5, 9]
+    assert alberti["chordMarks"][0][1] == "Dm"
+    bb = client.get("/api/accompaniment/organ", params={"chord": "Bb"}).json()
+    assert bb["chord"]["tones"] == {"1": "Bb", "3": "D", "5": "F", "7": "A"}
+    assert client.get("/api/accompaniment/basics").json()["chord"]["symbol"] == "C"  # the default
+    assert client.get("/api/accompaniment/basics", params={"chord": "H"}).status_code == 400
+
+
+def test_the_styles_listing_for_the_song_picker(client):
+    sheets = client.get("/api/accompaniment/styles").json()["sheets"]
+    assert sheets[0]["key"] == "basics"
+    assert any(s["id"] == "basics:alberti-bass" for s in sheets[0]["styles"])
+    assert sum(len(s["styles"]) for s in sheets) == sum(len(acc.load_sheet(n).styles) for n in acc.available_sheets())

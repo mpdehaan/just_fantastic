@@ -17,6 +17,7 @@ defineProps<{ title: string; detail?: string; printHref?: string; printLabel?: s
         <div v-if="detail" class="detail">{{ detail }}</div>
       </div>
       <slot name="print"><PrintButton v-if="printHref" :href="printHref" :label="printLabel" /></slot>
+      <slot name="tools" />
       <SoundButton />
     </header>
     <div class="body"><slot /></div>

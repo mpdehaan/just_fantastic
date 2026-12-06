@@ -11,9 +11,10 @@ import PlayButton from './PlayButton.vue'
 import SongRoll from './SongRoll.vue'
 import SongScaleKeys from './SongScaleKeys.vue'
 import SongStrip from './SongStrip.vue'
-import { songEvents, secondsAt, type LearnData } from './libraryTypes'
+import { secondsAt, type LearnData } from './libraryTypes'
+import { accompaniedEvents } from '../accompany'
 
-const props = defineProps<{ learn: LearnData; owner: string; page: number }>()
+const props = defineProps<{ learn: LearnData; owner: string; page: number; path: string; simple: boolean }>()
 const emit = defineEmits<{ page: [n: number] }>()
 const loop = ref(false)
 const current = computed(() => props.learn.pages[Math.min(props.page, props.learn.pages.length - 1)])
@@ -21,10 +22,10 @@ const pageOwner = computed(() => `${props.owner}:page${props.page}`)
 const startSeconds = computed(() => secondsAt(props.learn.printed.tempos, current.value.start))
 const endSeconds = computed(() => secondsAt(props.learn.printed.tempos, current.value.end))
 
-function playPage() {
+async function playPage() {
   const from = startSeconds.value
   const to = endSeconds.value
-  const events = songEvents(props.learn.printed)
+  const events = (await accompaniedEvents(props.learn.printed, props.path, props.simple, true))
     .filter((e) => e.time >= from - 1e-6 && e.time < to - 1e-6)
     .map((e) => ({ ...e, time: e.time - from, duration: Math.min(e.duration, to - e.time) }))
   play(pageOwner.value, events)

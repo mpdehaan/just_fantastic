@@ -4,11 +4,12 @@
 // plays in its scale-degree color, and a bracket under each hand's keys
 // (overlapping brackets drop a row). The keys light up as the example plays.
 import { computed } from 'vue'
-import { darkTextOn, degreeColor, degreeInC, noteName } from '../theme'
+import { chordDegree } from '../accChord'
+import { darkTextOn, degreeColor, noteName } from '../theme'
 import Keyboard from './Keyboard.vue'
 import { HAND_INK, HAND_NAME, spellOf, type AccStyle } from './AccData'
 
-const props = defineProps<{ style: AccStyle; owner: string }>()
+const props = defineProps<{ style: AccStyle; owner: string; chordName?: string; rootName?: string }>()
 const BLACK = [1, 3, 6, 8, 10]
 const isBlack = (p: number) => BLACK.includes(((p % 12) + 12) % 12)
 
@@ -20,12 +21,12 @@ const used = computed(() => {
 const pitches = computed(() => [...new Set(used.value.map(([, p]) => p))].sort((a, b) => a - b))
 const lo = computed(() => Math.floor(pitches.value[0] / 12) * 12)
 const hi = computed(() => Math.floor(pitches.value[pitches.value.length - 1] / 12) * 12 + 11)
-const fills = computed(() => Object.fromEntries(pitches.value.map((p) => [p, degreeColor(degreeInC(p))])))
+const fills = computed(() => Object.fromEntries(pitches.value.map((p) => [p, degreeColor(chordDegree(p))])))
 const labels = computed(() => {
   const spell = spellOf(props.style)
-  return Object.fromEntries(pitches.value.map((p) => [p, `${noteName(p, false, spell)}\n${degreeInC(p) ?? ''}`]))
+  return Object.fromEntries(pitches.value.map((p) => [p, `${noteName(p, false, spell)}\n${chordDegree(p) ?? ''}`]))
 })
-const dark = computed(() => pitches.value.filter((p) => darkTextOn(degreeInC(p))))
+const dark = computed(() => pitches.value.filter((p) => darkTextOn(chordDegree(p))))
 
 const brackets = computed(() => {
   const whites: number[] = []
@@ -51,7 +52,7 @@ const bracketH = computed(() => 36 + 36 * Math.max(0, ...brackets.value.map((b) 
 
 <template>
   <div class="keys">
-    <div class="head"><b>The keys it uses</b><span>colors and numbers: the note's place in the C major scale (1 = C, the root)</span></div>
+    <div class="head"><b>The keys it uses</b><span>colors and numbers: the note's place in the {{ chordName }} scale (1 = {{ rootName }}, the root)</span></div>
     <Keyboard :lo="lo" :hi="hi" :fills="fills" :labels="labels" :dark-text="dark" :owner="owner" :height="180"
       :octave-labels="true" :label-size="16" />
     <svg class="brackets" :viewBox="`0 0 1000 ${bracketH}`">

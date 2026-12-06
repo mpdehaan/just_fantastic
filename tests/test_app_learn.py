@@ -73,3 +73,30 @@ def test_a_song_with_sections_gets_a_page_for_each(tmp_path):
 def test_an_unknown_song(tmp_path):
     client = TestClient(create_app(tmp_path / "lib"))
     assert client.get("/api/library/song/learn", params={"path": "nope/none"}).status_code in (400, 404)
+
+
+# ---- a song's chords played in an accompaniment style
+
+def accompany(client, style, **params):
+    r = client.get("/api/library/song/accompany", params={"path": SAILOR, "style": style, **params})
+    assert r.status_code == 200, r.text
+    return r.json()["events"]
+
+
+def test_a_song_in_an_accompaniment_style(tmp_path):
+    client = TestClient(create_app(tmp_path / "lib"))
+    view = client.get("/api/library/song/view", params={"path": SAILOR}).json()
+    chords = {c["id"]: c for c in view["chords"]}
+    events = accompany(client, "basics:alberti-bass")
+    assert events and all(e["part"] == "chords" and e["id"] in chords for e in events)
+    for e in events:  # every note sits inside its chord, and is one of its chord's notes
+        c = chords[e["id"]]
+        assert c["t"] - 1e-6 <= e["time"] < c["t"] + c["dur"]
+        assert e["pitch"] % 12 in {p % 12 for p in c["pitches"]}
+    first = [e["pitch"] for e in events if e["id"] == "c0"][:4]  # Drunken Sailor opens on Dm: D A F A
+    assert [p % 12 for p in first] == [2, 9, 5, 9]
+    block = accompany(client, "block")
+    assert {e["id"] for e in block} == set(chords)
+    assert accompany(client, "basics:alberti-bass", printed=True)
+    assert accompany(client, "jazz:walking-with-shells", simple=True)
+    assert client.get("/api/library/song/accompany", params={"path": SAILOR, "style": "nope:none"}).status_code == 400

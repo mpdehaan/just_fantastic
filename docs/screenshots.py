@@ -42,8 +42,8 @@ SHOTS = [
     ("circle", "/circle", (1440, 900)),
     ("circle-progressions", "/circle/progressions", (1440, 900)),
     ("circle-scales", "/circle-scales/G", (1440, 900)),
-    ("accompaniment", "/accompaniment", (1440, 900)),
-    ("accompaniment-style", "/accompaniment/basics/stride?light="
+    ("accompaniment", "/accompaniment?chord=C", (1440, 900)),
+    ("accompaniment-style", "/accompaniment/basics/stride?chord=C&light="
      + urllib.parse.quote("acc:basics:stride~36,48~n0-36,n0-48"), (1440, 1000)),
     ("library", "/library/traditional", (1440, 760)),
     ("library-import", "/library/traditional?import=1", (1440, 760)),
@@ -58,6 +58,8 @@ SHOTS = [
     ("song-chart", f"/library/{SONG}?view=chart", (1440, 640)),
     ("song-changes", f"/library/{SONG}?view=changes", (1440, 760)),
     ("song-sequence", f"/library/{SONG}?view=sequence", (1440, 600)),
+    ("song-accompany", f"/library/{SONG}?view=song&accompany=basics:alberti-bass", (1440, 900)),
+    ("accompaniment-chord", "/accompaniment/basics/alberti-bass?chord=Dm&chords=1", (1440, 1000)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [

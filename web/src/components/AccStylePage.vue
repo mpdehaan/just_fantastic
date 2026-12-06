@@ -9,6 +9,7 @@ import PageFrame from './PageFrame.vue'
 import PlayButton from './PlayButton.vue'
 import AccKeysUsed from './AccKeysUsed.vue'
 import AccRoll from './AccRoll.vue'
+import AccChordPicker from './AccChordPicker.vue'
 import { HAND_INK, styleEvents, type AccSheet, type AccStyle } from './AccData'
 
 const props = defineProps<{ sheet: AccSheet; style: AccStyle }>()
@@ -18,12 +19,15 @@ const index = computed(() => props.sheet.styles.findIndex((s) => s.slug === prop
 const prev = computed(() => props.sheet.styles[index.value - 1] ?? null)
 const next = computed(() => props.sheet.styles[index.value + 1] ?? null)
 
+const printLabel = computed(() => props.sheet.chord.symbol === 'C' ? 'Print (opens the PDF at this page)' : 'Print (opens the PDF at this page, in C)')
+
 function playIt() { play(owner.value, styleEvents(props.style, 2)) }
 </script>
 
 <template>
   <PageFrame landscape :title="style.name" :detail="`${sheet.label} (${style.page} of ${sheet.total})`"
-    :print-href="`/api/print/study/${sheet.pdf}#page=${style.page}`" print-label="Print (opens the PDF at this page)">
+    :print-href="`/api/print/study/${sheet.pdf}#page=${style.page}`" :print-label="printLabel">
+    <template #tools><AccChordPicker /></template>
     <template #left>
       <nav class="crumbs">
         <a href="#" @click.prevent="emit('go', null)">Contents</a>
@@ -44,7 +48,7 @@ function playIt() { play(owner.value, styleEvents(props.style, 2)) }
         <p class="hear">{{ style.hear }}</p>
       </div>
       <div class="right">
-        <AccKeysUsed :style="style" :owner="owner" />
+        <AccKeysUsed :style="style" :owner="owner" :chord-name="sheet.chord.name" :root-name="sheet.chord.tones['1']" />
         <h3>Practice it</h3>
         <ul class="tips">
           <li v-for="t in style.tips" :key="t"><span class="dot" :style="{ background: HAND_INK.R }" />{{ t }}</li>

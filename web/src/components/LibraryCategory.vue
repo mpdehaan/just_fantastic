@@ -4,6 +4,7 @@
 // (new subcategory, import, rename). Files dropped anywhere on it are imported.
 import { ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { accompaniedEvents } from '../accompany'
 import { getJSON, postJSON } from '../api'
 import { play } from '../audio/engine'
 import PageFrame from './PageFrame.vue'
@@ -14,7 +15,7 @@ import { canDrop, dropOn, endDrag, libraryPathOf, startDrag } from '../libraryDr
 import SongStar from './SongStar.vue'
 import LibraryRename from './LibraryRename.vue'
 import LibraryTrail from './LibraryTrail.vue'
-import { clock, libraryLink, songEvents, type CategoryNode, type SongView, type TrailStep } from './libraryTypes'
+import { clock, libraryLink, type CategoryNode, type SongView, type TrailStep } from './libraryTypes'
 
 const props = defineProps<{ item: CategoryNode & { trail: TrailStep[] } }>()
 const emit = defineEmits<{ changed: [go?: string] }>()
@@ -66,7 +67,7 @@ const rename = (path: string, name: string, go: boolean) => act(async () => {
 
 async function playSong(path: string) {
   const view = await getJSON<SongView>(`/api/library/song/view?path=${encodeURIComponent(path)}`)
-  play(`song:${path}`, songEvents(view))
+  play(`song:${path}`, await accompaniedEvents(view, path))
 }
 
 function onDrop(e: DragEvent) {

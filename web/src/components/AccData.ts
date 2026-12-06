@@ -20,7 +20,11 @@ export interface AccInstrument {
 }
 export interface AccSheet {
   key: string; tab: string; title: string; label: string; heading: string; intro: string; pdf: string
-  total: number; styles: AccStyle[]; instrument: AccInstrument | null
+  total: number; styles: AccStyle[]; instrument: AccInstrument | null; chord: AccChordInfo
+}
+export interface AccChordInfo {
+  symbol: string; name: string; root: string; quality: 'major' | 'minor'; pitches: number[]
+  tones: { '1': string; '3': string; '5': string; '7': string }
 }
 
 export const GRID = '#e4e4e4'

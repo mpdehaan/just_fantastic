@@ -5,19 +5,23 @@
 // of its two bars (and a play triangle). A card opens the style's page.
 import { computed } from 'vue'
 import { play } from '../audio/engine'
-import { darkTextOn, degreeColor, degreeInC, theme } from '../theme'
+import { chordDegree } from '../accChord'
+import { darkTextOn, degreeColor, theme } from '../theme'
 import Keyboard from './Keyboard.vue'
 import PageFrame from './PageFrame.vue'
 import PlayButton from './PlayButton.vue'
 import AccRoll from './AccRoll.vue'
+import AccChordPicker from './AccChordPicker.vue'
 import { HAND_BAND, HAND_INK, HAND_NAME, styleEvents, type AccSheet, type AccStyle } from './AccData'
 
 const props = defineProps<{ sheet: AccSheet }>()
 const emit = defineEmits<{ go: [slug: string | null] }>()
-const TRIAD = [60, 64, 67]
-const fills = Object.fromEntries(TRIAD.map((p) => [p, degreeColor(degreeInC(p))]))
-const labels: Record<number, string> = { 60: 'C', 64: 'E', 67: 'G' }
-const dark = TRIAD.filter((p) => darkTextOn(degreeInC(p)))
+const triad = computed(() => props.sheet.chord.pitches)
+const tones = computed(() => props.sheet.chord.tones)
+const fills = computed(() => Object.fromEntries(triad.value.map((p) => [p, degreeColor(chordDegree(p))])))
+const labels = computed(() => Object.fromEntries(triad.value.map((p, i) => [p, [tones.value['1'], tones.value['3'], tones.value['5']][i]])))
+const dark = computed(() => triad.value.filter((p) => darkTextOn(chordDegree(p))))
+const printLabel = computed(() => props.sheet.chord.symbol === 'C' ? 'Print this sheet (opens the PDF)' : 'Print this sheet (opens the PDF, in C)')
 const hands = computed(() => ['R', 'L', 'P'].filter((h) => props.sheet.styles.some((s) => s.hands.includes(h))))
 const cols = computed(() => (props.sheet.styles.length <= 8 ? 2 : 3))
 const owner = (s: AccStyle) => `acc-card:${props.sheet.key}:${s.slug}`
@@ -25,15 +29,16 @@ const owner = (s: AccStyle) => `acc-card:${props.sheet.key}:${s.slug}`
 
 <template>
   <PageFrame landscape :title="sheet.title" :detail="`${sheet.label} (1 of ${sheet.total})`"
-    :print-href="`/api/print/study/${sheet.pdf}#page=1`" print-label="Print this sheet (opens the PDF)">
+    :print-href="`/api/print/study/${sheet.pdf}#page=1`" :print-label="printLabel">
+    <template #tools><AccChordPicker /></template>
     <div class="top">
       <div>
         <h1>{{ sheet.heading }}</h1>
         <p class="intro">{{ sheet.intro }}</p>
       </div>
       <div class="chord">
-        <div class="chord-head"><b>C</b><span class="roman">I</span></div>
-        <div class="notes">C E G</div>
+        <div class="chord-head"><b>{{ sheet.chord.symbol }}</b><span class="roman">{{ sheet.chord.quality === 'minor' ? 'i' : 'I' }}</span></div>
+        <div class="notes">{{ tones['1'] }} {{ tones['3'] }} {{ tones['5'] }}</div>
         <Keyboard :lo="48" :hi="71" :fills="fills" :labels="labels" :dark-text="dark" owner="acc-chord" :height="200"
           :octave-labels="true" :label-size="26" />
       </div>
@@ -41,7 +46,7 @@ const owner = (s: AccStyle) => `acc-card:${props.sheet.key}:${s.slug}`
     <div class="legend">
       <span v-for="d in [1, 3, 5, 7]" :key="d" class="deg">
         <i :style="{ background: theme.degrees[d], color: darkTextOn(d) ? theme.ink : '#fff' }">{{ d }}</i>
-        {{ { 1: 'root (C)', 3: '3rd (E)', 5: '5th (G)', 7: '7th (B)' }[d] }}
+        {{ { 1: `root (${tones['1']})`, 3: `3rd (${tones['3']})`, 5: `5th (${tones['5']})`, 7: `7th (${tones['7']})` }[d] }}
       </span>
       <span v-for="h in hands" :key="h" class="hand" :style="{ color: HAND_INK[h] }">
         <i :style="{ background: HAND_BAND[h], borderColor: HAND_INK[h] }" />{{ HAND_NAME[h] }}</span>

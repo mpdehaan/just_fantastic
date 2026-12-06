@@ -6,7 +6,8 @@
 // marks, the meter and the swell curve. Notes light up while they sound.
 import { computed, useId } from 'vue'
 import { isNoteLit, playCell } from '../audio/engine'
-import { darkTextOn, degreeColor, degreeInC, noteName, theme } from '../theme'
+import { chordDegree } from '../accChord'
+import { darkTextOn, degreeColor, noteName, theme } from '../theme'
 import {
   BAR_LINE, COUNT_WORDS, GRID, HAND_BAND, HAND_INK, HAND_NAME, SWELL, noteId, spellOf, tint, type AccStyle,
 } from './AccData'
@@ -115,7 +116,7 @@ const meterText = computed(() => s.value.meter + (s.value.swing ? ', swing the e
         <text :x="x0 - 14" :y="ly(i) + laneH / 2 + 3" text-anchor="end" :font-size="8"
           :font-weight="p % 12 === 0 ? 700 : 400" :fill="p % 12 === 0 ? theme.ink : theme.muted">{{ noteName(p, true, spell) }}</text>
         <text :x="x0 - 4" :y="ly(i) + laneH / 2 + 2.6" text-anchor="end" font-size="7.5" font-weight="700"
-          :fill="degreeColor(degreeInC(p))">{{ degreeInC(p) ?? '' }}</text>
+          :fill="degreeColor(chordDegree(p))">{{ chordDegree(p) ?? '' }}</text>
       </template>
     </g>
     <line v-for="i in lanes.length + 1" :key="`h${i}`" :x1="x0" :x2="x1" :y1="rollTop + (i - 1) * laneH" :y2="rollTop + (i - 1) * laneH"
@@ -137,11 +138,11 @@ const meterText = computed(() => s.value.meter + (s.value.swing ? ', swing the e
       :stroke="b % style.beats === 0 ? BAR_LINE : GRID" :stroke-width="b % style.beats === 0 ? 1 : 0.5" />
     <!-- notes -->
     <g v-for="n in notes" :key="n.id" :class="{ lit: isNoteLit(owner, n.id) }" class="note" @pointerdown.prevent="clickNote(n, n.hit)">
-      <rect :x="n.x" :y="n.y" :width="Math.max(n.w, 1.5)" :height="laneH - 2" :rx="radius" :fill="degreeColor(degreeInC(n.p))" />
+      <rect :x="n.x" :y="n.y" :width="Math.max(n.w, 1.5)" :height="laneH - 2" :rx="radius" :fill="degreeColor(chordDegree(n.p))" />
       <rect v-if="isNoteLit(owner, n.id)" class="glow" :x="n.x" :y="n.y" :width="Math.max(n.w, 1.5)" :height="laneH - 2" :rx="radius"
         :fill="`url(#${glowId})`" />
       <text v-if="detail && n.w > 12" :x="n.x + 3.5" :y="n.y + (laneH - 2) / 2 + noteSize * 0.35" :font-size="noteSize"
-        font-weight="700" :fill="darkTextOn(degreeInC(n.p)) ? theme.ink : '#fff'">{{ noteName(n.p, false, spell) }}</text>
+        font-weight="700" :fill="darkTextOn(chordDegree(n.p)) ? theme.ink : '#fff'">{{ noteName(n.p, false, spell) }}</text>
     </g>
     <template v-if="detail">
       <!-- over the grid: bars, chords, meter, swell -->

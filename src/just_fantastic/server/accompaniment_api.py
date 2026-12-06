@@ -60,15 +60,51 @@ def sheets() -> dict:
     return {"sheets": out}
 
 
+def _chord_text(text: str, chord: dict) -> str:
+    """A sheet's words about its C major chord, said about the chosen chord."""
+    import re
+    if chord["symbol"] == "C":
+        return text
+    tones = chord["tones"]
+    text = text.replace("(C E G)", f"({tones['1']} {tones['3']} {tones['5']})")
+    text = re.sub(r"\bC major\b", chord["name"], text)
+    return re.sub(r"\bon C\b", f"on {chord['symbol']}", text)
+
+
+@router.get("/styles")
+def all_styles() -> dict:
+    """Every style of every sheet, grouped by sheet, for the song page's
+    accompaniment picker ("<sheet>:<slug>" is what /api/library/song/accompany takes)."""
+    out = []
+    for name in acc.available_sheets():
+        sheet = acc.load_sheet(name)
+        key = sheet_key(name)
+        out.append({"key": key, "tab": tab_name(name, sheet), "styles": [
+            {"id": f"{key}:{acc.slug(s).replace('_', '-')}", "name": s.name, "summary": s.summary}
+            for s in sheet.styles]})
+    return {"sheets": out}
+
+
 @router.get("/{key}")
-def sheet(key: str) -> dict:
-    """One sheet: its contents page and every style, each with its page in the PDF."""
+def sheet(key: str, chord: str = "C") -> dict:
+    """One sheet: its contents page and every style, each with its page in the PDF.
+    ``chord`` (C, Dm, Bb, F#m ...: the 12 roots, major or minor) moves every style
+    to that chord (accompaniment.fit_to_chord); the PDFs stay in C."""
+    try:
+        pc, quality = acc.parse_chord_name(chord)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     name, sheet = _find(key)
     first = 2 + len(sheet.extra_pages)
     total = first - 1 + len(sheet.styles)
+    info = acc.chord_display(pc, quality)
+    styles = []
+    for i, s in enumerate(sheet.styles):
+        fitted = acc.fit_to_chord(s, pc, quality)
+        styles.append({**style_data(fitted, first + i), "home": acc.home_quality(s)})
     data = {"key": key, "tab": tab_name(name, sheet), "title": sheet.title, "label": sheet.label,
-            "heading": sheet.heading, "intro": sheet.intro, "pdf": pdf_name(name), "total": total,
-            "styles": [style_data(s, first + i) for i, s in enumerate(sheet.styles)], "instrument": None}
+            "heading": _chord_text(sheet.heading, info), "intro": _chord_text(sheet.intro, info), "pdf": pdf_name(name),
+            "total": total, "chord": info, "styles": styles, "instrument": None}
     if name == "organ":
         from just_fantastic import accompaniment_organ as organ
         data["instrument"] = {

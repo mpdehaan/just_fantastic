@@ -72,6 +72,17 @@ def _chord(ch, pitches=None, names=None) -> dict:
             "names": list(names if names is not None else ch.note_names)}
 
 
+def printed_song(song, simple: bool):
+    """The song as the learn PDF's piano-roll pages print it (repeats condensed;
+    simplified with ``simple``): what the Sections view shows and plays."""
+    from reportlab.pdfgen import canvas
+
+    from just_fantastic.outputs.piano_roll import draw_learn_pages
+    plan: list = []
+    draw_learn_pages(canvas.Canvas(io.BytesIO()), song, simple=simple, plan=plan)
+    return plan[0]["song"]
+
+
 def pages_view(song, simple: bool) -> tuple[dict, list[dict]]:
     """The piano-roll pages of the learn PDF, and the printed song they show."""
     from reportlab.pdfgen import canvas

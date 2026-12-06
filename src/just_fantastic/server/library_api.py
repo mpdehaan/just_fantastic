@@ -291,14 +291,8 @@ def row_view(song, row_bars: list[float], bar_number: int, lo: int, hi: int) -> 
             "barNumber": bar_number, "lo": lo, "hi": hi, "lanes": lanes, "key": {"tonic": k.tonic, "scale": k.scale}}
 
 
-def song_view(song) -> dict:
-    """Everything the song page draws, worked out as the learn PDF does: rows of
-    four bars, each with its letter lanes (scale view), the melody's notes with
-    their lane, letter and scale degree, the chords with their names and roman
-    numerals, sections, counting, and every note's time in seconds for playback."""
-    from just_fantastic.outputs.palette import degree_of
-    from just_fantastic.outputs.piano_roll import _diatonic_index, _flat_key, _spelled
-
+def beat_seconds(song):
+    """A function from a beat of ``song`` to seconds, following its tempo changes."""
     tempos = sorted(song.tempos, key=lambda t: t.beat) or []
 
     def seconds(beat: float) -> float:
@@ -309,6 +303,19 @@ def song_view(song) -> dict:
             t += (change.beat - last_beat) * 60 / bpm
             last_beat, bpm = change.beat, change.bpm
         return t + (beat - last_beat) * 60 / bpm
+    return seconds
+
+
+def song_view(song) -> dict:
+    """Everything the song page draws, worked out as the learn PDF does: rows of
+    four bars, each with its letter lanes (scale view), the melody's notes with
+    their lane, letter and scale degree, the chords with their names and roman
+    numerals, sections, counting, and every note's time in seconds for playback."""
+    from just_fantastic.outputs.palette import degree_of
+    from just_fantastic.outputs.piano_roll import _diatonic_index, _flat_key, _spelled
+
+    tempos = sorted(song.tempos, key=lambda t: t.beat) or []
+    seconds = beat_seconds(song)
 
     melody = []
     for i, n in enumerate(sorted(song.melody, key=lambda n: (n.start, n.pitch))):
@@ -355,6 +362,37 @@ def song_view(song) -> dict:
             "tempos": [{"beat": t.beat, "bpm": t.bpm} for t in tempos] or [{"beat": 0, "bpm": 120.0}],
             "rows": rows, "melody": melody, "chords": chords, "uniqueChords": list(unique.values()),
             "length": seconds(song.end)}
+
+
+@router.get("/song/accompany")
+def song_accompany(path: str, style: str, request: Request, simple: bool = False, printed: bool = False) -> dict:
+    """The song's chords played in an accompaniment style (``style`` is
+    "<sheet>:<slug>", or "block" for block chords on every beat), as timed notes
+    for the chords part, each with the id of the chord it belongs to (as the song
+    page numbers them), so the chord blocks light up. ``printed`` gives them for
+    the song as the Sections view prints it (repeats condensed)."""
+    from just_fantastic import accompaniment as acc
+    try:
+        song = lib(request).load_song(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+    if printed:
+        from just_fantastic.server.learn_api import printed_song
+        song = printed_song(song, simple)
+    elif simple:
+        from just_fantastic.arrange import simplified
+        song = simplified(song)
+    try:
+        chosen = None if style == "block" else acc.find_style(style)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    seconds = beat_seconds(song)
+    events = []
+    for start, length, pitch, velocity, i in acc.accompany_song(song, chosen):
+        t = seconds(start)
+        events.append({"time": t, "duration": max(0.03, seconds(start + length) - t), "pitch": pitch,
+                       "velocity": velocity, "id": f"c{i}", "part": "chords"})
+    return {"style": style, "events": events}
 
 
 @router.get("/song/view")

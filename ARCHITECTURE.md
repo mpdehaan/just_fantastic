@@ -98,6 +98,16 @@ running server.
   each on its own channel with its own General MIDI instrument, chosen with the
   music icon beside every page's print icon (`SoundButton.vue`) and remembered
   in the browser.
+- **Other chords and accompaniment styles.** The Accompaniment pages share one
+  chosen chord (`accChord.ts`, picked with `AccChordPicker.vue`, kept in
+  `?chord=`); the page asks `/api/accompaniment/<sheet>?chord=Dm` and the
+  server moves every style there with `accompaniment.fit_to_chord`. On song
+  pages the accompaniment icon (`AccompanyButton.vue`, `accompany.ts`) picks
+  how the chords play: as written, block chords, or a style; every song play
+  button then asks `/api/library/song/accompany` for the chords part
+  (`accompaniment.accompany_song`: each chord fits the style's pattern to its
+  root and quality, the pattern running on across chord changes) and plays the
+  melody as written.
 - **The library pages** (`LibraryView.vue`, `Library*.vue`, `Song*.vue`) list
   categories and songs, search, favorites, renaming, moving by drag and drop
   (`libraryDrag.ts`, also in the sidebar), deleting with a confirmation, and
@@ -133,7 +143,7 @@ grouped by section, each in its own module:
 | `study_api.py` | The colors, the Scales pages, and the study PDFs for printing (`/api/print/study/<sheet>`), made once per run. |
 | `chords_api.py`, `circle_api.py`, `accompaniment_api.py` | The Chords, Circle of 5ths and Accompaniment pages, computed by the same functions that draw their PDFs. |
 | `nav_api.py` | The sidebar's tree of study pages. |
-| `library.py`, `library_api.py` | The song library (below), a song's notes for the screen, and its PDFs, made on demand in the song's `print/` folder. |
+| `library.py`, `library_api.py` | The song library (below), a song's notes for the screen, its chords played in an accompaniment style (`/song/accompany`), and its PDFs, made on demand in the song's `print/` folder. |
 | `learn_api.py` | The song page's views: every part of the learn packet (its piano-roll pages split by section, chord chart, chord changes, chord sequence, scales), plain or simplified. |
 | `imports.py` | Importing from addresses in the background: one worker, one address at a time, a status for each. |
 | `/api/soundfont` | The SoundFont file for the browser. |
@@ -258,7 +268,11 @@ its key pages, the poster, the chord wheel and the progressions;
 per hand (`Style`, `Hit`), with one module per sheet (`accompaniment_organ.py`,
 `accompaniment_jazz.py` and the rest). The same objects draw the PDFs, become
 the app's pages, and play: an accompaniment style's notes are what the app's play
-triangle plays and what its MIDI example holds. `Makefile.study` makes every
+triangle plays and what its MIDI example holds. Every style is written over C;
+`fit_to_chord` moves it to any root, major or minor (notes by the root's
+interval to the nearer octave; for the other quality the 3rd, 6th and 7th above
+the root move a half step; chord symbols rebuilt by the same rule), and
+`accompany_song` plays a song's chords in a style. `Makefile.study` makes every
 sheet as a PDF.
 
 ## Tests and documentation

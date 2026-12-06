@@ -4,12 +4,13 @@
 // While either is in use the results replace the category's page.
 import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { accompaniedEvents } from '../accompany'
 import { getJSON } from '../api'
 import { play } from '../audio/engine'
 import { libraryVersion } from '../nav'
 import PlayButton from './PlayButton.vue'
 import SongStar from './SongStar.vue'
-import { clock, libraryLink, songEvents, type SongSummary, type SongView } from './libraryTypes'
+import { clock, libraryLink, type SongSummary, type SongView } from './libraryTypes'
 
 const query = defineModel<string>('query', { default: '' })
 const favorites = defineModel<boolean>('favorites', { default: false })
@@ -29,7 +30,7 @@ watch(libraryVersion, run)
 
 async function playSong(path: string) {
   const view = await getJSON<SongView>(`/api/library/song/view?path=${encodeURIComponent(path)}`)
-  play(`song:${path}`, songEvents(view))
+  play(`song:${path}`, await accompaniedEvents(view, path))
 }
 </script>
 

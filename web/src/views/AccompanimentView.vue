@@ -11,6 +11,7 @@ import AccOrganPage from '../components/AccOrganPage.vue'
 import AccOverview from '../components/AccOverview.vue'
 import AccStylePage from '../components/AccStylePage.vue'
 import type { AccSheet } from '../components/AccData'
+import { accChord, chordSymbol, parseChord, setChord } from '../accChord'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,13 +21,14 @@ const error = ref('')
 
 const key = computed(() => (route.params.sheet as string) || 'basics')
 const slug = computed(() => (route.params.style as string) || '')
-const sheet = computed(() => sheets.value[key.value])
+const chord = computed(() => chordSymbol(accChord.pc, accChord.minor))
+const sheet = computed(() => sheets.value[`${key.value}|${chord.value}`])
 const style = computed(() => sheet.value?.styles.find((s) => s.slug === slug.value) ?? null)
 
-async function load(k: string) {
-  if (sheets.value[k]) return
+async function load(k: string, c: string) {
+  if (sheets.value[`${k}|${c}`]) return
   try {
-    sheets.value[k] = await getJSON<AccSheet>(`/api/accompaniment/${k}`)
+    sheets.value[`${k}|${c}`] = await getJSON<AccSheet>(`/api/accompaniment/${k}?chord=${encodeURIComponent(c)}`)
   } catch (e) {
     error.value = String(e)
   }
@@ -35,11 +37,19 @@ async function load(k: string) {
 onMounted(async () => {
   tabs.value = (await getJSON<{ sheets: { key: string; tab: string }[] }>('/api/accompaniment')).sheets
 })
-watch(key, (k) => { load(k) }, { immediate: true })
-watch([key, slug], () => stop())
+watch([key, chord], ([k, c]) => { load(k, c) }, { immediate: true })
+watch([key, slug, chord], () => stop())
+// the chord rides in the address (?chord=Dm), both ways
+watch(() => route.query.chord, (q) => {
+  const c = parseChord(typeof q === 'string' ? q : null)
+  if (c && (c.pc !== accChord.pc || c.minor !== accChord.minor)) setChord(c.pc, c.minor)
+}, { immediate: true })
+watch([chord, () => route.path], ([c]) => {
+  if (route.query.chord !== c) router.replace({ query: { ...route.query, chord: c } })
+}, { immediate: true })
 
 function go(s: string | null) {
-  router.push(s ? `/accompaniment/${key.value}/${s}` : `/accompaniment/${key.value}`)
+  router.push({ path: s ? `/accompaniment/${key.value}/${s}` : `/accompaniment/${key.value}`, query: { chord: chord.value } })
 }
 </script>
 

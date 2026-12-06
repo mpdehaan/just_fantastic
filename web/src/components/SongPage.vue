@@ -12,6 +12,8 @@ import { getJSON, postJSON } from '../api'
 import { play, sounding } from '../audio/engine'
 import { degreeColor, darkTextOn } from '../theme'
 import PageFrame from './PageFrame.vue'
+import AccompanyButton from './AccompanyButton.vue'
+import { accompaniedEvents } from '../accompany'
 import PlayButton from './PlayButton.vue'
 import LibraryConfirmDelete from './LibraryConfirmDelete.vue'
 import SongStar from './SongStar.vue'
@@ -24,7 +26,7 @@ import SongScalesView from './SongScalesView.vue'
 import SongSequenceView from './SongSequenceView.vue'
 import SongPrintMenu from './SongPrintMenu.vue'
 import SongRoll from './SongRoll.vue'
-import { clock, songEvents, type LearnData, type SongView } from './libraryTypes'
+import { clock, type LearnData, type SongView } from './libraryTypes'
 
 const props = defineProps<{ path: string; favorite?: boolean }>()
 const emit = defineEmits<{ changed: [go?: string] }>()
@@ -105,13 +107,19 @@ async function rename(name: string) {
     error.value = e instanceof Error ? e.message : String(e)
   }
 }
-function playSong() { if (view.value) play(owner.value, songEvents(view.value)) }
+async function playSong() {
+  if (!view.value) return
+  play(owner.value, await accompaniedEvents(view.value, props.path, simple.value))
+}
+// a new accompaniment choice while the song plays: start it again in the new way
+function accompanyChanged() { if (sounding.playing === owner.value) playSong() }
 </script>
 
 <template>
   <div v-if="error && !view" class="missing">{{ error }}</div>
   <div v-else-if="view" class="song-page">
     <PageFrame :title="view.title" :detail="category" landscape>
+      <template #tools><AccompanyButton @changed="accompanyChanged" /></template>
       <template #left>
         <LibraryTrail :trail="view.trail" />
         <div class="headline">{{ headline }}</div>
@@ -139,7 +147,7 @@ function playSong() { if (view.value) play(owner.value, songEvents(view.value)) 
       <SongRoll v-if="current === 'song'" :view="view" :owner="owner" />
       <div v-else-if="!learn" class="loading">Working out the learn packet…</div>
       <template v-else>
-        <SongLearnPages v-if="current === 'pages'" :learn="learn" :owner="owner" :page="page" @page="(n) => choose({ page: n })" />
+        <SongLearnPages v-if="current === 'pages'" :learn="learn" :owner="owner" :page="page" :path="path" :simple="simple" @page="(n) => choose({ page: n })" />
         <SongChartView v-else-if="current === 'chart'" :chart="learn.chart" :owner="owner" />
         <SongChangesView v-else-if="current === 'changes'" :changes="learn.changes" :owner="owner" />
         <template v-else-if="current === 'sequence'">

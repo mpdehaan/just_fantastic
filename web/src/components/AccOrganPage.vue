@@ -2,6 +2,7 @@
 <script setup lang="ts">
 // The organ sheet's page about the instrument (accompaniment_organ.instrument_page).
 import PageFrame from './PageFrame.vue'
+import AccChordPicker from './AccChordPicker.vue'
 import AccDrawbars from './AccDrawbars.vue'
 import { HAND_BAND, HAND_INK, SWELL, type AccSheet } from './AccData'
 
@@ -13,6 +14,7 @@ const legend = [['R', 'right hand: upper manual'], ['L', 'left hand: lower manua
 <template>
   <PageFrame v-if="sheet.instrument" landscape :title="sheet.instrument.title" :detail="`${sheet.label} (2 of ${sheet.total})`"
     :print-href="`/api/print/study/${sheet.pdf}#page=2`" print-label="Print (opens the PDF at this page)">
+    <template #tools><AccChordPicker /></template>
     <template #left>
       <nav class="crumbs"><a href="#" @click.prevent="emit('go', null)">Contents</a>
         <a v-if="sheet.styles[0]" href="#" @click.prevent="emit('go', sheet.styles[0].slug)">{{ sheet.styles[0].name }} ›</a></nav>

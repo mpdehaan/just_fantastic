@@ -97,6 +97,19 @@ each laid out like its printed page:
 | **Chord Sequence** | every chord in order, a line per section, a scale keyboard wherever a key begins |
 | **Scales** | the scales the song uses, one after another |
 
+The accompaniment icon, beside the sounds icon, chooses how the chords play:
+**As written** (the default), **Block chords** on every beat, or any style from
+the [Accompaniment](/guide/accompaniment) section, grouped by sheet. The melody
+always plays as written. Each chord takes the style's pattern, fitted to that
+chord's root and quality (major or minor) by the same rule as the
+accompaniment pages; the pattern keeps its place in the bar across chord
+changes, so the rhythm runs on unbroken, and each note stops when its chord
+ends. Swing styles play swung. The choice applies to every song and every play
+triangle (including the library's lists and the Sections view), and is
+remembered.
+
+![Choosing an accompaniment style for a song](/screenshots/song-accompany.png)
+
 **Simplified** switches every view to the simplified packet: plain triads and
 an easy left hand, with the chord changes at the bottom of each page. The view,
 page and switch are kept in the address (for example

@@ -641,6 +641,212 @@ def overview_page(c, sheet: Sheet, total: int) -> None:
             draw_roll(c, style, cx + 10, roll_top, card_w - 20, roll_top - (cy - card_h + 16), detail=False)
 
 
+# ---------------------------------------------------------------- other chords
+
+# Every style is written over C (C major, or C minor, C7, Cmaj7 ... where it says
+# so). fit_to_chord moves a style to any of the 12 roots, major or minor, by one
+# rule used everywhere (the accompaniment pages and songs played in a style):
+#   - every note moves by the root's interval, to the nearer octave (at most a
+#     tritone up or down, so the register stays where the style put it);
+#   - for the other quality, the notes that make major and minor differ move a
+#     half step: going to minor the 3rd, 6th and 7th above the root are lowered
+#     (over C: E, A, B become Eb, Ab, Bb), going to major they are raised back;
+#     passing tones and sevenths follow the same rule, so the pattern stays whole;
+#   - chord symbols are rebuilt from their notes under the same rule (C -> Cm,
+#     F/C -> Fm/C, G7/C -> Gm7/C, Cmaj7 -> Cm7), spelled in the new key.
+
+ROOTS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]  # major roots as written
+MINOR_ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"]  # minor roots as written
+_SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+_FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+_FLAT_MAJOR = {1, 3, 5, 8, 10}  # Db Eb F Ab Bb
+_FLAT_MINOR = {0, 2, 3, 5, 7, 10}  # Cm Dm Ebm Fm Gm Bbm
+_PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_SUFFIXES = {  # chord symbol suffix -> intervals above the root
+    "": (0, 4, 7), "m": (0, 3, 7), "dim": (0, 3, 6), "°": (0, 3, 6), "+": (0, 4, 8), "aug": (0, 4, 8),
+    "7": (0, 4, 7, 10), "maj7": (0, 4, 7, 11), "m7": (0, 3, 7, 10), "m(maj7)": (0, 3, 7, 11), "6": (0, 4, 7, 9),
+    "m6": (0, 3, 7, 9), "9": (0, 4, 7, 10, 2), "maj9": (0, 4, 7, 11, 2), "m9": (0, 3, 7, 10, 2),
+    "6/9": (0, 4, 7, 9, 2), "m6/9": (0, 3, 7, 9, 2), "sus4": (0, 5, 7), "sus2": (0, 2, 7), "dim7": (0, 3, 6, 9),
+    "m7b5": (0, 3, 6, 10), "7sus4": (0, 5, 7, 10), "add9": (0, 4, 7, 2), "madd9": (0, 3, 7, 2),
+}
+_BY_SET = {}
+for _suffix, _ints in _SUFFIXES.items():  # the first spelling of each set is the one written
+    _BY_SET.setdefault(frozenset(_ints), _suffix)
+
+
+def parse_chord_name(name: str) -> tuple[int, str]:
+    """'Dm' -> (2, 'minor'), 'Bb' -> (10, 'major'), 'F#m' -> (6, 'minor')."""
+    m = re.match(r"^([A-G])([#b]?)(m?)$", name.strip())
+    if not m:
+        raise ValueError(f"not a chord: {name!r} (a root C to B, then m for minor)")
+    pc = (_PC[m.group(1)] + {"#": 1, "b": -1, "": 0}[m.group(2)]) % 12
+    return pc, ("minor" if m.group(3) else "major")
+
+
+def chord_display(pc: int, quality: str) -> dict:
+    """How a chord is written and named: {'symbol': 'Dm', 'name': 'D minor', 'tones': {...}}."""
+    root = (MINOR_ROOTS if quality == "minor" else ROOTS)[pc % 12]
+    names = _key_names(pc, quality)
+    third = 3 if quality == "minor" else 4
+    seventh = 10 if quality == "minor" else 11
+    base = (60 if pc % 12 < 5 else 48) + pc % 12
+    return {"symbol": root + ("m" if quality == "minor" else ""), "name": f"{root} {quality}", "root": root,
+            "quality": quality, "tones": {"1": names[pc % 12], "3": names[(pc + third) % 12],
+                                          "5": names[(pc + 7) % 12], "7": names[(pc + seventh) % 12]},
+            "pitches": [base, base + third, base + 7]}  # root position, within C3..B4
+
+
+def _key_names(pc: int, quality: str) -> list[str]:
+    flats = pc % 12 in (_FLAT_MINOR if quality == "minor" else _FLAT_MAJOR)
+    return list(_FLATS if flats else _SHARPS)
+
+
+def home_quality(style: Style) -> str:
+    """The quality of the chord a style is written over: minor for Cm, Cm7 ..."""
+    first = style.chord_marks()[0][1] if style.chord_marks() else style.chord
+    return "minor" if re.match(r"^Cm(?!aj)", first) else "major"
+
+
+def _mode_shift(pc_over_c: int, home: str, quality: str) -> int:
+    """How far a note over C moves for the quality change (0 or a half step)."""
+    if home == "major" and quality == "minor" and pc_over_c in (4, 9, 11):
+        return -1
+    if home == "minor" and quality == "major" and pc_over_c in (3, 8, 10):
+        return 1
+    return 0
+
+
+def _root_shift(pc: int) -> int:
+    """The interval from C to the root, as the nearer move (-5 .. +6 semitones)."""
+    pc %= 12
+    return pc - 12 if pc > 6 else pc
+
+
+def fit_pitch(p: int, pc: int, quality: str, home: str = "major") -> int:
+    """One note of a style over C, moved to the chord ``pc`` ``quality``."""
+    return p + _mode_shift(p % 12, home, quality) + _root_shift(pc)
+
+
+def fit_symbol(symbol: str, pc: int, quality: str, home: str = "major") -> str:
+    """A chord symbol of a style over C, rewritten for the chord ``pc`` ``quality``."""
+    m = re.match(r"^([A-G][#b]?)(.*?)(?:/([A-G][#b]?))?$", symbol.strip())
+    if not m:
+        return symbol
+    names = _key_names(pc, quality)
+    shift = _root_shift(pc)
+
+    def note_pc(text: str) -> int:
+        return (_PC[text[0]] + text[1:].count("#") - text[1:].count("b")) % 12
+
+    def move(n: int) -> int:
+        return (n + _mode_shift(n, home, quality) + shift) % 12
+
+    root = note_pc(m.group(1))
+    suffix = m.group(2)
+    if suffix in _SUFFIXES:
+        moved = {(root + i + _mode_shift((root + i) % 12, home, quality)) % 12 for i in _SUFFIXES[suffix]}
+        new_root = (root + _mode_shift(root, home, quality)) % 12
+        ints = frozenset((n - new_root) % 12 for n in moved)
+        suffix = _BY_SET.get(ints, _triad_suffix(ints))
+        out = names[(new_root + shift) % 12] + suffix
+    else:  # a symbol with words in it ("C (fourths)"): its root moves, the words stay
+        out = names[move(root)] + suffix
+    if m.group(3):
+        out += "/" + names[move(note_pc(m.group(3)))]
+    return out
+
+
+def _triad_suffix(ints: frozenset) -> str:
+    third = "m" if 3 in ints and 4 not in ints else ""
+    if 6 in ints and 7 not in ints:
+        return "dim"
+    if 8 in ints and 7 not in ints:
+        return "+"
+    if 10 in ints:
+        return third + "7"
+    if 11 in ints:
+        return "m(maj7)" if third else "maj7"
+    return third
+
+
+def fit_to_chord(style: Style, pc: int, quality: str) -> Style:
+    """The style moved from its chord over C to the chord ``pc`` (0-11) ``quality``
+    ("major" or "minor"), by the rule above: its notes, chord symbols and spelling."""
+    from dataclasses import replace
+    home = home_quality(style)
+    if pc % 12 == 0 and quality == home:
+        return style
+    hits = [Hit(h.hand, h.start, h.length, tuple(fit_pitch(p, pc, quality, home) for p in h.pitches)) for h in style.hits]
+    marks = [(beat, fit_symbol(name, pc, quality, home)) for beat, name in style.chord_marks()]
+    names = _key_names(pc, quality)
+    return replace(style, hits=hits, chords=marks, chord=marks[0][1] if marks else style.chord,
+                   spell={i: names[i] for i in range(12)})
+
+
+# ---- a song played in a style
+
+def accompany_song(song, style: Style | None) -> list[tuple[float, float, int, int, int]]:
+    """The chords of ``song`` played in ``style`` (None: block chords on every beat):
+    (start beat, length in beats, pitch, velocity, index of the song's chord), the
+    chords taken in order of their start, as the song page numbers them.
+
+    Each chord's own root and quality (the triad: minor when its third is minor)
+    fits the style's pattern; the pattern keeps its place in the bar across chord
+    changes (it runs from the start of the song and every chord picks it up where
+    it is, so the rhythm never stumbles), and each note is cut at its chord's end.
+    Swing, if the style swings, is applied as in the style's own audio."""
+    chords = sorted(song.chords, key=lambda c: c.start)
+    out = []
+    fitted: dict[tuple[int, str], Style] = {}
+    for i, c in enumerate(chords):
+        start, end = c.start, c.start + c.duration
+        if style is None:  # block chords: the chord as written, on every beat
+            t = start
+            while t < end - 1e-6:
+                for p in c.pitches:
+                    out.append((t, min(1.0, end - t) * 0.95, p, 60, i))
+                t = float(int(t + 1e-6) + 1)
+            continue
+        pcs = c.triad_pcs or sorted({p % 12 for p in c.pitches})
+        root = pcs[0] if pcs else 0
+        quality = "minor" if len(pcs) > 1 and (pcs[1] - pcs[0]) % 12 == 3 else "major"
+        key = (root, quality)
+        if key not in fitted:
+            fitted[key] = fit_to_chord(style, root, quality)
+        pattern = fitted[key]
+        cycle = pattern.length
+        for h in pattern.hits:
+            k = int((start - h.start) // cycle)
+            t = k * cycle + h.start
+            while t < end - 1e-6:
+                if t >= start - 1e-6:
+                    length = min(h.length, end - t)
+                    strong = abs(h.start - round(h.start)) < 1e-6 and round(h.start) % 2 == 0
+                    velocity = (58 if h.hand == "R" else 54) + (8 if strong else 0)  # under the melody
+                    for p in h.pitches:
+                        out.append((t, length, p, velocity, i))
+                t += cycle
+    if style is not None and style.swing:
+        def swung(t: float) -> float:
+            b = int(t // 1)
+            f = t - b
+            return b + (f * 4 / 3 if f <= 0.5 else 2 / 3 + (f - 0.5) * 2 / 3)
+        out = [(swung(t), swung(t + length) - swung(t), p, v, i) for t, length, p, v, i in out]
+    return sorted(out)
+
+
+def find_style(key: str) -> Style:
+    """A style by '<sheet>:<slug>' (the sheet as the app names it: basics, organ,
+    blues-and-boogie ...; the slug as in its address)."""
+    sheet_name, _, wanted = key.partition(":")
+    for name in available_sheets():
+        if (name.replace("_", "-") if name else "basics") == sheet_name:
+            for style in load_sheet(name).styles:
+                if slug(style).replace("_", "-") == wanted:
+                    return style
+    raise ValueError(f"no accompaniment style {key!r}")
+
+
 # ---------------------------------------------------------------- audio
 
 TICKS = 480
