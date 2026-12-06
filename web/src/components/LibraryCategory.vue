@@ -3,13 +3,14 @@
 // A category's page: its subcategories and songs, and what you can do here
 // (new subcategory, import, rename). Files dropped anywhere on it are imported.
 import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { getJSON, postJSON } from '../api'
 import { play } from '../audio/engine'
 import PageFrame from './PageFrame.vue'
 import PlayButton from './PlayButton.vue'
 import LibraryImport from './LibraryImport.vue'
 import LibraryConfirmDelete from './LibraryConfirmDelete.vue'
+import { canDrop, dropOn, endDrag, libraryPathOf, startDrag } from '../libraryDrag'
 import SongStar from './SongStar.vue'
 import LibraryRename from './LibraryRename.vue'
 import LibraryTrail from './LibraryTrail.vue'
@@ -25,6 +26,20 @@ const importing = ref(new URLSearchParams(location.search).has('import')) // ?im
 const dropped = ref<File[]>([])
 const dragging = ref(false)
 const renamer = ref<InstanceType<typeof LibraryRename> | null>(null)
+const route = useRoute()
+const router = useRouter()
+const overCat = ref('') // the category card something is dragged over
+function catDragOver(e: DragEvent, path: string) {
+  if (!canDrop(path)) return
+  e.preventDefault()
+  e.stopPropagation()
+  overCat.value = path
+}
+function catDrop(e: DragEvent, path: string) {
+  e.stopPropagation()
+  overCat.value = ''
+  dropOn(e, path, router, libraryPathOf(route.path))
+}
 const deleting = ref<string | null>(new URLSearchParams(location.search).get('delete')) // being confirmed (?delete= for screenshots)
 function deleted(parent: string) { deleting.value = null; emit('changed', parent) }
 
@@ -106,7 +121,9 @@ const songWord = (n: number) => `${n} song${n === 1 ? '' : 's'}`
       <section v-if="item.categories.length" class="block">
         <h3>{{ item.path ? 'Subcategories' : 'Categories' }}</h3>
         <div class="cats">
-          <div v-for="c in item.categories" :key="c.path" class="cat">
+          <div v-for="c in item.categories" :key="c.path" class="cat" :class="{ over: overCat === c.path }" draggable="true"
+            @dragstart="startDrag($event, c.path)" @dragend="endDrag" @dragover="catDragOver($event, c.path)"
+            @dragleave="overCat = ''" @drop="catDrop($event, c.path)">
             <svg viewBox="0 0 24 24"><path d="M3.5 6.5h6l2 2h9v10h-17z" /></svg>
             <div class="cat-text">
               <RouterLink :to="libraryLink(c.path)" class="cat-name">{{ c.name }}</RouterLink>
@@ -122,7 +139,7 @@ const songWord = (n: number) => `${n} song${n === 1 ? '' : 's'}`
         <table v-if="item.songs.length" class="songs">
           <thead><tr><th class="p"></th><th>Title</th><th>Artist</th><th>Key</th><th class="num">Tempo</th><th class="num">Length</th><th class="x"></th><th class="x"></th></tr></thead>
           <tbody>
-            <tr v-for="s in item.songs" :key="s.path">
+            <tr v-for="s in item.songs" :key="s.path" draggable="true" @dragstart="startDrag($event, s.path)" @dragend="endDrag">
               <td class="p"><PlayButton :owner="`song:${s.path}`" :label="s.title" :size="22" @play="playSong(s.path)" /></td>
               <td class="title">
                 <RouterLink :to="libraryLink(s.path)">{{ s.title }}</RouterLink>
@@ -200,4 +217,6 @@ h3 { font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; color
 .small { font-size: 13px; color: #6b6b6b; margin-top: 4px; }
 .drag-veil { position: absolute; inset: 0; border: 2px dashed #3d63dd; border-radius: 6px; background: rgba(246, 248, 252, 0.85);
   display: grid; place-items: center; font-size: 17px; color: #1a1a1a; pointer-events: none; z-index: 5; }
+.cat.over { border-color: #3d63dd; box-shadow: 0 0 0 2px rgba(61, 99, 221, 0.25); background: #f6f8fc; }
+.cat[draggable="true"], .songs tr[draggable="true"] { cursor: grab; }
 </style>

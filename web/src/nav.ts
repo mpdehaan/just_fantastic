@@ -8,6 +8,7 @@ import { reactive, ref, watch } from 'vue'
 
 export interface NavNode {
   id: string; title: string; to?: string; children?: NavNode[]; kind?: 'song' | 'category'; favorite?: boolean
+  path?: string // a library song's or category's path (they can be dragged)
 }
 
 const saved = JSON.parse(localStorage.getItem('nav-open') ?? '[]') as string[]

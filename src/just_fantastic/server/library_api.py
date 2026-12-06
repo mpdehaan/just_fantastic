@@ -87,6 +87,20 @@ def search(request: Request, q: str = "", favorites: bool = False) -> dict:
     return lib(request).search(q, favorites_only=favorites)
 
 
+class Move(BaseModel):
+    path: str
+    to: str = ""
+
+
+@router.post("/move")
+def move(body: Move, request: Request) -> dict:
+    """Move a song or category into another category ("" is the top level)."""
+    try:
+        return {"path": lib(request).move(body.path, body.to)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
 class DeletePath(BaseModel):
     path: str
 

@@ -90,8 +90,9 @@ running server.
   music icon beside every page's print icon (`SoundButton.vue`) and remembered
   in the browser.
 - **The library pages** (`LibraryView.vue`, `Library*.vue`, `Song*.vue`) list
-  categories and songs, search, favorites, renaming, deleting with a
-  confirmation, and importing; `importJobs.ts` follows an import running in the
+  categories and songs, search, favorites, renaming, moving by drag and drop
+  (`libraryDrag.ts`, also in the sidebar), deleting with a confirmation, and
+  importing; `importJobs.ts` follows an import running in the
   background and shows its progress.
 
 ```mermaid

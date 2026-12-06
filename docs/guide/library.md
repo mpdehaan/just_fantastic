@@ -14,6 +14,10 @@ its notes (`song.json`), the file it was imported from, and its printed PDFs.
   tree.
 - **Rename** changes a category's or song's name; its folder is renamed to
   match.
+- **Drag and drop** moves songs and categories: drag a song or a category (in
+  the sidebar, in a category's song list, or a category's card) onto another
+  category, or onto **Song Library** in the sidebar to move it to the top level.
+  A category moves with everything in it.
 - **Delete** removes a category (with everything in it) or a song, after a
   confirmation that says what will be deleted.
 

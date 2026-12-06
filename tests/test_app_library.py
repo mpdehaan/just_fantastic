@@ -186,3 +186,23 @@ def test_the_sidebar_tree_lists_every_section():
     assert len(sections["chords"]["children"]) == 12 and len(sections["circle-scales"]["children"]) == 12
     organ = next(s for s in sections["accompaniment"]["children"] if s["title"] == "Organ")
     assert organ["children"][1] == {"title": "How the organ is different", "to": "/accompaniment/organ/the-organ"}
+
+
+def test_songs_and_categories_move_between_categories(tmp_path):
+    from fastapi.testclient import TestClient
+    from just_fantastic.server.app import create_app
+    c = TestClient(create_app(tmp_path / "lib"))
+    song = "traditional/what_shall_we_do_with_the_drunken_sailor"
+    shanties = c.post("/api/library/category", json={"parent": "traditional", "name": "Shanties"}).json()["path"]
+    rock = c.post("/api/library/category", json={"name": "Rock"}).json()["path"]
+    moved = c.post("/api/library/move", json={"path": song, "to": shanties}).json()["path"]
+    assert moved == "traditional/shanties/what_shall_we_do_with_the_drunken_sailor"
+    assert c.get("/api/library/song/view", params={"path": moved}).status_code == 200
+    assert c.get("/api/library/print", params={"path": moved, "kind": "chords"}).status_code == 200  # its file moved with it
+    up = c.post("/api/library/move", json={"path": shanties, "to": ""}).json()["path"]  # a subcategory to the top level
+    assert up == "shanties" and [x["name"] for x in c.get("/api/library").json()["categories"]] == ["Rock", "Shanties", "Traditional"]
+    assert c.post("/api/library/move", json={"path": "shanties", "to": rock}).json()["path"] == "rock/shanties"
+    assert c.post("/api/library/move", json={"path": "rock", "to": "rock/shanties"}).status_code == 400  # not into itself
+    assert c.post("/api/library/move", json={"path": "rock", "to": "rock/shanties/what_shall_we_do_with_the_drunken_sailor"}).status_code == 400
+    assert c.post("/api/library/move", json={"path": "", "to": "rock"}).status_code == 400
+    assert c.post("/api/library/move", json={"path": "../x", "to": ""}).status_code == 400

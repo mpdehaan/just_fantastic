@@ -10,6 +10,7 @@ import LibrarySearch from '../components/LibrarySearch.vue'
 import SongPage from '../components/SongPage.vue'
 import { libraryLink, type LibraryItem } from '../components/libraryTypes'
 import { libraryVersion } from '../nav'
+import { moveError } from '../libraryDrag'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,6 +39,7 @@ async function load() {
   }
 }
 watch(path, load, { immediate: true })
+watch(libraryVersion, load) // a move or import elsewhere (e.g. dragged in the sidebar)
 watch(libraryVersion, load) // songs arriving from a background import
 
 async function changed(go?: string) {
@@ -51,6 +53,7 @@ async function changed(go?: string) {
   <div class="library">
     <div class="content">
       <LibrarySearch v-model:query="query" v-model:favorites="favoritesOnly" />
+      <div v-if="moveError" class="error">{{ moveError }} <button class="x" @click="moveError = ''">×</button></div>
       <template v-if="!searching">
         <div v-if="error" class="error">{{ error }}</div>
         <SongPage v-if="item?.kind === 'song'" :path="path" :favorite="item.favorite" @changed="changed" />

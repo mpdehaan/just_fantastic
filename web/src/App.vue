@@ -4,7 +4,7 @@
 // its pages (each node opens and closes; all can be opened or closed at once),
 // and the page.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { getJSON } from './api'
 import { sounding } from './audio/engine'
 import ImportProgress from './components/ImportProgress.vue'
@@ -13,6 +13,7 @@ import { resumeImports } from './importJobs'
 import type { CategoryNode } from './components/libraryTypes'
 import { libraryLink } from './components/libraryTypes'
 import { allIds, ancestorsOf, favoritesOnly, libraryVersion, open as opened, withIds, type NavNode } from './nav'
+import { canDrop, dropOn, libraryPathOf } from './libraryDrag'
 
 const open = ref(localStorage.getItem('sidebar') !== 'closed')
 watch(open, (v) => localStorage.setItem('sidebar', v ? 'open' : 'closed'))
@@ -82,10 +83,11 @@ const sections = computed<Section[]>(() => [...study.value,
 function libraryNodes(cat: CategoryNode, parent: string): NavNode[] {
   const categories: NavNode[] = cat.categories.map((c) => {
     const kids = libraryNodes(c, parent)
-    return { id: `${parent}/${c.path}`, title: c.name, to: libraryLink(c.path), kind: 'category', children: kids.length ? kids : undefined }
+    return { id: `${parent}/${c.path}`, title: c.name, to: libraryLink(c.path), kind: 'category', path: c.path,
+      children: kids.length ? kids : undefined }
   })
   const songs: NavNode[] = cat.songs.map((s) => ({ id: `${parent}/${s.path}`, title: s.title, to: libraryLink(s.path), kind: 'song',
-    favorite: s.favorite }))
+    favorite: s.favorite, path: s.path }))
   return [...categories, ...songs]
 }
 async function loadLibrary() {
@@ -100,6 +102,17 @@ onMounted(async () => {
 })
 watch(libraryVersion, loadLibrary)
 
+const router = useRouter()
+const topOver = ref(false)
+function topDragOver(e: DragEvent, s: Section) {
+  if (s.id !== 'library' || !canDrop('')) return
+  e.preventDefault()
+  topOver.value = true
+}
+function topDrop(e: DragEvent, s: Section) {
+  topOver.value = false
+  if (s.id === 'library') dropOn(e, '', router, libraryPathOf(route.path))
+}
 const sectionId = (s: Section) => `/${s.title}`
 const inSection = (s: Section) => route.path === s.to || route.path.startsWith(s.to + '/')
 function toggleSection(s: Section) {
@@ -144,7 +157,8 @@ function collapseAll() { opened.clear() }
       </div>
       <nav class="tree">
         <div v-for="s in sections" :key="s.id" class="section">
-          <div class="item" :class="{ current: inSection(s) }">
+          <div class="item" :class="{ current: inSection(s), over: s.id === 'library' && topOver }"
+            @dragover="topDragOver($event, s)" @dragleave="topOver = false" @drop="topDrop($event, s)">
             <RouterLink :to="s.to" class="item-link" :title="s.title" @click="open && opened.add(sectionId(s))">
               <svg viewBox="0 0 24 24"><path :d="ICONS[s.id]" /></svg>
               <span v-if="open">{{ s.title }}</span>
@@ -235,4 +249,5 @@ button { font-family: inherit; }
 .fav-switch input { margin: 0; accent-color: #e2a203; }
 .fav-switch svg { width: 14px; height: 14px; fill: #f5b800; stroke: #e2a203; stroke-width: 1.5; stroke-linejoin: round; }
 .no-favs { font-size: 15px; color: #9a9a96; padding: 6px 10px 6px 20px; line-height: 1.4; }
+.item.over { box-shadow: inset 0 0 0 2px #3d63dd; }
 </style>

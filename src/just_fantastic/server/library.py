@@ -213,7 +213,11 @@ class Library:
         if not self.is_song(path):
             raise JustFantasticError(f"not a song: {rel}")
         self._visible(path, rel)
-        return song_from_dict(json.loads((path / SONG_FILE).read_text()))
+        song = song_from_dict(json.loads((path / SONG_FILE).read_text()))
+        # the file it came from sits beside it, wherever the song has been moved or renamed to
+        original = next(iter(sorted(path.glob("original.*"))), None)
+        song.source_midi = str(original) if original else ""
+        return song
 
     def song_data(self, rel: str) -> dict:
         path = self.resolve(rel)
@@ -281,6 +285,25 @@ class Library:
                 found.append({**self._public(song), "where": " / ".join(where)})
         found.sort(key=lambda s: s["title"].lower())
         return {"songs": found[:limit], "total": len(found)}
+
+    def move(self, rel: str, to: str) -> str:
+        """Move a song or category into the category ``to`` ("" is the top level);
+        returns its new path. A song can't hold anything, and a category can't
+        go into itself or one of its own subcategories."""
+        path = self.resolve(rel)
+        if path == self.root:
+            raise JustFantasticError("the library itself can't be moved")
+        target = self.resolve(to)
+        if self.is_song(target):
+            raise JustFantasticError("songs and categories go into a category, not into a song")
+        if target == path or path in target.parents:
+            raise JustFantasticError("a category can't go inside itself")
+        if target == path.parent:
+            return self.rel(path)  # already there
+        name = self.song_summary(path)["title"] if self.is_song(path) else self.category_name(path)
+        new = self._free(target, name)
+        path.rename(new)
+        return self.rel(new)
 
     def contents(self, rel: str) -> dict:
         """What deleting ``rel`` would remove: {kind, name, songs, categories}."""
