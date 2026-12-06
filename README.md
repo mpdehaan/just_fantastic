@@ -15,40 +15,51 @@ anything.
 Status: early development.
 Feature ideas are in [IDEAS.md](IDEAS.md).
 
-## The app
+## Getting started
+
+You need Python 3.10 or later, Node.js (to build the app's pages) and `make`.
+From this folder:
 
 ```sh
-pip install -e .                      # from this folder; Python 3.10+
-sh user_scripts/install_soundfont.sh  # once: the sounds
-(cd web && npm ci && npm run build)   # once, and after changing web/ (needs Node.js)
-just_fantastic serve                  # opens http://127.0.0.1:8765/ in your browser
+make soundfont   # once: the sounds (the free GeneralUser GS SoundFont, about 32 MB, into ~/soundfonts)
+make app         # sets everything up the first time, then opens the app in your browser
 ```
 
+`make help` lists everything else.
+
+## The app
+
 A sidebar opens and closes; its sections are **Scales**, **Chords**, **Circle
-of 5ths**, **Accompaniment** and the **Song Library**. Every page has a print
-icon in its upper right (the same PDFs as below), everything that can be heard
-has a play triangle beside it, notes light up as they play, and pressing any
-key plays it. The library is a folder of folders (`~/just_fantastic_library`,
-or `--library DIR`): categories and subcategories you name, songs imported
-from MIDI files or URLs, all renamable. Sounds are piano for now.
+of 5ths**, **Circle of 5ths Scales**, **Accompaniment** and the **Song
+Library**, each a tree of its pages. Every page has a print icon in its upper
+right, everything that can be heard has a play triangle beside it, notes light
+up as they play, and pressing any key plays it. The library is a folder of
+folders (`~/just_fantastic_library`, or `make app LIBRARY=dir`): categories and
+subcategories you name, songs imported from MIDI files or URLs, favorites and
+search. Sounds are piano for now.
 
-For working on the pages: run `just_fantastic serve --no-browser` and, in
-`web/`, `npm run dev` (it forwards `/api` to the server).
-
-## Using it from the command line
+## Without the app
 
 ```sh
-pip install -e .                      # from this folder; Python 3.10+
-sh user_scripts/install_soundfont.sh  # once: the sounds (GeneralUser GS, ~32 MB, into ~/soundfonts)
-
-just_fantastic song.mid --output-directory output --output-all
-just_fantastic https://example.com/some/tune.mid --output-all   # one file, by URL
-make -f Makefile.study help                                     # the study sheets
+make song SONG=path/to/song.mid   # its learn packet, chord chart, MIDI and WAV, in output/
+make study                        # every study sheet as a PDF, in output/study/
 ```
 
 Each song gets a folder with its learn packet (piano roll by section, chord
 chart, chord changes, chord sequence), a simplified version, the MIDI and a
-WAV (with FluidSynth). Sheet music needs MuseScore (`--sheet-music`).
+WAV (with FluidSynth). `SONG` can also be the address of a MIDI file.
+
+## Working on just_fantastic
+
+```sh
+make test               # the tests (offline)
+make docs               # the documentation site
+make docs-screenshots   # retake its screenshots (Google Chrome and pdftoppm)
+```
+
+For working on the pages: `make app` once, then `.venv/bin/just_fantastic serve
+--no-browser` and, in `web/`, `npm run dev` (it forwards `/api` to the server).
+The command line itself is `.venv/bin/just_fantastic --help`.
 
 ## Plugins
 

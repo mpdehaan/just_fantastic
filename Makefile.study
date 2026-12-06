@@ -8,7 +8,7 @@
 
 STUDY_DIR ?= output/study
 ACCOMPANIMENTS = organ blues-and-boogie pop-and-rock jazz ragtime-and-vintage classical latin synth vamps
-PYTHON ?= python3
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)  # the project's venv (make install), if there is one
 
 .PHONY: help chords scales circle accompaniment accompaniment-all study
 
