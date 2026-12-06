@@ -5,7 +5,7 @@
 // bands and names, dotted subdivisions, the counting and words to say, the chord
 // marks, the meter and the swell curve. Notes light up while they sound.
 import { computed, useId } from 'vue'
-import { isNoteLit } from '../audio/engine'
+import { isNoteLit, playCell } from '../audio/engine'
 import { darkTextOn, degreeColor, degreeInC, noteName, theme } from '../theme'
 import {
   BAR_LINE, COUNT_WORDS, GRID, HAND_BAND, HAND_INK, HAND_NAME, SWELL, noteId, spellOf, tint, type AccStyle,
@@ -47,14 +47,28 @@ const groups = computed(() => {
 })
 
 const notes = computed(() => {
-  const out: { id: string; x: number; y: number; w: number; p: number }[] = []
+  const out: { id: string; x: number; y: number; w: number; p: number; hit: number }[] = []
   s.value.hits.forEach((h, i) => {
     for (const p of h.pitches) {
-      out.push({ id: noteId(i, p), x: bx(h.start) + 0.8, y: ly(laneIndex(h.hand, p)) + 1, w: h.length * beatW.value - 1.6, p })
+      out.push({ id: noteId(i, p), x: bx(h.start) + 0.8, y: ly(laneIndex(h.hand, p)) + 1, w: h.length * beatW.value - 1.6, p, hit: i })
     }
   })
   return out
 })
+// clicking a note plays it; clicking a chord name plays the notes struck at that beat
+const secondsPerBeat = computed(() => 60 / (s.value.bpm || 90))
+function clickNote(n: { id: string; p: number }, i: number) {
+  if (!props.detail) return  // the small rolls on the contents cards open their style instead
+  const hit = s.value.hits[i]
+  playCell(props.owner, [n.p], [n.id], 'chords', (hit?.length ?? 1) * secondsPerBeat.value)
+}
+function clickMark(beat: number) {
+  if (!props.detail) return
+  const hits = s.value.hits.map((h, i) => ({ h, i })).filter(({ h }) => Math.abs(h.start - beat) < 1e-6)
+  const pitches = hits.flatMap(({ h }) => h.pitches)
+  const ids = hits.flatMap(({ h, i }) => h.pitches.map((p) => noteId(i, p)))
+  if (pitches.length) playCell(props.owner, pitches, ids, 'chords', 1.2)
+}
 const radius = computed(() => Math.min(3, laneH.value / 3))
 const noteSize = computed(() => Math.min(laneH.value - 6, 9))
 
@@ -122,7 +136,7 @@ const meterText = computed(() => s.value.meter + (s.value.swing ? ', swing the e
     <line v-for="b in beatLines" :key="`b${b}`" :x1="bx(b)" :x2="bx(b)" :y1="rollTop" :y2="rollBottom"
       :stroke="b % style.beats === 0 ? BAR_LINE : GRID" :stroke-width="b % style.beats === 0 ? 1 : 0.5" />
     <!-- notes -->
-    <g v-for="n in notes" :key="n.id" :class="{ lit: isNoteLit(owner, n.id) }" class="note">
+    <g v-for="n in notes" :key="n.id" :class="{ lit: isNoteLit(owner, n.id) }" class="note" @pointerdown.prevent="clickNote(n, n.hit)">
       <rect :x="n.x" :y="n.y" :width="Math.max(n.w, 1.5)" :height="laneH - 2" :rx="radius" :fill="degreeColor(degreeInC(n.p))" />
       <rect v-if="isNoteLit(owner, n.id)" class="glow" :x="n.x" :y="n.y" :width="Math.max(n.w, 1.5)" :height="laneH - 2" :rx="radius"
         :fill="`url(#${glowId})`" />
@@ -134,7 +148,7 @@ const meterText = computed(() => s.value.meter + (s.value.swing ? ', swing the e
       <text v-for="bar in BARS" :key="`bar${bar}`" :x="bx((bar - 1) * style.beats) + 2" :y="rollTop - 4" font-size="7"
         :fill="theme.muted">bar {{ bar }}</text>
       <text v-for="([beat, name], i) in style.chordMarks" :key="`c${i}`" :x="bx(beat) + (beat % style.beats === 0 ? 34 : 3)"
-        :y="rollTop - 4" font-size="10" font-weight="700" :fill="theme.ink">{{ name }}</text>
+        :y="rollTop - 4" font-size="10" font-weight="700" :fill="theme.ink" class="mark" @pointerdown.prevent="clickMark(beat)">{{ name }}</text>
       <text :x="x1" :y="rollTop - 4" text-anchor="end" font-size="7.5" :fill="theme.muted">{{ meterText }}</text>
       <template v-if="style.swell.length">
         <text :x="x0 - 4" :y="swellBase - 2" text-anchor="end" font-size="7" :fill="SWELL">{{ style.swellLabel }}</text>
@@ -161,4 +175,5 @@ const meterText = computed(() => s.value.meter + (s.value.swing ? ', swing the e
 .note.lit rect, .chord.lit rect { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 4px #ffe9a8) drop-shadow(0 0 12px #ffb320); }
 .note .glow, .chord .glow { filter: none; pointer-events: none; animation: light-up 70ms ease-out; }
 @keyframes light-up { from { opacity: 0.2 } to { opacity: 1 } }
+.note, .mark { cursor: pointer; }
 </style>

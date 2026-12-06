@@ -78,6 +78,10 @@ running server.
   (black keys 0.6 as wide and 0.62 as tall as white ones) and plays any key that
   is pressed; the piano rolls (`AccRoll.vue`, `SongRoll.vue`), the circle of
   fifths (`CircleWheel.vue`) and the chord cells follow the PDFs' layouts.
+  Clicking a note or chord in a roll sounds it (`playCell`, which doesn't stop
+  other playback). The song page (`SongPage.vue`) switches between views of the
+  learn packet (`SongLearnPages.vue`, `SongChartView.vue`, `SongChangesView.vue`,
+  `SongSequenceView.vue`, `SongScalesView.vue`), the view kept in the address.
   Colors come from the server (`/api/palette`), so screen and paper match.
 - **Sound** (`audio/engine.ts`) runs spessasynth_lib, a General MIDI SoundFont
   synthesizer, in an AudioWorklet, with the same SoundFont the WAV files use,
@@ -125,6 +129,7 @@ grouped by section, each in its own module:
 | `chords_api.py`, `circle_api.py`, `accompaniment_api.py` | The Chords, Circle of 5ths and Accompaniment pages, computed by the same functions that draw their PDFs. |
 | `nav_api.py` | The sidebar's tree of study pages. |
 | `library.py`, `library_api.py` | The song library (below), a song's notes for the screen, and its PDFs, made on demand in the song's `print/` folder. |
+| `learn_api.py` | The song page's views: every part of the learn packet (its piano-roll pages split by section, chord chart, chord changes, chord sequence, scales), plain or simplified. |
 | `imports.py` | Importing from addresses in the background: one worker, one address at a time, a status for each. |
 | `/api/soundfont` | The SoundFont file for the browser. |
 
@@ -132,7 +137,11 @@ grouped by section, each in its own module:
 the API modules call `study.py`, `circle_of_fifths.py` and `accompaniment.py`,
 which build the same scale blocks, chord voicings, progressions and
 accompaniment patterns that `reportlab` draws into the PDFs, and return them as
-JSON for the browser to draw.
+JSON for the browser to draw. The song page's views work the same way: `learn_api.py`
+asks `piano_roll.draw_learn_pages` for its page plan (`plan=`, which draws
+nothing), and takes each page's chords from `chord_strip_items` /
+`change_strip_items`, the Chord Sequence from `key_guide.chord_timeline_layout`,
+and the chord chart and changes from `chord_chart` and `chord_changes`.
 
 **The library** is plain folders, with no database. A category is a folder
 (its display name in `.category.json`); a song is a folder holding `song.json`

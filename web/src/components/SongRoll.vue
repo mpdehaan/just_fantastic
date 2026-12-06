@@ -4,13 +4,16 @@
 // rows of four bars, one lane per letter of the scale (the tonic's lane
 // tinted), notes in their scale-degree color with their letter, counting under
 // each row and the chords below it. Notes and chords light up as they play,
-// and a playhead follows along.
+// and a playhead follows along. Clicking a note plays it; clicking a chord
+// plays the chord. ``rows`` draws just some rows (a page of the learn packet).
 import { computed, useId } from 'vue'
-import { isNoteLit, sounding } from '../audio/engine'
+import { isNoteLit, playCell, sounding } from '../audio/engine'
 import { darkTextOn, degreeColor, theme } from '../theme'
-import type { SongView, ViewChord, ViewRow } from './libraryTypes'
+import type { SongView, ViewChord, ViewNote, ViewRow } from './libraryTypes'
 
-const props = defineProps<{ view: SongView; owner: string }>()
+const props = withDefaults(defineProps<{ view: SongView; owner: string; rows?: ViewRow[] | null; playOffset?: number }>(),
+  { rows: null, playOffset: 0 })
+const shown = computed(() => props.rows ?? props.view.rows)
 
 const W = 1000
 const X0 = 50
@@ -20,7 +23,7 @@ const COUNT = 15
 const CHORD = 38
 const GAP = 4
 
-const rowBeats = computed(() => Math.max(...props.view.rows.map((r) => r.end - r.start), 4))
+const rowBeats = computed(() => Math.max(...[...props.view.rows, ...shown.value].map((r) => r.end - r.start), 4))
 const beatW = computed(() => (W - X0) / rowBeats.value)
 const bx = (row: ViewRow, beat: number) => X0 + (beat - row.start) * beatW.value
 const laneCount = (row: ViewRow) => row.hi - row.lo + 1
@@ -84,7 +87,7 @@ const sectionsIn = (row: ViewRow) => props.view.sections.filter((s) => s.beat >=
 // seconds -> beats, through the tempo changes
 const playBeat = computed(() => {
   if (sounding.playing !== props.owner) return null
-  let left = sounding.progress
+  let left = sounding.progress + props.playOffset
   const tempos = props.view.tempos
   for (let i = 0; i < tempos.length; i++) {
     const next = tempos[i + 1]
@@ -96,12 +99,15 @@ const playBeat = computed(() => {
 })
 const lit = (id: string) => isNoteLit(props.owner, id)
 const glowId = `noteglow-${useId()}`
+const clickNote = (n: ViewNote) => playCell(props.owner, [n.pitch], [n.id], 'melody', n.dur)
+const clickChord = (b: Block) => playCell(props.owner, b.chord.pitches, b.chord.pitches.map(() => b.ids[0]), 'chords',
+  Math.min(b.chord.dur, 1.6))
 </script>
 
 <template>
   <div class="roll">
-    <svg v-for="row in view.rows" :key="row.start" :viewBox="`0 0 ${W} ${height(row)}`" class="row">
-      <defs v-if="row === view.rows[0]"><linearGradient :id="glowId" x1="0" y1="0" x2="0" y2="1">
+    <svg v-for="row in shown" :key="row.start" :viewBox="`0 0 ${W} ${height(row)}`" class="row">
+      <defs v-if="row === shown[0]"><linearGradient :id="glowId" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#ffffff" stop-opacity="0.1" /><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.45" />
         <stop offset="1" stop-color="#fffbe8" stop-opacity="0.9" /></linearGradient></defs>
       <!-- lanes: the tonic's tinted, each named by letter and scale degree -->
@@ -118,7 +124,7 @@ const glowId = `noteglow-${useId()}`
       <text v-for="(bar, i) in row.bars" :key="'n' + i" :x="bx(row, bar.start) + 3" :y="TOP - 6" font-size="10" fill="#6b6b6b">{{ row.barNumber + i }}</text>
       <text v-for="s in sectionsIn(row)" :key="s.name + s.beat" :x="bx(row, s.beat) + 20" :y="TOP - 6" font-size="12" font-weight="700" :fill="theme.ink">{{ s.name }}</text>
       <!-- the melody -->
-      <g v-for="{ n, x, w, y } in notesIn(row)" :key="n.id" class="note" :class="{ lit: lit(n.id) }">
+      <g v-for="{ n, x, w, y } in notesIn(row)" :key="n.id" class="note" :class="{ lit: lit(n.id) }" @pointerdown.prevent="clickNote(n)">
         <rect v-if="n.degree" :x="x" :y="y" :width="w" :height="LANE - 2" rx="3" :fill="degreeColor(n.degree)" />
         <rect v-else :x="x" :y="y" :width="w" :height="LANE - 2" rx="3" :fill="tint(theme.chromatic, 0.5)" stroke="#1a1a1a"
           stroke-width="1" stroke-dasharray="2 1.5" />
@@ -130,7 +136,7 @@ const glowId = `noteglow-${useId()}`
       <text v-for="(c, i) in counts(row)" :key="'c' + i" :x="c.x" :y="TOP + rollH(row) + 11" font-size="9.5"
         :fill="c.beat ? theme.ink : theme.muted" :font-weight="c.beat ? 700 : 400">{{ c.text }}</text>
       <!-- the chords -->
-      <g v-for="(b, i) in chordBlocks(row)" :key="'ch' + i" class="chord" :class="{ lit: b.ids.some(lit) }">
+      <g v-for="(b, i) in chordBlocks(row)" :key="'ch' + i" class="chord" :class="{ lit: b.ids.some(lit) }" @pointerdown.prevent="clickChord(b)">
         <rect :x="bx(row, b.start) + 1" :y="TOP + rollH(row) + COUNT" :width="bx(row, b.stop) - bx(row, b.start) - 2" :height="CHORD - 4"
           rx="4" :fill="tint(degreeColor(b.chord.degree), b.ids.some(lit) ? 0.25 : 0.72)" stroke="#fff" stroke-width="1.5" />
         <text :x="bx(row, b.start) + 6" :y="TOP + rollH(row) + COUNT + 15" font-size="13.5" font-weight="700" :fill="theme.ink">{{ b.continued ? `(${b.label})` : b.label }}</text>
@@ -147,6 +153,7 @@ const glowId = `noteglow-${useId()}`
 .roll { display: flex; flex-direction: column; gap: 10px; }
 .row { width: 100%; display: block; overflow: visible; font-family: Helvetica, Arial, sans-serif; }
 .note rect, .chord rect { transition: filter 60ms, fill 60ms; }
+.note, .chord { cursor: pointer; }
 .note.lit rect, .chord.lit rect { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 4px #ffe9a8) drop-shadow(0 0 12px #ffb320); }
 .note .glow, .chord .glow { filter: none; pointer-events: none; animation: light-up 70ms ease-out; }
 @keyframes light-up { from { opacity: 0.2 } to { opacity: 1 } }

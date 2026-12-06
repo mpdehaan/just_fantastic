@@ -32,6 +32,7 @@ export const sounding = reactive({
   ids: {} as Record<string, string[]>, // owner -> note ids sounding now
   playing: null as string | null, // the owner whose example is playing
   progress: 0, // seconds into it
+  finished: null as string | null, // the owner whose playback just ran to its end (not stopped): loops restart on it
   status: 'idle' as 'idle' | 'loading' | 'ready' | 'error',
   error: '',
 })
@@ -116,6 +117,21 @@ export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, vel
   }, seconds * 1000)
 }
 
+/** Sound one cell of a piano roll (a note, or a chord's notes) when it is
+ *  clicked: it lights the keys and the drawn cell (``ids``) while it sounds,
+ *  without stopping anything else. */
+export async function playCell(owner: string, pitches: number[], ids: string[], part: Part, seconds = 0.9) {
+  await start()
+  const ch = CHANNEL[part]
+  const length = Math.min(Math.max(seconds, 0.35), 2.5)
+  for (const p of pitches) synth!.noteOn(ch, p, part === 'melody' ? 90 : 75)
+  pitches.forEach((p, i) => light(owner, p, ids[i] ?? ids[0], true))
+  setTimeout(() => {
+    for (const p of pitches) synth?.noteOff(ch, p)
+    pitches.forEach((p, i) => light(owner, p, ids[i] ?? ids[0], false))
+  }, length * 1000)
+}
+
 let timers: number[] = []
 let frame = 0
 let scheduler = 0
@@ -123,6 +139,7 @@ let token = 0 // each play() gets a number; an older one that's still starting g
 
 /** Stop whatever example is playing, and anything queued for it. */
 export function stop() {
+  sounding.finished = null
   token++
   timers.forEach((t) => clearTimeout(t))
   timers = []
@@ -172,7 +189,11 @@ export async function play(owner: string, events: NoteEvent[], part: Part = 'cho
     timers.push(window.setTimeout(() => light(owner, e.pitch, e.id, false), (e.time + e.duration) * 1000 + lead - 15))
     end = Math.max(end, e.time + e.duration)
   }
-  timers.push(window.setTimeout(() => { if (mine === token) stop() }, end * 1000 + lead + 80))
+  timers.push(window.setTimeout(() => {
+    if (mine !== token) return
+    stop()
+    sounding.finished = owner // ran to its end
+  }, end * 1000 + lead + 80))
   const tick = () => {
     if (mine !== token || !ctx) return
     sounding.progress = Math.max(0, ctx.currentTime - t0)

@@ -1,9 +1,10 @@
 <!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
-// The song page's printer icon (upper right): a short menu of its printouts.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+// The song page's printer icon (upper right): a short menu of its printouts,
+// the one matching the view on screen first ("this view").
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = defineProps<{ path: string }>()
+const props = defineProps<{ path: string; current?: string }>()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const kinds = [
@@ -13,6 +14,10 @@ const kinds = [
   { kind: 'key', name: 'Chord sequence', note: 'every chord in the order it is played' },
   { kind: 'roll', name: 'Piano roll', note: 'the melody with counting and chords' },
 ]
+const ordered = computed(() => {
+  const first = kinds.find((k) => k.kind === props.current)
+  return first ? [first, ...kinds.filter((k) => k !== first)] : kinds
+})
 function print(kind: string) {
   open.value = false
   window.open(`/api/library/print?path=${encodeURIComponent(props.path)}&kind=${kind}`, '_blank')
@@ -32,8 +37,8 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
     </button>
     <div v-if="open" class="menu" role="menu">
       <div class="head">Print</div>
-      <button v-for="k in kinds" :key="k.kind" role="menuitem" @click="print(k.kind)">
-        <span class="name">{{ k.name }}</span><span class="note">{{ k.note }}</span>
+      <button v-for="k in ordered" :key="k.kind" role="menuitem" @click="print(k.kind)">
+        <span class="name">{{ k.name }}<em v-if="k.kind === current"> · this view</em></span><span class="note">{{ k.note }}</span>
       </button>
     </div>
   </div>
@@ -54,4 +59,5 @@ svg { width: 22px; height: 22px; fill: none; stroke: #1a1a1a; stroke-width: 1.6;
 .menu button:hover { background: #f2f2ef; }
 .name { display: block; font-size: 14px; color: #1a1a1a; font-weight: 700; }
 .note { display: block; font-size: 12px; color: #6b6b6b; margin-top: 1px; }
+.name em { font-style: normal; font-weight: 400; color: #3d63dd; font-size: 12px; }
 </style>

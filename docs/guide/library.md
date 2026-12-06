@@ -82,5 +82,27 @@ itself is kept with the song.
 Opening a song shows its piano roll, laid out like the printed learn packet:
 rows of bars, a lane for each note of the key, notes colored by scale degree,
 and the chords underneath. The play triangle plays the song; notes and chords
-light up as they sound, and a playhead follows. Below the roll, each chord is
-shown on a keyboard. See [The example song](/guide/example-song).
+light up as they sound, and a playhead follows. Click any note or chord in a
+roll to hear it.
+
+The selector above the roll switches between the parts of the learn packet,
+each laid out like its printed page:
+
+| View | Shows |
+| --- | --- |
+| **Whole song** | the piano roll of the whole song (the default) |
+| **Sections** | the packet's piano-roll pages, one at a time: a page per section when the song has sections (Verse, Chorus…), with the page's scale keyboards at the top and its chords at the bottom. The play triangle plays just that page; **Loop** repeats it |
+| **Chord Chart** | each chord in the order first played, on a keyboard |
+| **Chord Changes** | each move between chords: blue keys stay, red keys move |
+| **Chord Sequence** | every chord in order, a line per section, a scale keyboard wherever a key begins |
+| **Scales** | each key the song uses, its scale and its seven chords, with how often the song plays each |
+
+**Simplified** switches every view to the simplified packet: plain triads and
+an easy left hand, with the chord changes at the bottom of each page. The view,
+page and switch are kept in the address (for example
+`?view=pages&page=1&simple=1`) and remembered for each song. The print icon
+lists the PDF matching the current view first.
+
+![The Sections view](/screenshots/song-sections.png)
+
+See [The example song](/guide/example-song).

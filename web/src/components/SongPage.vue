@@ -1,8 +1,13 @@
 <!-- just_fantastic: learn music at the keyboard | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
-// A song's page: the learn PDF's header, a play triangle, its piano roll
-// (lighting up as it plays) and its chords; the printer icon offers its PDFs.
+// A song's page: the learn PDF's header, a play triangle, and a selector of
+// views, one per part of the learn packet: the whole song's piano roll, its pages
+// (a page per section, as the PDF splits them), the chord chart, the chord
+// changes, the chord sequence and the scales; Simplified shows the simplified
+// packet. The view, page and switch are in the address (?view=pages&page=1&simple=1)
+// and remembered for each song. The printer icon offers the PDFs, this view's first.
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { getJSON, postJSON } from '../api'
 import { play, sounding } from '../audio/engine'
 import { degreeColor, darkTextOn } from '../theme'
@@ -12,10 +17,14 @@ import LibraryConfirmDelete from './LibraryConfirmDelete.vue'
 import SongStar from './SongStar.vue'
 import LibraryRename from './LibraryRename.vue'
 import LibraryTrail from './LibraryTrail.vue'
-import SongChords from './SongChords.vue'
+import SongChangesView from './SongChangesView.vue'
+import SongChartView from './SongChartView.vue'
+import SongLearnPages from './SongLearnPages.vue'
+import SongScalesView from './SongScalesView.vue'
+import SongSequenceView from './SongSequenceView.vue'
 import SongPrintMenu from './SongPrintMenu.vue'
 import SongRoll from './SongRoll.vue'
-import { clock, songEvents, type SongView } from './libraryTypes'
+import { clock, songEvents, type LearnData, type SongView } from './libraryTypes'
 
 const props = defineProps<{ path: string; favorite?: boolean }>()
 const emit = defineEmits<{ changed: [go?: string] }>()
@@ -25,15 +34,59 @@ const renamer = ref<InstanceType<typeof LibraryRename> | null>(null)
 const deleting = ref(false)
 const owner = computed(() => `song:${props.path}`)
 
-watch(() => props.path, async (path) => {
-  view.value = null
-  error.value = ''
+// ---- which view: in the address, else remembered for this song, else the whole song
+const VIEWS = [
+  { id: 'song', name: 'Whole song', print: 'roll' },
+  { id: 'pages', name: 'Sections', print: 'learn' },
+  { id: 'chart', name: 'Chord Chart', print: 'chords' },
+  { id: 'changes', name: 'Chord Changes', print: 'learn' },
+  { id: 'sequence', name: 'Chord Sequence', print: 'key' },
+  { id: 'scales', name: 'Scales', print: 'learn' },
+] as const
+type ViewId = (typeof VIEWS)[number]['id']
+const route = useRoute()
+const router = useRouter()
+const remembered = () => JSON.parse(localStorage.getItem(`songview:${props.path}`) ?? '{}') as { view?: ViewId; page?: number; simple?: boolean }
+const current = computed<ViewId>(() => (VIEWS.some((v) => v.id === route.query.view) ? route.query.view as ViewId
+  : remembered().view ?? 'song'))
+const page = computed(() => Number(route.query.page ?? remembered().page ?? 0) || 0)
+const simple = computed(() => (route.query.simple !== undefined ? route.query.simple === '1' : !!remembered().simple))
+function choose(change: { view?: ViewId; page?: number; simple?: boolean }) {
+  const next = { view: current.value, page: page.value, simple: simple.value, ...change }
+  if (change.view && change.view !== current.value && change.page === undefined) next.page = 0
+  localStorage.setItem(`songview:${props.path}`, JSON.stringify(next))
+  router.replace({ query: { ...route.query, view: next.view, page: String(next.page), simple: next.simple ? '1' : '0' } })
+}
+const printKind = computed(() => {
+  const kind = VIEWS.find((v) => v.id === current.value)?.print ?? 'learn'
+  return simple.value && (kind === 'learn' || kind === 'roll') ? 'learn_simple' : kind
+})
+
+// ---- the data: the whole song's roll, and (for the other views) the learn packet
+const learn = ref<LearnData | null>(null)
+const learnFor = ref('')
+async function loadLearn() {
+  const want = `${props.path}|${simple.value}`
+  if (current.value === 'song' || learnFor.value === want) return
+  learnFor.value = want
+  learn.value = null
   try {
-    view.value = await getJSON<SongView>(`/api/library/song/view?path=${encodeURIComponent(path)}`)
+    learn.value = await getJSON<LearnData>(`/api/library/song/learn?path=${encodeURIComponent(props.path)}&simple=${simple.value}`)
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   }
+}
+watch([() => props.path, simple], async ([path]) => {
+  error.value = ''
+  try {
+    view.value = await getJSON<SongView>(`/api/library/song/view?path=${encodeURIComponent(path)}&simple=${simple.value}`)
+  } catch (e) {
+    view.value = null
+    error.value = e instanceof Error ? e.message : String(e)
+  }
+  loadLearn()
 }, { immediate: true })
+watch(current, loadLearn)
 
 const category = computed(() => view.value?.trail[view.value.trail.length - 2]?.name ?? 'Song Library')
 const headline = computed(() => {
@@ -75,11 +128,27 @@ function playSong() { if (view.value) play(owner.value, songEvents(view.value)) 
           </div>
         </div>
       </div>
+      <div class="views">
+        <nav class="seg" aria-label="What to look at">
+          <button v-for="v in VIEWS" :key="v.id" :class="{ on: v.id === current }" @click="choose({ view: v.id })">{{ v.name }}</button>
+        </nav>
+        <label class="simple"><input type="checkbox" :checked="simple" @change="choose({ simple: !simple })" /> Simplified
+          <span>plain triads, easy left hand</span></label>
+      </div>
       <div v-if="error" class="error">{{ error }}</div>
-      <SongRoll :view="view" :owner="owner" />
-      <h3>Chords</h3>
-      <SongChords :view="view" :owner="`chord:${path}`" />
-      <template #print><SongPrintMenu :path="path" /></template>
+      <SongRoll v-if="current === 'song'" :view="view" :owner="owner" />
+      <div v-else-if="!learn" class="loading">Working out the learn packet…</div>
+      <template v-else>
+        <SongLearnPages v-if="current === 'pages'" :learn="learn" :owner="owner" :page="page" @page="(n) => choose({ page: n })" />
+        <SongChartView v-else-if="current === 'chart'" :chart="learn.chart" :owner="owner" />
+        <SongChangesView v-else-if="current === 'changes'" :changes="learn.changes" :owner="owner" />
+        <template v-else-if="current === 'sequence'">
+          <SongSequenceView v-if="learn.sequence" :sequence="learn.sequence" :tempos="learn.printed.tempos" :owner="owner" />
+          <p v-else class="loading">This song has no chords.</p>
+        </template>
+        <SongScalesView v-else-if="current === 'scales'" :scales="learn.scales" :owner="owner" />
+      </template>
+      <template #print><SongPrintMenu :path="path" :current="printKind" /></template>
     </PageFrame>
   </div>
   <LibraryConfirmDelete v-if="deleting" :path="path" @deleted="(parent) => { deleting = false; emit('changed', parent) }"
@@ -97,7 +166,14 @@ h2 { font-size: 28px; font-weight: 400; margin: 0; display: flex; align-items: c
 .clock { font-size: 13px; color: #6b6b6b; font-variant-numeric: tabular-nums; }
 .rename-btn { border: none; background: none; color: #6b6b6b; font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 .rename-btn:hover { color: #3d63dd; }
-h3 { font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; color: #9a9a96; margin: 30px 0 12px; }
+.views { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin: 0 0 22px; }
+.seg { display: inline-flex; background: #f2f2ef; border-radius: 9px; padding: 3px; flex-wrap: wrap; }
+.seg button { border: none; background: none; padding: 7px 14px; border-radius: 7px; font-size: 14px; cursor: pointer; color: #1a1a1a; }
+.seg button:hover { color: #3d63dd; }
+.seg button.on { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); font-weight: 700; color: #1a1a1a; }
+.simple { display: flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; }
+.simple span { font-size: 12px; color: #6b6b6b; }
+.loading { color: #6b6b6b; font-size: 14px; }
 .error, .missing { background: #fdecec; color: #b42318; border-radius: 7px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 14px; }
 .missing { max-width: 600px; margin: 40px 0; }
 .rename-btn.danger { color: #c62f33; }

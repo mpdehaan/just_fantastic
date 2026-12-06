@@ -229,15 +229,18 @@ def _chord_color(ch, triads_by_key: dict) -> colors.Color:
     return DEGREE_COLORS[degree] if degree else BORROWED
 
 
-def draw_chord_timeline(c: canvas.Canvas, song: Song, y: float) -> None:
-    """Just the chords, in the order they're played: one box per bar, a new
-    line for each section, back-to-back repeats written once with ×N."""
+def chord_timeline_layout(song: Song):
+    """The chord sequence page's layout, shared by the PDF and the app: the
+    printed (repeats condensed) song, its bar starts and ends, one span per
+    chord change [chord, start, end], where each key begins (beat, tonic,
+    scale), and the lines [(section name or "", bar indexes)]: a new line at
+    every section and every 8 bars. None when the song has no chords."""
     from just_fantastic.repeats import condense
 
     printed = condense(song)
     bars = printed.bar_starts()
     if not printed.chords or not bars:
-        return
+        return None
     ends = bars[1:] + [printed.end]
     # one block per chord change: back-to-back chords with the same simple
     # name (C, Csus2, C/E all read "C") become one block
@@ -249,8 +252,6 @@ def draw_chord_timeline(c: canvas.Canvas, song: Song, y: float) -> None:
             last[2] = ch.start + ch.duration
         else:
             spans.append([ch, ch.start, ch.start + ch.duration])
-    bar_w = (PAGE_W - 2 * MARGIN) / TL_BARS_PER_LINE
-
     # where each key begins: the start of the song and every real key change
     key_starts: list[tuple[float, str, str]] = []
     for k in printed.keys:
@@ -265,6 +266,18 @@ def draw_chord_timeline(c: canvas.Canvas, song: Song, y: float) -> None:
         if not lines or name is not None or len(lines[-1][1]) == TL_BARS_PER_LINE:
             lines.append((name or "", []))
         lines[-1][1].append(i)
+
+    return printed, bars, ends, spans, key_starts, lines
+
+
+def draw_chord_timeline(c: canvas.Canvas, song: Song, y: float) -> None:
+    """Just the chords, in the order they're played: one box per bar, a new
+    line for each section, back-to-back repeats written once with ×N."""
+    layout = chord_timeline_layout(song)
+    if layout is None:
+        return
+    printed, bars, ends, spans, key_starts, lines = layout
+    bar_w = (PAGE_W - 2 * MARGIN) / TL_BARS_PER_LINE
 
     from just_fantastic.outputs.pdf import HEADER_HEIGHT, HEADER_MARGIN, draw_song_header, page_count_label
     content_top = PAGE_H - HEADER_MARGIN - HEADER_HEIGHT - 26

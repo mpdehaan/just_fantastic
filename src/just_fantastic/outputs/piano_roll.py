@@ -214,18 +214,34 @@ def _draw_keyboards(c: canvas.Canvas, x: float, top: float, keys: list[tuple[str
                            label_size=7.5)
 
 
-def _draw_chord_strip(c: canvas.Canvas, song: Song, start: float, end: float) -> None:
-    """Along the bottom of a page: each chord played on it, in order of first
-    use, on a small keyboard with the chord symbol and its notes below."""
+def chord_strip_items(song: Song, start: float, end: float) -> list[dict]:
+    """The chords along the bottom of a learn page from ``start`` to ``end``:
+    each chord played there, in order of first use, voiced and colored as the
+    page draws it: {chord, pitches, names, fill}."""
     from just_fantastic.outputs.key_guide import _chord_color, _voice
 
     seen: dict[tuple, object] = {}
     for ch in song.chords:
         if ch.start < end - 1e-6 and ch.start + ch.duration > start + 1e-6:
             seen.setdefault((ch.label, ch.roman_label, ch.key), ch)
-    if not seen:
+    triads_by_key: dict = {}
+    items = []
+    for ch in seen.values():
+        if len(ch.triad_pcs) == 3:
+            pitches, names = _voice(ch.triad_pcs), ch.triad_names
+        else:
+            pitches, names = sorted(ch.pitches), ch.note_names
+        items.append({"chord": ch, "pitches": pitches, "names": list(names), "fill": _chord_color(ch, triads_by_key)})
+    return items
+
+
+def _draw_chord_strip(c: canvas.Canvas, song: Song, start: float, end: float) -> None:
+    """Along the bottom of a page: each chord played on it, in order of first
+    use, on a small keyboard with the chord symbol and its notes below."""
+    items = chord_strip_items(song, start, end)
+    if not items:
         return
-    chords = list(seen.values())
+    chords = [it["chord"] for it in items]
     avail = PAGE_W - 2 * MARGIN - 70
     gap = 10
     cell_w = min(CHORD_CELL_MAX_W, (avail - gap * (len(chords) - 1)) / len(chords))
@@ -238,15 +254,10 @@ def _draw_chord_strip(c: canvas.Canvas, song: Song, start: float, end: float) ->
     c.setStrokeColor(GRID)
     c.setLineWidth(0.6)
     c.line(MARGIN, kb_top + 5, PAGE_W - MARGIN, kb_top + 5)
-    triads_by_key: dict = {}
-    for i, ch in enumerate(chords):
+    for i, item in enumerate(items):
+        ch, pitches, names, fill = item["chord"], item["pitches"], item["names"], item["fill"]
         x = MARGIN + 70 + i * (cell_w + gap)
-        if len(ch.triad_pcs) == 3:
-            pitches, names = _voice(ch.triad_pcs), ch.triad_names
-        else:
-            pitches, names = sorted(ch.pitches), ch.note_names
         lo = 60 if min(pitches) >= 60 else 48
-        fill = _chord_color(ch, triads_by_key)
         _draw_keyboard(c, x, kb_top - kb_h, cell_w, kb_h, lo, lo + 23, {p: fill for p in pitches},
                        octave_labels=False)
         c.setFillColor(INK)
@@ -261,21 +272,17 @@ def _draw_chord_strip(c: canvas.Canvas, song: Song, start: float, end: float) ->
             c.drawCentredString(x + cell_w / 2, kb_top - kb_h - 25, notes)
 
 
-def _draw_change_strip(c: canvas.Canvas, song: Song, start: float, end: float) -> None:
-    """For the simple learn PDF, along the bottom of a page: the chord changes
-    on it, in the order they're played, each chord on a small keyboard as it
-    is voiced (blue keys stay from the chord before, red keys move). A change
-    already shown on the page isn't repeated."""
-    from just_fantastic.outputs.chord_changes import MOVE, STAY
-    from just_fantastic.outputs.key_guide import _chord_color
-
+def change_strip_items(song: Song, start: float, end: float) -> list[tuple]:
+    """The chord changes along the bottom of a simple learn page from ``start``
+    to ``end``, in the order they're played: (chord, the chord before it or
+    None). A change already shown isn't repeated."""
     played = []  # chords sounding on this page, back-to-back repeats merged
     for ch in song.chords:
         if ch.start < end - 1e-6 and ch.start + ch.duration > start + 1e-6:
             if not played or played[-1].label != ch.label:
                 played.append(ch)
     if not played:
-        return
+        return []
     items, shown, previous = [], set(), None  # (chord, chord before it or None, starts a run)
     for ch in played:
         change = (previous.label, ch.label) if previous is not None else None
@@ -287,6 +294,20 @@ def _draw_change_strip(c: canvas.Canvas, song: Song, start: float, end: float) -
             items.append((ch, previous))
             shown.add(change)
         previous = ch
+    return items
+
+
+def _draw_change_strip(c: canvas.Canvas, song: Song, start: float, end: float) -> None:
+    """For the simple learn PDF, along the bottom of a page: the chord changes
+    on it, in the order they're played, each chord on a small keyboard as it
+    is voiced (blue keys stay from the chord before, red keys move). A change
+    already shown on the page isn't repeated."""
+    from just_fantastic.outputs.chord_changes import MOVE, STAY
+    from just_fantastic.outputs.key_guide import _chord_color
+
+    items = change_strip_items(song, start, end)
+    if not items:
+        return
     avail = PAGE_W - 2 * MARGIN - 70 - 46  # leaves the corner free for the page number
     arrow_w = 14
     cell_w = min(CHORD_CELL_MAX_W, (avail - arrow_w * (len(items) - 1)) / len(items))
@@ -345,13 +366,18 @@ def write_piano_roll(song: Song, path: str | os.PathLike, style: str = "scale",
 
 
 def draw_learn_pages(c: canvas.Canvas, song: Song, style: str = "scale", note_labels: str = "letters",
-                     key_guide: bool = True, simple: bool = False) -> None:
+                     key_guide: bool = True, simple: bool = False, plan: list | None = None) -> None:
     """Draw the piano roll and chord chart (and with ``key_guide`` the chord
     sequence page) onto ``c``, starting on its current, empty page. Used for
     single files and for songbooks that hold many songs. With ``simple`` the
     song is simplified first (plain voice-led triads, easy left hand), and
     each page shows its chord changes along the bottom instead of separate
-    Chord Changes pages at the end."""
+    Chord Changes pages at the end.
+
+    With ``plan`` (a list), nothing is drawn: the piano-roll pages are worked
+    out exactly as they would be, and appended to it as {label, first, keys,
+    rows: [(bars, start, end, lo, hi)], start, end}, after a first item
+    {"song": the printed song}; the app draws its song pages from this."""
     if simple:
         from just_fantastic.arrange import simplified
         song = simplified(song)
@@ -667,6 +693,15 @@ def draw_learn_pages(c: canvas.Canvas, song: Song, style: str = "scale", note_la
         while run_end + 1 < len(names) and names[run_end + 1] == name:
             run_end += 1
         labels.append(f"{name} ({i - run_start + 1} of {run_end - run_start + 1})")
+
+    if plan is not None:
+        plan.append({"song": printed})
+        for page_no, page in enumerate(pages):
+            plan.append({"label": labels[page_no], "first": page_no == 0,
+                         "keys": list(dict.fromkeys(k for it in page for k in it[6])) or [("C", "major")],
+                         "rows": [(row, row_start, row_end, lo, hi) for row, row_start, row_end, lo, hi, _, _ in page],
+                         "start": page[0][1], "end": page[-1][2]})
+        return
 
     for page_no, page in enumerate(pages):
         if page_no:

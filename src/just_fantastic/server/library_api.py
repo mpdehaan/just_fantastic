@@ -276,13 +276,28 @@ BARS_PER_ROW = 4
 MIN_LANES = 8
 
 
+def row_view(song, row_bars: list[float], bar_number: int, lo: int, hi: int) -> dict:
+    """One row of the piano roll: its bars, its letter lanes ``lo``..``hi`` in the
+    row's key (scale view), and where it starts and ends."""
+    from just_fantastic.outputs.piano_roll import _LETTERS, _scale_note
+    start = row_bars[0]
+    end = start + sum(song.beats_per_bar(b) for b in row_bars)
+    k = song.key_at(start)
+    lanes = []
+    for lane in range(lo, hi + 1):
+        degree, _ = _scale_note(k.tonic, k.scale, _LETTERS[lane % 7])
+        lanes.append({"lane": lane, "letter": _LETTERS[lane % 7], "degree": degree})
+    return {"start": start, "end": end, "bars": [{"start": b, "beats": song.beats_per_bar(b)} for b in row_bars],
+            "barNumber": bar_number, "lo": lo, "hi": hi, "lanes": lanes, "key": {"tonic": k.tonic, "scale": k.scale}}
+
+
 def song_view(song) -> dict:
     """Everything the song page draws, worked out as the learn PDF does: rows of
     four bars, each with its letter lanes (scale view), the melody's notes with
     their lane, letter and scale degree, the chords with their names and roman
     numerals, sections, counting, and every note's time in seconds for playback."""
     from just_fantastic.outputs.palette import degree_of
-    from just_fantastic.outputs.piano_roll import _LETTERS, _diatonic_index, _flat_key, _scale_note, _spelled
+    from just_fantastic.outputs.piano_roll import _diatonic_index, _flat_key, _spelled
 
     tempos = sorted(song.tempos, key=lambda t: t.beat) or []
 
@@ -317,9 +332,9 @@ def song_view(song) -> dict:
     bars = song.bar_starts()
     rows, prev = [], (35, 42)
     for r in range(0, len(bars), BARS_PER_ROW):
-        row_bars = [{"start": b, "beats": song.beats_per_bar(b)} for b in bars[r:r + BARS_PER_ROW]]
-        start = row_bars[0]["start"]
-        end = start + sum(b["beats"] for b in row_bars)
+        row_bars = bars[r:r + BARS_PER_ROW]
+        start = row_bars[0]
+        end = start + sum(song.beats_per_bar(b) for b in row_bars)
         lanes = [m["lane"] for m in melody if m["start"] < end and m["start"] + m["duration"] > start]
         if lanes:
             lo, hi = min(lanes) - 1, max(lanes) + 1
@@ -329,14 +344,7 @@ def song_view(song) -> dict:
                 else:
                     hi += 1
             prev = (lo, hi)
-        lo, hi = prev
-        k = song.key_at(start)
-        lane_info = []
-        for lane in range(lo, hi + 1):
-            degree, _ = _scale_note(k.tonic, k.scale, _LETTERS[lane % 7])
-            lane_info.append({"lane": lane, "letter": _LETTERS[lane % 7], "degree": degree})
-        rows.append({"start": start, "end": end, "bars": row_bars, "barNumber": r + 1, "lo": lo, "hi": hi,
-                     "lanes": lane_info, "key": {"tonic": k.tonic, "scale": k.scale}})
+        rows.append(row_view(song, row_bars, r + 1, *prev))
     bpms = sorted({round(t.bpm) for t in song.tempos})
     tempo = f"{bpms[0]} BPM" if len(bpms) == 1 else (f"{bpms[0]}–{bpms[-1]} BPM" if bpms else "")
     main = song.main_key()
@@ -350,10 +358,16 @@ def song_view(song) -> dict:
 
 
 @router.get("/song/view")
-def song_view_route(path: str, request: Request) -> dict:
+def song_view_route(path: str, request: Request, simple: bool = False) -> dict:
+    """The song page's whole-song roll; ``simple`` gives the simplified version
+    (plain voice-led triads, an easy left hand)."""
     try:
         library = lib(request)
-        return {**song_view(library.load_song(path)), "summary": library._public(library.song_summary(library.resolve(path))),
+        song = library.load_song(path)
+        if simple:
+            from just_fantastic.arrange import simplified
+            song = simplified(song)
+        return {**song_view(song), "summary": library._public(library.song_summary(library.resolve(path))),
                 "trail": library.trail(path)}
     except JustFantasticError as exc:
         _fail(exc)
