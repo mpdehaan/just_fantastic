@@ -34,7 +34,7 @@ const whites = computed(() => {
 })
 const ww = computed(() => W / whites.value.length)
 const top = computed(() => (props.flags.length ? 10 : 1))
-const octaveSize = computed(() => props.octaveLabelSize ?? Math.max(11, Math.min(26, (W / Math.max(1, whites.value.length)) * 0.42)))
+const octaveSize = computed(() => props.octaveLabelSize ?? Math.max(11, Math.min(15, (W / Math.max(1, whites.value.length)) * 0.3)))
 const keyH = computed(() => props.height - top.value - (props.octaveLabels ? octaveSize.value + 4 : 1))
 const whiteKeys = computed(() => whites.value.map((p, i) => ({ p, x: i * ww.value })).filter((k) => shown(k.p)))
 const blackKeys = computed(() => {

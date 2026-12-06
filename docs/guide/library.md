@@ -95,7 +95,7 @@ each laid out like its printed page:
 | **Chord Chart** | each chord in the order first played, on a keyboard |
 | **Chord Changes** | each move between chords: blue keys stay, red keys move |
 | **Chord Sequence** | every chord in order, a line per section, a scale keyboard wherever a key begins |
-| **Scales** | each key the song uses, its scale and its seven chords, with how often the song plays each |
+| **Scales** | the scales the song uses, one after another |
 
 **Simplified** switches every view to the simplified packet: plain triads and
 an easy left hand, with the chord changes at the bottom of each page. The view,

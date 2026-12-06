@@ -34,8 +34,16 @@ function fit() {
   const design = Number(route.meta.design ?? 1160)
   const byWidth = (mainWidth.value - 60) / design
   const byHeight = pageHeight.value ? (viewHeight.value - PAD) / pageHeight.value : byWidth
-  zoom.value = Math.max(1, Math.min(2.2, byWidth, byHeight))
+  const next = Math.max(1, Math.min(2.2, byWidth, byHeight))
+  // a dead zone, so rounding can never make the zoom flutter
+  if (Math.abs(next - zoom.value) > 0.01 || (next === 1) !== (zoom.value === 1)) zoom.value = next
 }
+// While zoomed, the page is laid out at exactly its normal width, so zooming
+// never reflows it (a reflow would change its height, and so the zoom: the page
+// would bounce). At normal size it simply takes the width it has.
+const stageStyle = computed(() => zoom.value > 1
+  ? { zoom: zoom.value, width: `${Number(route.meta.design ?? 1160)}px` }
+  : { zoom: 1 })
 let observer: ResizeObserver | null = null
 const onResize = () => { viewHeight.value = window.innerHeight; fit() }
 onMounted(() => {
@@ -43,7 +51,10 @@ onMounted(() => {
     for (const entry of entries) {
       if (entry.target === mainEl.value) mainWidth.value = entry.contentRect.width + 60
       // the stage is drawn zoomed, so its normal height is what's measured divided by the zoom
-      if (entry.target === stageEl.value) pageHeight.value = stageEl.value!.getBoundingClientRect().height / zoom.value
+      if (entry.target === stageEl.value) {
+        const h = stageEl.value!.getBoundingClientRect().height / zoom.value
+        if (Math.abs(h - pageHeight.value) > 1) pageHeight.value = h
+      }
     }
     fit()
   })
@@ -189,13 +200,16 @@ function collapseAll() { opened.clear() }
         No sound: {{ sounding.error.includes('404') ? 'no SoundFont found (run user_scripts/install_soundfont.sh)' : sounding.error }}
       </div>
     </aside>
-    <main ref="mainEl" class="main"><div ref="stageEl" class="stage" :style="{ zoom }"><RouterView /></div></main>
+    <main ref="mainEl" class="main"><div ref="stageEl" class="stage" :style="stageStyle"><RouterView /></div></main>
     <ImportProgress />
   </div>
 </template>
 
 <style>
 * { box-sizing: border-box; }
+/* the scrollbar's space is always reserved: a scrollbar appearing or vanishing must
+   never change the page's width (that would change the zoom, and the page would bounce) */
+html { scrollbar-gutter: stable; }
 html, body { margin: 0; background: #ffffff; color: #1a1a1a; font-family: Helvetica, "Helvetica Neue", Arial, sans-serif; }
 button { font-family: inherit; }
 .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 1160px; margin: 0 0 16px; }
