@@ -1,0 +1,58 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Study sheets that aren't about one song, drawn with the same keyboards as
+# the song PDFs. Run with:  make -f Makefile.study <target>
+# BLACK_AND_WHITE=1 and GUTTER=top|bottom|left|right|none work here too.
+
+STUDY_DIR ?= output/study
+ACCOMPANIMENTS = organ blues-and-boogie pop-and-rock jazz ragtime-and-vintage classical latin synth vamps
+PYTHON ?= python3
+
+.PHONY: help chords scales circle accompaniment accompaniment-all study
+
+help:
+	@echo "make -f Makefile.study chords   $(STUDY_DIR)/chords.pdf (portrait): for every key from C up the"
+	@echo "                                keyboard, the major, natural minor and harmonic minor scales"
+	@echo "                                and their chords, a page each"
+	@echo "make -f Makefile.study scales   $(STUDY_DIR)/scales.pdf (portrait): the major scales, the natural"
+	@echo "                                and harmonic minor scales, then the seven modes on each note"
+	@echo "make -f Makefile.study circle   $(STUDY_DIR)/circle.pdf: the circle of fifths, then a page per key"
+	@echo "                                with its six chords as they sit on the circle; and"
+	@echo "                                circle_poster.pdf: the circle with every scale around it;"
+	@echo "                                circle_chords.pdf: every major and minor chord around it;"
+	@echo "                                circle_progressions.pdf: common progressions as paths on it"
+	@echo "make -f Makefile.study accompaniment"
+	@echo "                                $(STUDY_DIR)/accompaniment.pdf: a C major chord played in eight"
+	@echo "                                accompaniment styles (block chords, arpeggio, Alberti bass,"
+	@echo "                                boom-chick, stride, walking bass, ostinato, shell voicings),"
+	@echo "                                with each one as MIDI and WAV in accompaniment_examples/ (WAV=0: no WAV)"
+	@echo "make -f Makefile.study accompaniment-<name>"
+	@echo "                                $(STUDY_DIR)/accompaniment_<name>.pdf and its _examples/ audio, for each of:"
+	@echo "                                $(ACCOMPANIMENTS)"
+	@echo "                                (organ has a page on pedals, drawbars and the rotating speaker)"
+	@echo "make -f Makefile.study accompaniment-all   every accompaniment sheet"
+	@echo "make -f Makefile.study study    all of them"
+
+chords:
+	@$(PYTHON) -m just_fantastic.study chords --output $(STUDY_DIR)/chords.pdf
+
+scales:
+	@$(PYTHON) -m just_fantastic.study scales --output $(STUDY_DIR)/scales.pdf
+
+circle:
+	@$(PYTHON) -m just_fantastic.study circle --output $(STUDY_DIR)/circle.pdf
+	@$(PYTHON) -m just_fantastic.study circle-poster --output $(STUDY_DIR)/circle_poster.pdf
+	@$(PYTHON) -m just_fantastic.study circle-chords --output $(STUDY_DIR)/circle_chords.pdf
+	@$(PYTHON) -m just_fantastic.study circle-progressions --output $(STUDY_DIR)/circle_progressions.pdf
+
+accompaniment:
+	@$(PYTHON) -m just_fantastic.study accompaniment --output $(STUDY_DIR)/accompaniment.pdf
+
+accompaniment-%:
+	@$(PYTHON) -m just_fantastic.study accompaniment-$* --output $(STUDY_DIR)/accompaniment_$(subst -,_,$*).pdf
+
+accompaniment-all: accompaniment $(addprefix accompaniment-,$(ACCOMPANIMENTS))
+
+study: chords scales circle accompaniment-all

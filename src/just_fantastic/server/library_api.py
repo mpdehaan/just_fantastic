@@ -1,0 +1,369 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""The song library's API: the folder tree, categories, importing, renaming,
+a song's notes for the screen, and its PDFs for printing."""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from just_fantastic import JustFantasticError
+from just_fantastic.server.library import Library
+
+router = APIRouter(prefix="/api/library")
+
+
+def lib(request: Request) -> Library:
+    return request.app.state.library
+
+
+class NewCategory(BaseModel):
+    parent: str = ""
+    name: str
+
+
+class Rename(BaseModel):
+    path: str
+    name: str
+
+
+class ImportUrl(BaseModel):
+    category: str = ""
+    url: str
+    title: str = ""
+    artist: str = ""
+
+
+def _fail(exc: Exception):
+    raise HTTPException(400, str(exc)) from exc
+
+
+@router.get("")
+def tree(request: Request) -> dict:
+    return lib(request).tree()
+
+
+@router.post("/category")
+def add_category(body: NewCategory, request: Request) -> dict:
+    try:
+        return {"path": lib(request).add_category(body.parent, body.name)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.post("/rename")
+def rename(body: Rename, request: Request) -> dict:
+    try:
+        return {"path": lib(request).rename(body.path, body.name)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+class Favorite(BaseModel):
+    path: str
+    favorite: bool
+
+
+@router.post("/favorite")
+def favorite(body: Favorite, request: Request) -> dict:
+    """Mark a song as a favorite, or not."""
+    try:
+        lib(request).set_favorite(body.path, body.favorite)
+        return {"path": body.path, "favorite": body.favorite}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/search")
+def search(request: Request, q: str = "", favorites: bool = False) -> dict:
+    """Songs matching every word of ``q``; ``favorites`` keeps only favorites."""
+    return lib(request).search(q, favorites_only=favorites)
+
+
+class DeletePath(BaseModel):
+    path: str
+
+
+@router.get("/contents")
+def contents(path: str, request: Request) -> dict:
+    """What deleting this song or category would remove (for the confirmation)."""
+    try:
+        return lib(request).contents(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.post("/delete")
+def delete(body: DeletePath, request: Request) -> dict:
+    """Delete a song, or a category with everything in it; returns where it was."""
+    try:
+        return {"parent": lib(request).delete(body.path)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/item")
+def item(path: str, request: Request) -> dict:
+    """A category with its contents, or a song's summary, with the trail of categories to it."""
+    try:
+        return lib(request).item(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/plugins")
+def plugins() -> list[dict]:
+    """The installed plugins that can bring a song in from a URL, and the
+    questions each would ask first (none yet)."""
+    from just_fantastic.plugins import plugins as all_plugins
+    return [{"name": p.name, "builtIn": type(p).__module__.startswith("just_fantastic."), "questions": p.questions()}
+            for p in all_plugins()]
+
+
+@router.post("/import/file")
+async def import_file(request: Request, category: str = Form(""), file: UploadFile = File(...),
+                      title: str = Form(""), artist: str = Form("")) -> dict:
+    """A MIDI (or score) file from your computer."""
+    from just_fantastic.importer import SCORE_SUFFIXES, load_score_file
+    name = Path(file.filename or "song.mid").name
+    if Path(name).suffix.lower() not in SCORE_SUFFIXES:
+        raise HTTPException(400, f"{name} isn't a MIDI or score file ({', '.join(SCORE_SUFFIXES)})")
+    with tempfile.TemporaryDirectory() as tmp:
+        local = Path(tmp) / name
+        local.write_bytes(await file.read())
+        try:
+            song = load_score_file(local, name=name, title=title or None, artist=artist or None)
+            path = lib(request).add_song(category, song, original=local, source=name)
+        except JustFantasticError as exc:
+            _fail(exc)
+    return {"path": path}
+
+
+@router.post("/import/url")
+def import_url(body: ImportUrl, request: Request) -> dict:
+    """A song from a URL, through whichever plugin reads it (built in: one MIDI or score file)."""
+    from just_fantastic.fetch import DiskCache, HttpFetcher
+    from just_fantastic.plugins import load_song
+    try:
+        song = load_song(body.url.strip(), DiskCache(request.app.state.download_cache, HttpFetcher()))
+        if body.title:
+            song.title = body.title
+        if body.artist:
+            song.artist = body.artist
+        original = Path(song.source_midi) if song.source_midi and Path(song.source_midi).is_file() else None
+        return {"path": lib(request).add_song(body.category, song, original=original, source=body.url.strip())}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/song")
+def song(path: str, request: Request) -> dict:
+    try:
+        return lib(request).song_data(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+PRINTABLE = {"learn": "--output-learn", "learn_simple": "--output-learn-simple", "chords": "--output-chord-chart",
+             "key": "--output-key-guide", "roll": "--output-piano-roll"}
+
+
+@router.get("/print")
+def print_song(path: str, kind: str, request: Request):
+    """One of a song's PDFs (made the first time it's asked for, kept in the song's print/ folder)."""
+    import argparse
+
+    from just_fantastic.build import OUTPUTS, add_output_arguments, build_song
+    if kind not in PRINTABLE:
+        raise HTTPException(404, f"no printout {kind}")
+    library = lib(request)
+    try:
+        folder = library.resolve(path)
+        song = library.load_song(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+    out = folder / "print"
+    suffix = next(o.suffix for o in OUTPUTS if o.flag == PRINTABLE[kind])
+    existing = list(out.rglob(f"*{suffix}")) if out.is_dir() else []
+    if not existing:
+        parser = argparse.ArgumentParser()
+        add_output_arguments(parser)
+        args = parser.parse_args([PRINTABLE[kind], "--output-directory", str(out), "--no-artist-folder"])
+        selected = [o for o in OUTPUTS if o.flag == PRINTABLE[kind]]
+        existing = [p for p in build_song(song, args, selected) if p.name.endswith(suffix)]
+    if not existing:
+        raise HTTPException(500, "the PDF could not be made")
+    return FileResponse(existing[0], media_type="application/pdf", filename=existing[0].name,
+                        content_disposition_type="inline")
+
+
+# ---- what the song page draws
+
+BARS_PER_ROW = 4
+MIN_LANES = 8
+
+
+def song_view(song) -> dict:
+    """Everything the song page draws, worked out as the learn PDF does: rows of
+    four bars, each with its letter lanes (scale view), the melody's notes with
+    their lane, letter and scale degree, the chords with their names and roman
+    numerals, sections, counting, and every note's time in seconds for playback."""
+    from just_fantastic.outputs.palette import degree_of
+    from just_fantastic.outputs.piano_roll import _LETTERS, _diatonic_index, _flat_key, _scale_note, _spelled
+
+    tempos = sorted(song.tempos, key=lambda t: t.beat) or []
+
+    def seconds(beat: float) -> float:
+        t, last_beat, bpm = 0.0, 0.0, tempos[0].bpm if tempos else 120.0
+        for change in tempos[1:]:
+            if change.beat >= beat:
+                break
+            t += (change.beat - last_beat) * 60 / bpm
+            last_beat, bpm = change.beat, change.bpm
+        return t + (beat - last_beat) * 60 / bpm
+
+    melody = []
+    for i, n in enumerate(sorted(song.melody, key=lambda n: (n.start, n.pitch))):
+        k = song.key_at(n.start)
+        name = _spelled(n, _flat_key(k.tonic))
+        t = seconds(n.start)
+        melody.append({"id": f"m{i}", "start": n.start, "duration": n.duration, "pitch": n.pitch, "name": name,
+                       "lane": _diatonic_index(name, n.pitch), "degree": degree_of(n.pitch % 12, k.tonic, k.scale),
+                       "t": t, "dur": seconds(n.start + n.duration) - t, "velocity": n.velocity})
+    chords, unique = [], {}
+    for i, c in enumerate(sorted(song.chords, key=lambda c: c.start)):
+        k = song.key_at(c.start)
+        degree = degree_of(c.triad_pcs[0], k.tonic, k.scale) if c.triad_pcs else None
+        t = seconds(c.start)
+        entry = {"id": f"c{i}", "start": c.start, "duration": c.duration, "name": c.name, "label": c.label,
+                 "roman": c.roman_label, "pitches": list(c.pitches), "names": list(c.note_names), "degree": degree,
+                 "t": t, "dur": seconds(c.start + c.duration) - t, "velocity": c.velocity}
+        chords.append(entry)
+        unique.setdefault(c.name or c.label, {k2: entry[k2] for k2 in ("name", "label", "roman", "pitches", "names",
+                                                                      "degree")})
+    bars = song.bar_starts()
+    rows, prev = [], (35, 42)
+    for r in range(0, len(bars), BARS_PER_ROW):
+        row_bars = [{"start": b, "beats": song.beats_per_bar(b)} for b in bars[r:r + BARS_PER_ROW]]
+        start = row_bars[0]["start"]
+        end = start + sum(b["beats"] for b in row_bars)
+        lanes = [m["lane"] for m in melody if m["start"] < end and m["start"] + m["duration"] > start]
+        if lanes:
+            lo, hi = min(lanes) - 1, max(lanes) + 1
+            while hi - lo + 1 < MIN_LANES:
+                if (hi - lo) % 2:
+                    lo -= 1
+                else:
+                    hi += 1
+            prev = (lo, hi)
+        lo, hi = prev
+        k = song.key_at(start)
+        lane_info = []
+        for lane in range(lo, hi + 1):
+            degree, _ = _scale_note(k.tonic, k.scale, _LETTERS[lane % 7])
+            lane_info.append({"lane": lane, "letter": _LETTERS[lane % 7], "degree": degree})
+        rows.append({"start": start, "end": end, "bars": row_bars, "barNumber": r + 1, "lo": lo, "hi": hi,
+                     "lanes": lane_info, "key": {"tonic": k.tonic, "scale": k.scale}})
+    bpms = sorted({round(t.bpm) for t in song.tempos})
+    tempo = f"{bpms[0]} BPM" if len(bpms) == 1 else (f"{bpms[0]}–{bpms[-1]} BPM" if bpms else "")
+    main = song.main_key()
+    return {"title": song.display_title, "artist": song.artist, "tempo": tempo,
+            "estimated": song.chords_estimated, "key": {"tonic": main.tonic, "scale": main.scale},
+            "keys": [{"beat": k.beat, "tonic": k.tonic, "scale": k.scale} for k in song.keys],
+            "sections": [{"beat": s.beat, "name": s.name} for s in song.sections],
+            "tempos": [{"beat": t.beat, "bpm": t.bpm} for t in tempos] or [{"beat": 0, "bpm": 120.0}],
+            "rows": rows, "melody": melody, "chords": chords, "uniqueChords": list(unique.values()),
+            "length": seconds(song.end)}
+
+
+@router.get("/song/view")
+def song_view_route(path: str, request: Request) -> dict:
+    try:
+        library = lib(request)
+        return {**song_view(library.load_song(path)), "summary": library.song_summary(library.resolve(path)),
+                "trail": library.trail(path)}
+    except JustFantasticError as exc:
+        _fail(exc)
+
+
+@router.get("/print/index")
+def print_index(path: str, request: Request):
+    """A category's contents as a printable list (subcategories, then songs)."""
+    library = lib(request)
+    try:
+        node = library.item(path)
+    except JustFantasticError as exc:
+        _fail(exc)
+    if node["kind"] != "category":
+        raise HTTPException(400, "only a category has an index")
+    out = Path(tempfile.mkdtemp(prefix="just_fantastic_")) / "library_index.pdf"
+    write_index_pdf(node, out)
+    return FileResponse(out, media_type="application/pdf", filename=f"{node['name']}.pdf",
+                        content_disposition_type="inline")
+
+
+def write_index_pdf(node: dict, out: Path) -> None:
+    """The category page as a PDF: the PDFs' header, then each subcategory and song."""
+    from reportlab.lib.pagesizes import letter
+
+    from just_fantastic.outputs.palette import INK, MUTED
+    from just_fantastic.outputs.pdf import HEADER_MARGIN, NumberedCanvas, draw_page_header
+
+    w, h = letter
+    m = HEADER_MARGIN
+    c = NumberedCanvas(str(out), pagesize=letter)
+    c.setTitle(node["name"])
+
+    def header() -> float:
+        return draw_page_header(c, node["name"], "Song Library") - 18
+
+    y = header()
+
+    def need(space: float) -> None:
+        nonlocal y
+        if y - space < m:
+            c.showPage()
+            y = header()
+
+    def duration(seconds: int) -> str:
+        return f"{seconds // 60}:{seconds % 60:02d}"
+
+    def walk(cat: dict, depth: int) -> None:
+        nonlocal y
+        for song in cat["songs"]:
+            need(16)
+            c.setFillColor(INK)
+            c.setFont("Helvetica-Bold", 10.5)
+            c.drawString(m + depth * 16, y, song["title"])
+            c.setFont("Helvetica", 9)
+            c.setFillColor(MUTED)
+            detail = "   ·   ".join(x for x in (song["artist"], song["key"],
+                                               f"{song['bpm']} BPM" if song["bpm"] else "",
+                                               duration(song["seconds"])) if x)
+            c.drawRightString(w - m, y, detail)
+            y -= 16
+        for sub in cat["categories"]:
+            need(30)
+            y -= 6
+            c.setFillColor(INK)
+            c.setFont("Helvetica-Bold", 12.5)
+            c.drawString(m + depth * 16, y, sub["name"])
+            c.setFont("Helvetica", 9)
+            c.setFillColor(MUTED)
+            c.drawRightString(w - m, y, f"{sub['songCount']} song{'s' if sub['songCount'] != 1 else ''}")
+            y -= 18
+            walk(sub, depth + 1)
+
+    if not node["songs"] and not node["categories"]:
+        c.setFont("Helvetica", 10)
+        c.setFillColor(MUTED)
+        c.drawString(m, y, "(empty)")
+    walk(node, 0)
+    c.save()

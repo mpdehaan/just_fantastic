@@ -1,0 +1,92 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""just_fantastic's command line: turn MIDI files into learning material.
+
+    just_fantastic song.mid --output-directory output --output-all
+    just_fantastic https://example.com/tune.mid --output-all     (one file, by URL)
+    just_fantastic serve                                          (the app, in your browser)
+
+A song can be a MIDI file on disk (or MusicXML, ABC, Humdrum), or the URL of
+one, which is downloaded once into --cache-dir. Installed plugins can read
+other kinds of URL. The study sheets are made by ``python -m just_fantastic.study``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+from just_fantastic import JustFantasticError, __version__
+from just_fantastic.build import add_output_arguments, build_song, select_outputs
+from just_fantastic.model import Song
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="just_fantastic", description=__doc__.split("\n\n")[0])
+    p.add_argument("songs", nargs="+", metavar="SONG", help="MIDI files (or score files), or URLs of them")
+    p.add_argument("--title", help="the song's title, when the file doesn't name it (one song only)")
+    p.add_argument("--artist", help="the song's artist or composer, when the file doesn't name it")
+    p.add_argument("--cache-dir", default="cache_dir", help="where songs given by URL are kept (default: cache_dir)")
+    add_output_arguments(p)
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    return p
+
+
+def load(song: str, args: argparse.Namespace) -> Song:
+    if urlparse(song).scheme in ("http", "https"):
+        from just_fantastic.fetch import DiskCache, HttpFetcher
+        from just_fantastic.plugins import load_song
+        loaded = load_song(song, DiskCache(args.cache_dir, HttpFetcher()))
+        if args.title:
+            loaded.title = args.title
+        if args.artist:
+            loaded.artist = args.artist
+        return loaded
+    from just_fantastic.importer import SCORE_SUFFIXES, load_score_file
+    path = Path(song).expanduser()
+    if not path.is_file():
+        raise JustFantasticError(f"no such file: {song}")
+    if path.suffix.lower() not in SCORE_SUFFIXES:
+        raise JustFantasticError(f"{song}: not a MIDI or score file ({', '.join(SCORE_SUFFIXES)})")
+    return load_score_file(path, title=args.title, artist=args.artist)
+
+
+def run(argv: list[str] | None = None) -> list[Path]:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.title and len(args.songs) > 1:
+        parser.error("--title names one song; give one SONG with it")
+    selected = select_outputs(args, parser)
+    written = []
+    for song in args.songs:
+        written += build_song(load(song, args), args, selected)
+    return written
+
+
+def serve_main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="just_fantastic serve", description="Start the app in your browser.")
+    p.add_argument("--library", default="~/just_fantastic_library",
+                   help="the folder your songs are kept in (default: ~/just_fantastic_library)")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--soundfont", help="the SoundFont to play with (default: found automatically)")
+    p.add_argument("--no-browser", action="store_true", help="don't open a browser window")
+    args = p.parse_args(argv)
+    from just_fantastic.server.app import serve
+    serve(args.library, port=args.port, soundfont=args.soundfont, open_browser=not args.no_browser)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["serve"]:
+        return serve_main(argv[1:])
+    try:
+        run(argv)
+    except JustFantasticError as exc:
+        print(f"just_fantastic: error: {exc}", file=sys.stderr)
+        return 1
+    return 0

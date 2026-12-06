@@ -1,0 +1,112 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Regenerate the documentation's screenshots.
+
+    python3 docs/screenshots.py          (from just_fantastic/, with just_fantastic installed)
+
+Starts `just_fantastic serve` on a spare port with a fresh library (so it holds
+just the example song), photographs each page with headless Chrome at a fixed
+window size, renders the example song's printed PDFs to PNG with pdftoppm,
+and stops the server. The images go in docs/public/screenshots/.
+
+Needs Google Chrome (CHROME=/path/to/chrome to use another) and poppler's
+pdftoppm. The app's pages must be built first (web/: npm run build).
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "public" / "screenshots"
+PORT = int(os.environ.get("DOCS_PORT", "8795"))
+BASE = f"http://127.0.0.1:{PORT}"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+SONG = "traditional/what_shall_we_do_with_the_drunken_sailor"
+
+# (file name, page address, window size); ?light= shows those keys and notes glowing
+SHOTS = [
+    ("app", "/scales/major?light=" + urllib.parse.quote("scale:C major~60,64,67"), (1440, 900)),
+    ("scales", "/scales/minor?light=" + urllib.parse.quote("scale:C minor~60,63,67"), (1440, 900)),
+    ("chords", "/chords?light=" + urllib.parse.quote("chord:C major:Dm~62,65,69"), (1440, 900)),
+    ("circle", "/circle", (1440, 900)),
+    ("circle-progressions", "/circle/progressions", (1440, 900)),
+    ("circle-scales", "/circle-scales/G", (1440, 900)),
+    ("accompaniment", "/accompaniment", (1440, 900)),
+    ("accompaniment-style", "/accompaniment/basics/stride?light="
+     + urllib.parse.quote("acc:basics:stride~36,48~n0-36,n0-48"), (1440, 1000)),
+    ("library", "/library/traditional", (1440, 760)),
+    ("library-import", "/library/traditional?import=1", (1440, 760)),
+    ("library-delete", f"/library/traditional?delete={urllib.parse.quote(SONG)}", (1440, 760)),
+    ("library-search", "/library?q=sailor", (1440, 600)),
+    ("song", f"/library/{SONG}?light=" + urllib.parse.quote(f"song:{SONG}~69,62,65~m0,c0"), (1440, 1000)),
+]
+# (file name, PDF address): page 1 of each, as printed
+PDFS = [
+    ("learn-packet", f"/api/library/print?path={urllib.parse.quote(SONG)}&kind=learn"),
+    ("printed-chords", "/api/print/study/chords"),
+]
+
+
+def wait_for_server(timeout: float = 30) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            urllib.request.urlopen(BASE + "/api/palette", timeout=2)
+            return
+        except OSError:
+            time.sleep(0.4)
+    raise SystemExit(f"the server didn't start on port {PORT}")
+
+
+def shot(name: str, address: str, size: tuple[int, int]) -> None:
+    out = OUT / f"{name}.png"
+    subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size[0]},{size[1]}",
+                    "--virtual-time-budget=6000", f"--screenshot={out}", BASE + address],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    print(f"wrote {out.relative_to(HERE)}")
+
+
+def pdf_page(name: str, address: str, tmp: Path) -> None:
+    pdf = tmp / f"{name}.pdf"
+    pdf.write_bytes(urllib.request.urlopen(BASE + address, timeout=300).read())
+    subprocess.run(["pdftoppm", "-png", "-r", "110", "-f", "1", "-l", "1", "-singlefile", str(pdf), str(OUT / name)],
+                   check=True)
+    print(f"wrote {(OUT / name).with_suffix('.png').relative_to(HERE)}")
+
+
+def main() -> int:
+    if not Path(CHROME).exists():
+        raise SystemExit(f"no Chrome at {CHROME}; set CHROME=/path/to/chrome")
+    if not shutil.which("pdftoppm"):
+        raise SystemExit("pdftoppm is needed (brew install poppler)")
+    OUT.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="jf_docs_") as tmp:
+        tmp = Path(tmp)
+        server = subprocess.Popen([sys.executable, "-m", "just_fantastic", "serve", "--library", str(tmp / "library"),
+                                   "--port", str(PORT), "--no-browser"])
+        try:
+            wait_for_server()
+            urllib.request.urlopen(BASE + "/api/library", timeout=30).read()  # a new library gets the example song
+            for name, address, size in SHOTS:
+                shot(name, address, size)
+            for name, address in PDFS:
+                pdf_page(name, address, tmp)
+        finally:
+            server.terminate()
+            server.wait(timeout=20)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

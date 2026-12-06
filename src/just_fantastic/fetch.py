@@ -1,0 +1,163 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""HTTP access plus an on-disk download cache.
+
+Plugins never talk to the network directly: they ask a ``DiskCache`` for a URL
+together with a cache-relative path (e.g. ``score_file/example-com/songs/tune.mid``).
+If the file exists it is reused; otherwise it is downloaded once and saved.
+"""
+
+from __future__ import annotations
+
+import os
+import random
+import re
+import tempfile
+import time
+from pathlib import Path
+from typing import Protocol
+from urllib.parse import urlparse
+
+import requests
+
+from just_fantastic import JustFantasticError, __version__
+
+USER_AGENT = f"just_fantastic/{__version__}"
+TIMEOUT_SECONDS = 30
+
+
+class Fetcher(Protocol):
+    def get_text(self, url: str) -> str: ...
+
+    def get_bytes(self, url: str) -> bytes: ...
+
+
+# Sites that get their requests spaced out: (fixed seconds, extra random seconds)
+# between one request and the next. Cached pages make no request and no wait.
+# Plugins add the sites they read, e.g. POLITE_HOSTS["example.com"] = (10.0, (5.0, 10.0)).
+POLITE_HOSTS: dict[str, tuple[float, tuple[float, float]]] = {}
+_last_request: dict[str, float] = {}
+
+
+# When True, nothing is downloaded: anything not already cached is an error.
+# Songbooks set this, because they are made only from songs already built.
+OFFLINE = {"on": False}
+
+
+def _wait_for(url: str) -> None:
+    if OFFLINE["on"]:
+        raise JustFantasticError(f"{url} has not been downloaded yet; build it first (offline mode)")
+    host = (urlparse(url).hostname or "").lower()
+    rule = next((r for h, r in POLITE_HOSTS.items() if host == h or host.endswith("." + h)), None)
+    if rule is None:
+        return
+    fixed, (lo, hi) = rule
+    key = next(h for h in POLITE_HOSTS if host == h or host.endswith("." + h))
+    if key in _last_request:
+        gap = fixed + random.uniform(lo, hi)
+        remaining = _last_request[key] + gap - time.monotonic()
+        if remaining > 0:
+            print(f"(waiting {remaining:.0f} seconds before the next request to {key})", flush=True)
+            time.sleep(remaining)
+    _last_request[key] = time.monotonic()
+
+
+def _mark_download() -> None:
+    """Touch the file named by $JUST_FANTASTIC_DOWNLOAD_MARKER (if set) whenever
+    something is really fetched, so a script building many songs knows whether
+    one downloaded anything and should pause before the next."""
+    marker = os.environ.get("JUST_FANTASTIC_DOWNLOAD_MARKER")
+    if marker:
+        try:
+            Path(marker).parent.mkdir(parents=True, exist_ok=True)
+            Path(marker).touch()
+        except OSError:
+            pass
+
+
+class HttpFetcher:
+    """Fetches live from the network, spacing out requests to POLITE_HOSTS."""
+
+    def __init__(self) -> None:
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = USER_AGENT
+
+    def get_text(self, url: str) -> str:
+        _wait_for(url)
+        _mark_download()
+        print(f"downloading {url}", flush=True)
+        try:
+            resp = self.session.get(url, timeout=TIMEOUT_SECONDS)
+        except requests.RequestException as exc:
+            raise JustFantasticError(f"could not fetch {url}: {exc}") from exc
+        if resp.status_code != 200:
+            raise JustFantasticError(f"fetching {url} returned HTTP {resp.status_code}")
+        return resp.text
+
+    def get_bytes(self, url: str, headers: dict[str, str] | None = None) -> bytes:
+        """The file at ``url``; ``headers`` adds HTTP headers to the request."""
+        _wait_for(url)
+        _mark_download()
+        print(f"downloading {url}", flush=True)
+        try:
+            resp = self.session.get(url, timeout=TIMEOUT_SECONDS, headers=headers)
+        except requests.RequestException as exc:
+            raise JustFantasticError(f"could not fetch {url}: {exc}") from exc
+        if resp.status_code != 200:
+            raise JustFantasticError(f"fetching {url} returned HTTP {resp.status_code}")
+        return resp.content
+
+
+def slug(text: str) -> str:
+    """Make a safe single path component: 'Joe Smith' -> 'joe-smith'."""
+    s = re.sub(r"[^a-z0-9._-]+", "-", text.strip().lower()).strip("-.")
+    return s or "unknown"
+
+
+class DiskCache:
+    def __init__(self, root: str | os.PathLike, fetcher: Fetcher, force: bool = False) -> None:
+        self.root = Path(root).expanduser()
+        self.fetcher = fetcher
+        self.force = force  # re-download and overwrite even if cached
+
+    def path_for(self, relpath: str) -> Path:
+        # sanitize each component but keep case (section hashes are case-sensitive)
+        parts = [re.sub(r"[^A-Za-z0-9._-]+", "-", p).strip("-.") or "unknown"
+                 for p in relpath.split("/") if p]
+        return self.root.joinpath(*parts)
+
+    def get_text(self, url: str, relpath: str) -> str:
+        path = self.path_for(relpath)
+        if path.is_file() and not self.force:
+            return path.read_text(encoding="utf-8")
+        text = self.fetcher.get_text(url)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # write atomically so an interrupted run never leaves a half file
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".partial-")
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.replace(tmp, path)
+        except OSError as exc:
+            raise JustFantasticError(f"could not write cache file {path}: {exc}") from exc
+        return text
+
+    def get_file(self, url: str, relpath: str, headers: dict[str, str] | None = None) -> Path:
+        """Like get_text, for binary files (MIDI, compressed MusicXML): returns
+        the cached file's path, downloading it only the first time (with any
+        extra HTTP ``headers``)."""
+        path = self.path_for(relpath)
+        if path.is_file() and not self.force:
+            return path
+        data = self.fetcher.get_bytes(url, headers=headers) if headers else self.fetcher.get_bytes(url)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".partial-")
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp, path)
+        except OSError as exc:
+            raise JustFantasticError(f"could not write cache file {path}: {exc}") from exc
+        return path

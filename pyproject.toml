@@ -1,0 +1,41 @@
+# just_fantastic: learn music at the keyboard
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "just_fantastic"
+version = "0.1.0"
+description = "Learn music at the keyboard from your own MIDI files: piano rolls, chord charts, study sheets, playback."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "mido>=1.3",
+    "music21>=9.1",
+    "reportlab>=4.0",
+    "requests>=2.31",  # only for a song given by URL (the built-in plugin)
+    "fastapi>=0.110",  # the local app's server
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",  # MIDI files uploaded into the library
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx2"]  # httpx2: the API tests' client
+
+[project.scripts]
+just_fantastic = "just_fantastic.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["just_fantastic*"]
+
+[tool.setuptools.package-data]
+just_fantastic = ["examples/*.abc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
