@@ -38,9 +38,8 @@ its notes (`song.json`), the file it was imported from, and its printed PDFs.
 
 ![Importing songs](/screenshots/library-import.png)
 
-- **From this computer**: drop files on the page or choose them. MIDI files
-  (`.mid`, `.midi`) are the main format; MusicXML, ABC and Humdrum files work
-  too.
+- **From this computer**: drop files on the page or choose them, in any of the
+  [supported formats](#supported-files).
 - **From a URL**: addresses, one per line. Each line is marked *can be read* or
   *not recognized* as you type. The built-in plugin reads the address of a MIDI
   or score file; installed [plugins](/guide/plugins) can read other kinds of
@@ -59,6 +58,20 @@ is skipped.
 
 The title and artist come from the file when it names them, otherwise from the
 file name; both can be renamed later.
+
+## Supported files
+
+| Format | Extensions |
+| --- | --- |
+| MIDI | `.mid`, `.midi` |
+| ABC notation | `.abc` |
+| MusicXML | `.xml`, `.musicxml`, `.mxl` |
+| Humdrum | `.krn` |
+
+The same formats can be imported from a file on this computer, from an address
+on the web, or on the command line. The song's melody, chords (or estimated
+chords, when the file has none), key and tempo are read from the file; the file
+itself is kept with the song.
 
 ## A song's page
 

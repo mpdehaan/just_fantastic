@@ -1,6 +1,7 @@
 # Command line
 
-The same material can be made without the app:
+The same material can be made without the app, from a MIDI, ABC, MusicXML or
+Humdrum file (see [Supported files](/guide/library#supported-files)):
 
 ```sh
 make song SONG=path/to/song.mid

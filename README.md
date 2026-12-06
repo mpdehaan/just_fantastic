@@ -2,7 +2,8 @@
 
 > the band is just fantastic, that is really what we think -- Pink Floyd
 
-A local app for learning music at the keyboard. Import your own MIDI files,
+A local app for learning music at the keyboard. Import your own MIDI or ABC files
+(MusicXML and Humdrum work too),
 keep them organized, and turn each one into learning material: a piano roll,
 lead sheets, chord charts and chord changes, all in color by scale degree,
 ready to print. It also has study sheets for scales, chords, the circle of
@@ -13,7 +14,8 @@ just_fantastic works entirely on your own computer and never downloads
 anything.
 
 Status: early development.
-Feature ideas are in [IDEAS.md](IDEAS.md).
+Feature ideas are in [IDEAS.md](IDEAS.md); how it is built is in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Getting started
 

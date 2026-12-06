@@ -2,13 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
 // The site is built into ../web_docs (make docs) and served on GitHub Pages as a
 // project site, under /just_fantastic/; DOCS_BASE overrides the path.
 const BASE = process.env.DOCS_BASE || '/just_fantastic/'
 
-export default defineConfig({
+// withMermaid draws ```mermaid blocks (the architecture page's diagrams)
+export default withMermaid({
   outDir: '../web_docs',
   srcExclude: ['README.md'],  // notes for maintainers, not a page of the site
   title: 'just_fantastic',
@@ -43,6 +44,7 @@ export default defineConfig({
         items: [
           { text: 'Command line', link: '/guide/command-line' },
           { text: 'Plugins', link: '/guide/plugins' },
+          { text: 'Architecture', link: '/guide/architecture' },
         ],
       },
     ],
