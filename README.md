@@ -2,16 +2,18 @@
 
 > the band is just fantastic, that is really what we think -- Pink Floyd
 
-just_fantastic is a music theory and song explorer, running on your own computer. Import your own MIDI or ABC files
-(MusicXML and Humdrum work too),
+just_fantastic is a music theory and song explorer, running on your own computer. 
+
+Import your own MIDI or ABC files (MusicXML and Humdrum work too),
 keep them organized, and turn each one into learning material: a piano roll,
 lead sheets, chord charts and chord changes, all in color by scale degree,
-ready to print. It also has study sheets for scales, chords, the circle of
+ready to print. 
+
+It also has study sheets for scales, chords, the circle of
 fifths and accompaniment styles. Press play on anything and hear it, with the
 keys and notes lighting up as they sound.
 
-just_fantastic works entirely on your own computer and never downloads
-anything.
+just_fantastic works entirely on your own computer and is completely free software.
 
 ![The example song in just_fantastic: its piano roll lights up as it plays](docs/public/screenshots/song.png)
 
@@ -72,7 +74,6 @@ WAV (with FluidSynth). `SONG` can also be the address of a MIDI file.
 ```sh
 make docs               # build the documentation site into web_docs/
 make serve-docs         # show it in your browser
-make publish-docs       # publish it to the gh-pages branch (GitHub Pages)
 make docs-screenshots   # retake its screenshots (Google Chrome and pdftoppm)
 ```
 
