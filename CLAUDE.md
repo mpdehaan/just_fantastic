@@ -1,0 +1,20 @@
+# just_fantastic
+
+A local app for learning music at the keyboard: a Python package (src/just_fantastic/),
+a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE.md.
+
+## Rules
+- `make test` (offline) must pass before committing. Tests never touch the network.
+- Network access only in src/just_fantastic/fetch.py; plugins download only through the cache,
+  and nothing is downloaded twice.
+- Name no specific music websites or other projects in code, docs or rules; support for a
+  site belongs in an external plugin.
+- Every source file starts with the GPLv3 header (tests/test_boundary.py checks it).
+- Screen and paper match: app pages follow the printed PDFs' look and colors. A design change
+  to one PDF page applies to every PDF containing that page.
+- Check visual changes by looking: render the PDF, or screenshot the app with headless Chrome
+  (throwaway profile, local app only, never port 8765).
+- After a visible change, update the docs pages (professional, concise) and retake the
+  screenshots (make docs-screenshots, make docs).
+- Keep ARCHITECTURE.md current with structural changes.
+- Git: work on main and commit freely; push and `make publish-docs` only when told "push".
