@@ -15,3 +15,8 @@ playback that lights up, printing).
   plays, and show which notes matched.
 - Transpose any song or study example in the app and hear it in the new key.
 - Songbooks from your own library (the private project keeps its own).
+- Selectable accompaniment styles for songs: play a song's chords in a chosen
+  style (block chords, Alberti bass, stride, boogie-woogie, bossa nova, reggae
+  skank and the rest), drawn from a researched catalog of what each style plays,
+  what it needs (sevenths, swing, a 3/4 meter, the next chord's root), and where
+  it fits or sounds wrong, with a light-to-full scale for each.
