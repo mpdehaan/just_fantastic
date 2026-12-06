@@ -13,6 +13,10 @@ keys and notes lighting up as they sound.
 just_fantastic works entirely on your own computer and never downloads
 anything.
 
+![The example song in just_fantastic: its piano roll lights up as it plays](docs/public/screenshots/song.png)
+
+**Documentation:** [mpdehaan.github.io/just_fantastic](https://mpdehaan.github.io/just_fantastic/)
+
 Status: early development.
 Feature ideas are in [IDEAS.md](IDEAS.md); how it is built is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -38,7 +42,7 @@ right, everything that can be heard has a play triangle beside it, notes light
 up as they play, and pressing any key plays it. The library is a folder of
 folders (`~/just_fantastic_library`, or `make app LIBRARY=dir`): categories and
 subcategories you name, songs imported from MIDI files or URLs, favorites and
-search. Sounds are piano for now.
+search. The music icon beside each print icon chooses the instruments for the melody and the chords.
 
 ## Without the app
 

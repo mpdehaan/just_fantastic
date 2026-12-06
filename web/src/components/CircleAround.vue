@@ -73,7 +73,7 @@ function playItem(item: AroundItem) {
   const events = item.sequence
     ? [...item.pitches, item.pitches[0] + 12].map((pitch, k) => ({ time: k * 0.3, duration: k === item.pitches.length ? 0.8 : 0.28, pitch }))
     : item.pitches.map((pitch) => ({ time: 0, duration: 1.5, pitch }))
-  play(`${props.ownerPrefix}:${item.i}`, events)
+  play(`${props.ownerPrefix}:${item.i}`, events, item.sequence ? 'melody' : 'chords')  // a scale is a melody
 }
 const px = (v: number) => `${v * s.value}px`
 </script>

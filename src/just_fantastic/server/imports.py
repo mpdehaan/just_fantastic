@@ -48,8 +48,10 @@ def import_one(library: Library, url: str, category: str, cache_dir: Path,
     if existing:
         return SKIPPED, existing
     try:
+        from just_fantastic.fetch import one_song
         plugin = find_plugin(url)
-        song = plugin.load(url, DiskCache(cache_dir, HttpFetcher()), part=None)
+        with one_song():  # a site's pause comes after the song's downloads, not between them
+            song = plugin.load(url, DiskCache(cache_dir, HttpFetcher()), part=None)
     except PluginError as exc:
         return FAILED, str(exc)
     except JustFantasticError as exc:

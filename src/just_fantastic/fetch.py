@@ -12,6 +12,7 @@ If the file exists it is reused; otherwise it is downloaded once and saved.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 import random
 import re
 import tempfile
@@ -55,24 +56,54 @@ def default_cache_dir() -> Path:
 OFFLINE = {"on": False}
 
 
+# Which song is being read (one_song() sets it): the requests one song needs are
+# not spaced out among themselves; the pause comes after a song's downloads, before
+# the next song's first request to the same site.
+_song = {"token": None}
+_last_song: dict[str, object] = {}  # site -> the song its last request belonged to
+
+
+@contextmanager
+def one_song():
+    """Every request inside belongs to one song: a site's polite pause is taken
+    once, after the song's downloads, not between them."""
+    previous = _song["token"]
+    _song["token"] = object()
+    try:
+        yield
+    finally:
+        _song["token"] = previous
+
+
+def _polite_key(url: str) -> str | None:
+    host = (urlparse(url).hostname or "").lower()
+    return next((h for h in POLITE_HOSTS if host == h or host.endswith("." + h)), None)
+
+
 def _wait_for(url: str) -> None:
     if OFFLINE["on"]:
         raise JustFantasticError(f"{url} has not been downloaded yet; build it first (offline mode)")
-    host = (urlparse(url).hostname or "").lower()
-    rule = next((r for h, r in POLITE_HOSTS.items() if host == h or host.endswith("." + h)), None)
-    if rule is None:
+    key = _polite_key(url)
+    if key is None or key not in _last_request:
         return
-    fixed, (lo, hi) = rule
-    key = next(h for h in POLITE_HOSTS if host == h or host.endswith("." + h))
-    if key in _last_request:
-        gap = fixed + random.uniform(lo, hi)
-        remaining = _last_request[key] + gap - time.monotonic()
-        if remaining > 0:
-            print(f"(waiting {remaining:.0f} seconds before the next request to {key})", flush=True)
-            if ON_WAIT["callback"]:
-                ON_WAIT["callback"](key, remaining)
-            time.sleep(remaining)
-    _last_request[key] = time.monotonic()
+    same_song = _song["token"] is not None and _last_song.get(key) is _song["token"]
+    if same_song:
+        return
+    fixed, (lo, hi) = POLITE_HOSTS[key]
+    remaining = _last_request[key] + fixed + random.uniform(lo, hi) - time.monotonic()
+    if remaining > 0:
+        print(f"(waiting {remaining:.0f} seconds before the next request to {key})", flush=True)
+        if ON_WAIT["callback"]:
+            ON_WAIT["callback"](key, remaining)
+        time.sleep(remaining)
+
+
+def _done(url: str) -> None:
+    """A request to ``url`` finished: the site's pause is counted from now."""
+    key = _polite_key(url)
+    if key is not None:
+        _last_request[key] = time.monotonic()
+        _last_song[key] = _song["token"]
 
 
 def _mark_download() -> None:
@@ -102,7 +133,9 @@ class HttpFetcher:
         try:
             resp = self.session.get(url, timeout=TIMEOUT_SECONDS)
         except requests.RequestException as exc:
+            _done(url)
             raise JustFantasticError(f"could not fetch {url}: {exc}") from exc
+        _done(url)
         if resp.status_code != 200:
             raise JustFantasticError(f"fetching {url} returned HTTP {resp.status_code}")
         return resp.text
@@ -115,7 +148,9 @@ class HttpFetcher:
         try:
             resp = self.session.get(url, timeout=TIMEOUT_SECONDS, headers=headers)
         except requests.RequestException as exc:
+            _done(url)
             raise JustFantasticError(f"could not fetch {url}: {exc}") from exc
+        _done(url)
         if resp.status_code != 200:
             raise JustFantasticError(f"fetching {url} returned HTTP {resp.status_code}")
         return resp.content

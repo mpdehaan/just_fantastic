@@ -85,7 +85,10 @@ running server.
   to the synthesizer a quarter of a second ahead of time, so stopping silences
   everything at once, and records which keys and notes are sounding for which
   part of the page (its *owner*). Components read that to light up. Starting
-  any playback stops the one before.
+  any playback stops the one before. Notes belong to the melody or the chords,
+  each on its own channel with its own General MIDI instrument, chosen with the
+  music icon beside every page's print icon (`SoundButton.vue`) and remembered
+  in the browser.
 - **The library pages** (`LibraryView.vue`, `Library*.vue`, `Song*.vue`) list
   categories and songs, search, favorites, renaming, deleting with a
   confirmation, and importing; `importJobs.ts` follows an import running in the
@@ -170,8 +173,9 @@ and skipped. `just_fantastic serve --no-plugins` loads only the built-in plugins
 **Downloads happen once.** `fetch.py`'s `DiskCache` keeps every downloaded file
 under `~/.cache/just_fantastic/downloads`, keyed by a path the plugin chooses,
 and never fetches it again. A plugin can ask for its sites' requests to be
-spaced out (`polite`); the cache waits, and the import shows the wait as
-progress. `fetch.py` is the only module that uses the network.
+paused (`polite`): the pause is taken once per song, after its downloads and
+before the next song's first request to that site, never between the requests
+one song needs (`fetch.one_song`); the import shows the wait as progress.
 
 **Songs remember where they came from.** An imported song's `song.json` keeps
 its address (`source`) and, for a plugin other than the built-in one, the

@@ -32,8 +32,17 @@ branch holding the current page opens by itself, and the page is highlighted.
   fifths, each wedge plays its chord.
 - While music plays, the keys and notes that sound **light up**, as if lit from
   beneath.
-- All sounds are piano for now. The first sound takes a moment while the
-  SoundFont loads.
+- The first sound takes a moment while the SoundFont loads.
+
+## Choosing sounds
+
+The **music icon** beside each page's print icon chooses the instruments: one
+for the **melody** (scales, single notes, a song's tune) and one for the
+**chords** (chords, progressions, accompaniment, a song's chords). The list
+holds the 128 General MIDI instruments in their families; choosing one plays a
+short example. The choice is remembered.
+
+![Choosing sounds](/screenshots/sounds.png)
 
 ## Printing
 

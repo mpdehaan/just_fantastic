@@ -24,7 +24,7 @@ const flags = computed(() => props.block.keys.filter((k) => k.flag).map((k) => k
 function playScale() {
   const pitches = [...props.block.keys.map((k) => k.pitch), props.block.keys[0].pitch + 12]
   const run = [...pitches, ...pitches.slice(0, -1).reverse()]
-  play(props.owner, run.map((pitch, i) => ({ time: i * 0.32, duration: i === run.length - 1 ? 0.9 : 0.3, pitch })))
+  play(props.owner, run.map((pitch, i) => ({ time: i * 0.32, duration: i === run.length - 1 ? 0.9 : 0.3, pitch })), 'melody')
 }
 </script>
 

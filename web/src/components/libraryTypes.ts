@@ -46,7 +46,9 @@ export function clock(seconds: number): string {
 /** The notes of a song for the player: melody and chords, each lighting its drawn note. */
 export function songEvents(view: SongView) {
   return [
-    ...view.chords.flatMap((c) => c.pitches.map((pitch) => ({ time: c.t, duration: c.dur, pitch, velocity: Math.min(c.velocity, 62), id: c.id }))),
-    ...view.melody.map((n) => ({ time: n.t, duration: n.dur, pitch: n.pitch, velocity: Math.max(n.velocity, 84), id: n.id })),
+    ...view.chords.flatMap((c) => c.pitches.map((pitch) => ({ time: c.t, duration: c.dur, pitch, velocity: Math.min(c.velocity, 62),
+      id: c.id, part: 'chords' as const }))),
+    ...view.melody.map((n) => ({ time: n.t, duration: n.dur, pitch: n.pitch, velocity: Math.max(n.velocity, 84), id: n.id,
+      part: 'melody' as const })),
   ]
 }

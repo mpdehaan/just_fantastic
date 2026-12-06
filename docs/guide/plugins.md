@@ -57,7 +57,7 @@ from just_fantastic.plugins import Plugin, PluginError
 | --- | --- |
 | `name` | A short unique name, used in logs. |
 | `api_version` | The interface version the plugin was written for (`1`). A plugin for a newer version is refused. |
-| `polite` | Hosts whose requests must be spaced out: `{"example.com": (10.0, (5.0, 10.0))}` waits 10 seconds plus 5 to 10 random seconds between requests. The app shows the wait as progress. |
+| `polite` | Hosts that ask for a pause between songs: `{"example.com": (10.0, (5.0, 10.0))}` waits 10 seconds plus 5 to 10 random seconds after a song's downloads, before the next song's first request to that host. The requests one song needs are not paused between. The app shows the wait as progress. |
 | `matches(url)` | Whether the plugin reads this address. |
 | `load(url, cache, part=None)` | Downloads what it needs through `cache` and returns a `just_fantastic.model.Song`. `part` is reserved. |
 | `questions()` | Reserved for plugins that need to ask something before importing; returns `[]`. |

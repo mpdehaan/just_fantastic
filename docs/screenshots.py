@@ -52,6 +52,7 @@ SHOTS = [
      (1440, 760)),
     ("library-delete", f"/library/traditional?delete={urllib.parse.quote(SONG)}", (1440, 760)),
     ("library-search", "/library?q=sailor", (1440, 600)),
+    ("sounds", "/chords?sounds=1", (1440, 900)),
     ("song", f"/library/{SONG}?light=" + urllib.parse.quote(f"song:{SONG}~69,62,65~m0,c0"), (1440, 1000)),
 ]
 # (file name, PDF address): page 1 of each, as printed

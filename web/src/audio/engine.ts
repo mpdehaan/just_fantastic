@@ -9,12 +9,22 @@
 import { reactive } from 'vue'
 import { WorkletSynthesizer } from 'spessasynth_lib'
 
+/** A song's melody, or its chords (chords, progressions, accompaniment): each has
+ *  its own General MIDI instrument, on its own channel. */
+export type Part = 'melody' | 'chords'
+const CHANNEL: Record<Part, number> = { melody: 0, chords: 1 }
+
+/** The chosen General MIDI instrument (program 0-127) of each part, remembered. */
+export const instruments = reactive<Record<Part, number>>({ melody: 0, chords: 0,
+  ...JSON.parse(localStorage.getItem('instruments') ?? '{}') })
+
 export interface NoteEvent {
   time: number // seconds from the start
   duration: number // seconds
   pitch: number
   velocity?: number
   id?: string // lights up the drawn note with this id while it sounds
+  part?: Part // which instrument plays it (default: the play() call's)
 }
 
 export const sounding = reactive({
@@ -46,8 +56,8 @@ async function start(): Promise<void> {
         await s.soundBankManager.addSoundBank(font, 'main')
         await s.isReady
         s.connect(ctx.destination)
-        for (let ch = 0; ch < 16; ch++) if (ch !== 9) s.programChange(ch, 0) // piano everywhere
         synth = s
+        applyInstruments()
         sounding.status = 'ready'
       } catch (e) {
         sounding.status = 'error'
@@ -78,13 +88,30 @@ function light(owner: string, pitch: number, id: string | undefined, on: boolean
   }
 }
 
-/** One note, as when a key is pressed. */
-export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, velocity = 90) {
+function applyInstruments() {
+  if (!synth) return
+  synth.programChange(CHANNEL.melody, instruments.melody)
+  for (let ch = 0; ch < 16; ch++) if (ch !== 9 && ch !== CHANNEL.melody) synth.programChange(ch, instruments.chords)
+}
+
+/** Choose a part's instrument (remembered), and let it be heard. */
+export async function setInstrument(part: Part, program: number) {
+  instruments[part] = program
+  localStorage.setItem('instruments', JSON.stringify(instruments))
+  applyInstruments()
+  const notes = part === 'melody' ? [60, 64, 67, 72].map((pitch, i) => ({ time: i * 0.22, duration: 0.3, pitch }))
+    : [48, 55, 60, 64].map((pitch) => ({ time: 0, duration: 1.2, pitch }))
+  await play(`preview:${part}`, notes, part)
+}
+
+/** One note, as when a key is pressed (the melody's instrument). */
+export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, velocity = 90, part: Part = 'melody') {
   await start()
-  synth!.noteOn(0, pitch, velocity)
+  const ch = CHANNEL[part]
+  synth!.noteOn(ch, pitch, velocity)
   light(owner, pitch, undefined, true)
   setTimeout(() => {
-    synth?.noteOff(0, pitch)
+    synth?.noteOff(ch, pitch)
     light(owner, pitch, undefined, false)
   }, seconds * 1000)
 }
@@ -114,7 +141,7 @@ export function stop() {
 /** Play a list of notes for ``owner``, stopping anything else first. Notes are
  *  handed to the synth only a moment before they sound (a short look-ahead), so
  *  stopping silences everything at once, including what hasn't started yet. */
-export async function play(owner: string, events: NoteEvent[]) {
+export async function play(owner: string, events: NoteEvent[], part: Part = 'chords') {
   stop()
   const mine = token
   await start()
@@ -132,8 +159,9 @@ export async function play(owner: string, events: NoteEvent[]) {
     const horizon = ctx.currentTime - t0 + LOOKAHEAD
     while (next < queue.length && queue[next].time <= horizon) {
       const e = queue[next++]
-      synth.noteOn(0, e.pitch, e.velocity ?? 85, { time: t0 + e.time })
-      synth.noteOff(0, e.pitch, { time: t0 + e.time + Math.max(0.03, e.duration - 0.02) })
+      const ch = CHANNEL[e.part ?? part]
+      synth.noteOn(ch, e.pitch, e.velocity ?? 85, { time: t0 + e.time })
+      synth.noteOff(ch, e.pitch, { time: t0 + e.time + Math.max(0.03, e.duration - 0.02) })
     }
   }
   pump()

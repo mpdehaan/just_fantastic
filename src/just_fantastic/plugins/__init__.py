@@ -170,4 +170,8 @@ def is_builtin(plugin: Plugin) -> bool:
 
 
 def load_song(url: str, cache: DiskCache, part: str | None = None) -> Song:
-    return find_plugin(url).load(url, cache, part=part)
+    """Read one song from ``url`` through its plugin; the requests it needs count
+    as one song for the sites' polite pauses."""
+    from just_fantastic.fetch import one_song
+    with one_song():
+        return find_plugin(url).load(url, cache, part=part)

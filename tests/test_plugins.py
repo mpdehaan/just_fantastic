@@ -77,3 +77,29 @@ def test_a_plugin_for_a_newer_api_is_refused(fresh):
         def load(self, url, cache, part=None): return None
     fresh.register(Future())
     assert "newer just_fantastic" in fresh.problems()[0]
+
+
+def test_polite_pause_comes_after_a_song_not_between_its_requests(monkeypatch):
+    """A site that asks for spacing is paused once per song: not between the
+    requests one song needs, and not before the very first request."""
+    waits = []
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(fetch, "POLITE_HOSTS", {"example.com": (10.0, (0.0, 0.0))})
+    monkeypatch.setattr(fetch, "_last_request", {})
+    monkeypatch.setattr(fetch, "_last_song", {})
+    monkeypatch.setattr(fetch.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(fetch.time, "sleep", lambda s: (waits.append(round(s)), clock.__setitem__("now", clock["now"] + s)))
+
+    def request(url):
+        fetch._wait_for(url)
+        clock["now"] += 2  # the download takes 2 seconds
+        fetch._done(url)
+
+    with fetch.one_song():  # the first song: a page, then its data
+        request("https://example.com/song/1")
+        request("https://example.com/song/1/data")
+    assert waits == []  # no pause before the first request or between one song's requests
+    with fetch.one_song():  # the next song waits 10 s after the last download ended
+        request("https://example.com/song/2")
+        request("https://example.com/song/2/data")
+    assert waits == [10]
