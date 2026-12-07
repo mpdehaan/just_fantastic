@@ -9,7 +9,7 @@ import type { WorkshopChoices } from './arrangeData'
 
 const params = new URLSearchParams(location.search)
 const choices = ref<WorkshopChoices | null>(null)
-const tune = ref(params.get('tune') ?? 'simple-gifts')
+const tune = ref(params.get('tune') ?? 'saints')
 const band = ref(params.get('band') ?? 'acoustic')
 const id = computed(() => `workshop:${tune.value}:${band.value}`)
 onMounted(async () => { choices.value = await getJSON<WorkshopChoices>('/api/arrangement/workshop') })

@@ -1,9 +1,10 @@
 # Arrangement
 
 Arranging a tune for a band: who plays what, where they stand, and how that
-changes through a song. Every example is a public-domain tune (Simple Gifts,
-When the Saints Go Marching In and Jingle Bells, from the CC0 Public Domain
-Song Anthology) arranged for a small band you can hear, take apart and change.
+changes through a song. The examples arrange When the Saints Go Marching In
+(and Jingle Bells, for verse and chorus), public-domain tunes from the CC0
+Public Domain Song Anthology, for a small band you can hear, take apart and
+change.
 
 ![The Arrangement contents](/screenshots/arrangement.png)
 
@@ -38,7 +39,7 @@ audience; click a player to hear that part alone.
 
 ## The workshop
 
-Pick one of the three tunes and a band (rock, acoustic, a band with horns, a
+Pick a tune and a band (rock, acoustic, a band with horns, a
 jazz combo), and the workshop writes a starting arrangement. Change any part's
 instrument and octave, mute or solo it, and print the result. Nothing is saved.
 

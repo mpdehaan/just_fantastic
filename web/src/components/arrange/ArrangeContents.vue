@@ -1,7 +1,7 @@
 <!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
 // The Arrangement contents page, like arranging.contents_page: the heading, a
-// column of page cards per chapter, and the band playing Simple Gifts to hear.
+// column of page cards per chapter, and the band playing When the Saints to hear.
 import PageFrame from '../PageFrame.vue'
 import ScoreRoll from './ScoreRoll.vue'
 import type { ArrangeContents } from './arrangeData'
@@ -26,7 +26,7 @@ const emit = defineEmits<{ go: [id: string | null] }>()
       </div>
     </div>
     <h3 class="try">A band: press play, then use Build it up</h3>
-    <ScoreRoll id="sg-band" owner="arr:contents" title="Simple Gifts, a four-piece band" />
+    <ScoreRoll id="band" owner="arr:contents" title="When the Saints, a four-piece band" />
   </PageFrame>
 </template>
 

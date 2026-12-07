@@ -127,3 +127,20 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
   workshop are not built yet.
 - Orchestration waits for the owner to see Arrangement (93 A). Its excerpts are being
   transcribed from public-domain scores into `excerpts.md`.
+
+## The owner's first look (7 December 2026)
+
+- Simple Gifts dropped: it "has no chance of becoming a band song". Every band example is
+  now When the Saints (Jingle Bells stays for verse and chorus); the workshop has the two.
+- Parts that sat out every other bar felt wrong. A bug did it to the strum (a chord longer
+  than a bar was strummed in its first bar only); the riff and the horns did it by design
+  (horns only in the tune's long notes). Now: the strum covers every bar, the riff is a
+  boogie figure in every bar, and the horns play a soft background all the way through
+  (a chord-note line in contrary motion, with close parts under it), quieter than the
+  voice. A test checks no part drops out for a bar, and that backgrounds stay under the
+  voice and never make a semitone, major seventh or tritone against it.
+- The trumpet answers clashed: in the singer's range and too bright. Answers are now a
+  trombone an octave lower and softer; the trumpet is a Try this, to hear the difference.
+- 98 A: the two Grieg pieces in Orchestration use the notes of Grieg's piano
+  arrangements, their instrument parts marked simplified, until the orchestral score is
+  read.

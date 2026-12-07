@@ -66,7 +66,7 @@ def test_instrument_ranges_follow_the_verified_table():
 
 
 def test_the_tunes_are_public_domain_and_credited():
-    assert set(TUNES) == {"simple-gifts", "saints", "jingle-bells"}
+    assert set(TUNES) == {"saints", "jingle-bells"}
     for t in TUNES.values():
         assert t["credit"] and t["melody"] and t["chords"]
         assert all(en.parse_chord(c) for _, _, c in t["chords"])
@@ -77,14 +77,14 @@ def test_the_tunes_are_public_domain_and_credited():
 
 
 def test_events_give_each_part_its_own_track_and_sound_from_its_seat():
-    out = en.events(ar.find("sg-band"), muted={"Keys"})
+    out = en.events(ar.find("band"), muted={"Keys"})
     tracks = {t["name"]: t for t in out["tracks"]}
     assert tracks["Guitar"]["pan"] > 0 > tracks["Keys"]["pan"]  # the band stage: guitar right, keys left
     assert tracks["Bass"]["program"] == en.INSTRUMENTS["bass-guitar"].program
     keys = list(tracks).index("Keys")
     assert not any(e.get("track") == keys for e in out["events"])
     assert any(e.get("part") == "drums" for e in out["events"])
-    assert out["seconds"] == pytest.approx(ar.find("sg-band").beats * 60 / 96)
+    assert out["seconds"] == pytest.approx(ar.find("band").beats * 60 / 132, rel=1e-3)
 
 
 def test_every_part_on_a_stage_has_a_seat():
@@ -97,8 +97,21 @@ def test_every_part_on_a_stage_has_a_seat():
         assert stages.layout_json(layout)["seats"]
 
 
+def test_no_part_drops_out_for_a_bar_and_backgrounds_stay_under_the_voice():
+    en.load_all()
+    for aid in ("band", "jobs", "comp-strum", "horns-unison", "horns-harmony", "horns-stabs"):
+        a = ar.find(aid)
+        for p in a.parts:
+            if p.role in ("harmony", "riff", "horns", "bass"):
+                bars = {b for n in p.notes for b in range(int(n.start // 4), int(-(-(n.start + n.length) // 4)))}
+                first, last = min(bars), max(bars)
+                assert bars == set(range(first, last + 1)), (aid, p.name)
+            if p.role == "horns":
+                assert max(n.velocity for n in p.notes) < min(n.velocity for n in ar.SAINTS_MEL), (aid, p.name)
+
+
 def test_the_countermelody_moves_by_step_against_the_tune():
-    line = ar.SG_COUNTER
+    line = ar.SAINTS_COUNTER
     leaps = [abs(b.pitch - a.pitch) for a, b in zip(line, line[1:])]
     assert max(leaps) <= 5 and sum(1 for x in leaps if x <= 2) > len(leaps) // 2
 
@@ -123,7 +136,7 @@ def test_the_api(tmp_path):
     contents = c.get("/api/arrangement").json()
     assert contents["total"] == len(ar.PAGES) + 1
     page = c.get("/api/arrangement/page/the-band").json()
-    assert page["kind"] == "stage" and page["examples"][0]["arrangement"] == "sg-band"
+    assert page["kind"] == "stage" and page["examples"][0]["arrangement"] == "band"
     assert c.get("/api/arrangement/page/nope").status_code == 404
     shown = c.post("/api/ensemble/arrangement", json={"id": "room-clash", "try": 0}).json()
     assert shown["parts"][1]["notes"][0][2] < ar.find("room-clash").parts[1].notes[0].pitch  # an octave down
@@ -131,7 +144,7 @@ def test_the_api(tmp_path):
                                                    "octaves": {"Bass": 1}}).json()
     assert ws["parts"][1]["instrument"]["id"] == "flute" and ws["stage"]["id"] == "horns"
     assert c.post("/api/ensemble/arrangement", json={"id": "workshop:saints:nope"}).status_code == 404
-    assert c.post("/api/ensemble/arrangement", json={"id": "sg-band", "instruments": {"Vocal": "kazoo"}}).status_code == 400
+    assert c.post("/api/ensemble/arrangement", json={"id": "band", "instruments": {"Vocal": "kazoo"}}).status_code == 400
     ev = c.post("/api/ensemble/events", json={"id": "answers", "muted": ["Drums"]}).json()
     assert ev["tracks"] and not any(e.get("part") == "drums" for e in ev["events"])
     choices = c.get("/api/arrangement/workshop").json()
@@ -144,3 +157,11 @@ def test_the_arrangement_pdf(tmp_path):
     out = tmp_path / "arrangement.pdf"
     assert ar.write_arrangement(out) == len(ar.PAGES) + 1
     assert out.read_bytes()[:4] == b"%PDF"
+
+
+def test_backgrounds_and_the_countermelody_never_clash_with_the_tune():
+    """No semitone, major seventh or tritone against the voice from the horn
+    background, its inner parts, or the cello countermelody."""
+    for line in (ar.HORN_TOP, ar.HORN_MID, ar.HORN_LOW, ar.SAINTS_COUNTER):
+        for n in line:
+            assert not ar.clashes(n.pitch, ar.SAINTS_MEL, n.start, n.start + n.length), n

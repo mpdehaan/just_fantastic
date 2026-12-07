@@ -308,10 +308,11 @@ def chord_part(cs: Chords, style: str = "block", top: int = 72, count: int = 3, 
             out += [Note(start + k / 2, 0.5, order[k % len(order)], velocity) for k in range(int(length * 2))]
         elif style == "strum":
             pattern = [(0, 1, 0), (1, 0.5, 0), (1.5, 0.5, 1), (2.5, 0.5, 1), (3, 1, 0)]  # down, down-up, up, down
-            for at, ln, up in pattern:
-                if at < length:
-                    for k, p in enumerate(v if not up else v[::-1]):
-                        out.append(Note(start + at + k * 0.015, ln, p, velocity - (10 if up else 0)))
+            for bar in range(0, int(-(-length // 4))):  # every bar the chord lasts
+                for at, ln, up in pattern:
+                    if bar * 4 + at < length:
+                        for k, p in enumerate(v if not up else v[::-1]):
+                            out.append(Note(start + bar * 4 + at + k * 0.015, ln, p, velocity - (10 if up else 0)))
         else:
             raise ValueError(style)
     return out
