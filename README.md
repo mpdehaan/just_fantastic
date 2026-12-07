@@ -95,3 +95,22 @@ sites. Other packages can add plugins through the `just_fantastic.plugins`
 entry point (see `src/just_fantastic/plugins/__init__.py`). The program
 itself downloads nothing except a file you give it by URL, and the public-domain
 collections when you run the collections script.
+
+## Contributing & License
+
+This is a GPLv3 application.  
+
+Pull requests and GitHub issues are disabled.
+
+This is a personal project, and it's going to be opinionated at times. I am not interested in collaborative development, code preferences, tech preferences, or criticism, but I enjoy ideas and conversation, 
+and for feature ideas maybe I can ask Claude to implement them in a way others can share. Please do not use GitHub for conversation, bugs, or requests. My email address is below.
+
+## Author
+
+Michael DeHaan <michael @ michaeldehaan.net> 
+
+home.laserllama.net 
+
+laserllama.substack.com
+
+
