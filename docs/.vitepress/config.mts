@@ -34,6 +34,7 @@ export default withMermaid({
           { text: 'Circle of 5ths', link: '/guide/circle' },
           { text: 'Circle of 5ths Scales', link: '/guide/circle-scales' },
           { text: 'Accompaniment', link: '/guide/accompaniment' },
+          { text: 'Songwriting', link: '/guide/songwriting' },
           { text: 'Song Library', link: '/guide/library' },
           { text: 'Collections', link: '/guide/collections' },
           { text: 'The example song', link: '/guide/example-song' },

@@ -70,6 +70,7 @@ const ICONS: Record<string, string> = {
   circle: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
   'circle-scales': 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v4M21 12h-4M12 21v-4M3 12h4',
   accompaniment: 'M3 18h4V8H3zM10 18h4V4h-4zM17 18h4v-7h-4z',
+  songwriting: 'M5 20l3-1 10-10-2-2L6 17zM14.5 5.5l2 2M4 4h8M4 8h5',
   library: 'M4 5h6l2 2h8v12H4z',
 }
 interface Section { id: string; title: string; to: string; children: NavNode[] }
@@ -79,6 +80,7 @@ const study = ref<Section[]>([
   { id: 'circle', title: 'Circle of 5ths', to: '/circle', children: [] },
   { id: 'circle-scales', title: 'Circle of 5ths Scales', to: '/circle-scales', children: [] },
   { id: 'accompaniment', title: 'Accompaniment', to: '/accompaniment', children: [] },
+  { id: 'songwriting', title: 'Songwriting', to: '/songwriting', children: [] },
 ])
 const library = ref<NavNode[]>([])
 function onlyFavorites(nodes: NavNode[]): NavNode[] {

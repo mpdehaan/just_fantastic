@@ -90,7 +90,8 @@ def get_scales() -> dict:
 # ---- printing: the study PDFs, made once and kept until the code changes
 
 STUDY_PDFS = {"scales": "scales", "chords": "chords", "circle": "circle", "circle-poster": "circle-poster",
-              "circle-chords": "circle-chords", "circle-progressions": "circle-progressions"}
+              "circle-chords": "circle-chords", "circle-progressions": "circle-progressions",
+              "songwriting": "songwriting"}
 
 
 def study_pdf(name: str, out_dir: Path) -> Path:

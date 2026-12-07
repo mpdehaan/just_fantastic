@@ -25,7 +25,7 @@ never by the app or the server.
 flowchart TB
     APP["<b>Web app</b><br/>in the browser"]
     SERVER["<b>Python server</b><br/>FastAPI on 127.0.0.1"]
-    STUDY["<b>Study sheets</b><br/>scales to accompaniment"]
+    STUDY["<b>Study sheets</b><br/>scales to songwriting"]
     LIB[("<b>Song library</b><br/>folders of song.json")]
     PLUGINS["<b>Plugins</b><br/>built in + plugin folders"]
     CACHE[("<b>Download cache</b>")]
@@ -144,6 +144,7 @@ grouped by section, each in its own module:
 | --- | --- |
 | `study_api.py` | The colors, the Scales pages, and the study PDFs for printing (`/api/print/study/<sheet>`), made once per run. |
 | `chords_api.py`, `circle_api.py`, `accompaniment_api.py` | The Chords, Circle of 5ths and Accompaniment pages, computed by the same functions that draw their PDFs. |
+| `songwriting_api.py` | The Songwriting pages, their examples as notes to play (over any accompaniment), the hook labs' operations, and a lab's rows printed (`/api/print/songwriting-lab`). |
 | `nav_api.py` | The sidebar's tree of study pages. |
 | `library.py`, `library_api.py` | The song library (below), a song's notes for the screen, its chords played in an accompaniment style (`/song/accompany`), and its PDFs, made on demand in the song's `print/` folder. |
 | `learn_api.py` | The song page's views: every part of the learn packet (its piano-roll pages split by section, chord chart, chord changes, chord sequence, scales), plain or simplified. |
@@ -274,8 +275,17 @@ triangle plays and what its MIDI example holds. Every style is written over C;
 `fit_to_chord` moves it to any root, major or minor (notes by the root's
 interval to the nearer octave; for the other quality the 3rd, 6th and 7th above
 the root move a half step; chord symbols rebuilt by the same rule), and
-`accompany_song` plays a song's chords in a style. `Makefile.study` makes every
-sheet as a PDF.
+`accompany_song` plays a song's chords in a style. `songwriting.py` holds the
+Songwriting pages (their text, examples and `songwriting.pdf`):
+the examples are public-domain tunes in `songwriting_tunes.py` (written in C
+from The Public Domain Song Anthology's CC0 lead sheets) and a short song made
+up for the pages, played over any accompaniment through `accompany_song`.
+`songwriting_labs.py` is the labs' music: melodies as scale steps, the motif
+operations and plans, the decorations of a skeleton, Temperley's (2008)
+expectation model, the stock figures fitted to a 12-bar blues, the
+words-to-rhythm setting, and the workshop's readouts; the API calls it for
+every lab press, and `web/src/components/sw/` draws the pages and labs.
+`Makefile.study` makes every sheet as a PDF.
 
 ## Tests and documentation
 

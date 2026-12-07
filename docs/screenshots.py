@@ -60,6 +60,11 @@ SHOTS = [
     ("song-sequence", f"/library/{SONG}?view=sequence", (1440, 600)),
     ("song-accompany", f"/library/{SONG}?view=song&accompany=basics:alberti-bass", (1440, 900)),
     ("accompaniment-chord", "/accompaniment/basics/alberti-bass?chord=Dm&chords=1", (1440, 1000)),
+    ("songwriting", "/songwriting", (1440, 1200)),
+    ("songwriting-shape", "/songwriting/verse-prechorus-chorus-bridge?light=" + urllib.parse.quote(
+        "sw:song~65~m76,c17"), (1440, 1000)),
+    ("songwriting-motif", "/songwriting/lab-motif?plan=sentence&key=C", (1440, 1500)),
+    ("songwriting-workshop", "/songwriting/chorus-workshop?key=C", (1440, 1400)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [

@@ -76,6 +76,15 @@ def _accompaniment() -> list:
     return sheets
 
 
+def _songwriting() -> list:
+    from just_fantastic import songwriting as sw
+    out = [node("Contents", "/songwriting")]
+    for key, title, _ in sw.CHAPTERS:
+        pages = [node(p.title, f"/songwriting/{p.id}") for p in sw.PAGES if p.chapter == key]
+        out.append(node(title, None, pages) if len(pages) > 1 else pages[0])
+    return out
+
+
 def _every_node_navigates(nodes: list) -> list:
     """Every node of the tree goes to a page: a group with no page of its own goes
     to its first page (and still opens its branch in the sidebar)."""
@@ -99,6 +108,7 @@ def _sections() -> list:
         {"id": "circle", "title": "Circle of 5ths", "to": "/circle", "children": circle},
         {"id": "circle-scales", "title": "Circle of 5ths Scales", "to": "/circle-scales", "children": keys},
         {"id": "accompaniment", "title": "Accompaniment", "to": "/accompaniment", "children": _accompaniment()},
+        {"id": "songwriting", "title": "Songwriting", "to": "/songwriting", "children": _songwriting()},
     ]
 
 
