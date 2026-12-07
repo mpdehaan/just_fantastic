@@ -155,8 +155,13 @@ export async function setInstrument(part: 'melody' | 'chords', program: number) 
 }
 
 /** One note, as when a key is pressed (the melody's instrument). */
+// A clicked note sounds and stays lit for half its written length (half a second for a
+// key), so a scale can be played quickly with the mouse.
+const CLICK = 0.5
+
 export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, velocity = 90, part: Part = 'melody') {
   await start()
+  seconds *= CLICK
   if (tracksSet) applyInstruments()
   const ch = CHANNEL[part]
   synth!.noteOn(ch, pitch, velocity)
@@ -174,7 +179,7 @@ export async function playCell(owner: string, pitches: number[], ids: string[], 
   await start()
   if (tracksSet) applyInstruments()
   const ch = CHANNEL[part]
-  const length = Math.min(Math.max(seconds, 0.35), 2.5)
+  const length = Math.min(Math.max(seconds * CLICK, 0.18), 1.25)
   for (const p of pitches) synth!.noteOn(ch, p, part === 'melody' ? 90 : 75)
   pitches.forEach((p, i) => light(owner, p, ids[i] ?? ids[0], true))
   setTimeout(() => {

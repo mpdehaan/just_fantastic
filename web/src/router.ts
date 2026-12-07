@@ -27,3 +27,15 @@ export const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
+
+// After the app is rebuilt, an open tab still names the old page files, which are gone:
+// opening a section it had not loaded yet fails and nothing happens. Load the address
+// afresh instead (once per address, so a real failure does not reload for ever).
+router.onError((err, to) => {
+  const stale = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|Failed to fetch/i
+  if (!stale.test(String(err?.message ?? err))) return
+  const key = `jf-reload:${to.fullPath}`
+  if (sessionStorage.getItem(key)) return
+  sessionStorage.setItem(key, '1')
+  window.location.assign(to.fullPath)
+})

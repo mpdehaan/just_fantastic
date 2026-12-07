@@ -59,6 +59,9 @@ When a file is added here, list it below.
 - `orchestration-techniques.md`: spacing, doubling, textures, crescendo, piano to orchestra.
 - `band-arranging.md`: the jobs in a band, leaving room, horn sections, arranging across
   a song's form.
+- `verify-orchestration.md`: the check before Orchestration (December 2026): who plays the
+  Grieg tunes (from analyses of the full score), The Swan's accompaniment, the Largo's
+  tempo, and the ranges where sources disagreed.
 - `marching-band.md`: marching, military and brass band instrumentation, who doubles the
   tune, after-beats, march form and dynamics, busy against clear, march percussion and
   tempo, New Orleans style; a scoring of When the Saints and three versions to compare.
