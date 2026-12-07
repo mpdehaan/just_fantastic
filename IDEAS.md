@@ -38,3 +38,7 @@ playback that lights up, printing).
   row as melody and chords; examples only from pieces public domain in the US.
 - Arrangement workshop close-up: pick any two bars and any parts to see on a step grid
   with the drums (the close-up the Bass and kick drum page has), decision 101.
+- Big band chapter for Arrangement (decision 105 B): sections as choirs (five saxes, four
+  trumpets, four trombones), soli, saxes and brass trading phrases, backgrounds and riffs
+  behind a soloist, the shout chorus, swing with a walking bass; research pass first;
+  When the Saints swung, or another US public-domain tune.

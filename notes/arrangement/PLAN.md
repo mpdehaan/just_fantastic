@@ -175,3 +175,4 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
   couple of contrasting variations if the research supports them.
 - Built: "The full band" chapter (A marching band, Clear or busy, Chorus by chorus) from
   marching-band.md; a New Orleans street-band version is a possible fourth.
+- 105 B: big band goes on the ideas list; Orchestration is next.
