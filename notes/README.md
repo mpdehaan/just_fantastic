@@ -16,4 +16,32 @@ page as common practice without attribution.
   CONFIRMED, CORRECTED (with the correction) or STILL UNVERIFIED. Where a verify file
   and the topic file disagree, the verify file wins.
 
+## Every note
+
+When a file is added here, list it below.
+
+**songwriting/**
+- `PLAN.md`: what was built and what is still to do.
+- `chorus-and-song-shape.md`: song shapes and what makes a chorus.
+- `motif-and-operations.md`: motifs and the operations on them; the pop sentence.
+- `skeleton-and-decoration.md`: a melody's skeleton and its decoration.
+- `expectation.md`: expectation in melody.
+- `stock-figures.md`: formulaic melody in blues, folk and soul.
+- `words-first.md`: setting a lyric's stresses to rhythm and melody.
+- `verify-songwriting.md`: the verification pass for the above.
+
+**drumming/**
+- `PLAN.md`: the agreed design for Drumming and Drum Styles, and its status.
+- `styles.md`, `styles-more.md`: typical grooves by style.
+- `groove-and-feel.md`: feel and playability.
+- `behind-the-beat.md`: behind, on and ahead of the beat.
+- `fills-and-sections.md`: fills, and how drummers shape a song's sections.
+- `metal-and-solos.md`: metal variations and drum solos.
+- `classic-breaks.md`: classic breaks as patterns.
+- `drummers-rock-era.md`, `drummers-roots-soul-funk.md`: drummers as pointers to the drumming.
+- `history.md`: history notes for the pages.
+- `verify-drummers-rock-era.md`, `verify-drummers-roots-soul-funk.md`,
+  `verify-latin-afro-reggae.md`, `verify-metal-fills-solos.md`,
+  `verify-soul-funk-gospel.md`: the verification passes.
+
 New research on these sections is added here as it comes in.
