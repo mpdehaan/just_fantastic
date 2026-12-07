@@ -104,6 +104,15 @@ def _drum_styles() -> list:
     return out
 
 
+def _arrangement() -> list:
+    from just_fantastic import arranging as ar
+    out = [node("Contents", "/arrangement")]
+    for key, title, _ in ar.CHAPTERS:
+        pages = [node(p.title, f"/arrangement/{p.id}") for p in ar.PAGES if p.chapter == key]
+        out.append(node(title, None, pages) if len(pages) > 1 else pages[0])
+    return out
+
+
 def _every_node_navigates(nodes: list) -> list:
     """Every node of the tree goes to a page: a group with no page of its own goes
     to its first page (and still opens its branch in the sidebar)."""
@@ -130,6 +139,7 @@ def _sections() -> list:
         {"id": "songwriting", "title": "Songwriting", "to": "/songwriting", "children": _songwriting()},
         {"id": "drumming", "title": "Drumming", "to": "/drumming", "children": _drumming()},
         {"id": "drum-styles", "title": "Drum Styles", "to": "/drum-styles", "children": _drum_styles()},
+        {"id": "arrangement", "title": "Arrangement", "to": "/arrangement", "children": _arrangement()},
     ]
 
 

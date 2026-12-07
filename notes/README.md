@@ -52,7 +52,7 @@ When a file is added here, list it below.
   (decision 86).
 
 **arrangement/**
-- `PLAN.md`: decisions 79–84 and the proposed design.
+- `PLAN.md`: decisions 79–84 and 91–95, the design, and what is built.
 - `instruments-and-ranges.md`: transpositions, ranges, registers, General MIDI programs.
 - `orchestra-seating-and-families.md`: families, section sizes, seating, big band and
   rhythm sections.
@@ -61,5 +61,8 @@ When a file is added here, list it below.
   a song's form.
 - `public-domain-material.md`: treatises, piano pieces their composers orchestrated,
   chorales and hymns.
+- `verify-arrangement.md`: the check of the first pass (December 2026): 29 items, the
+  instrument range table the code follows, seating, the public-domain cutoff. Wins
+  over the files above where they differ.
 
 New research on these sections is added here as it comes in.

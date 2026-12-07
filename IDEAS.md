@@ -29,3 +29,10 @@ playback that lights up, printing).
 - Famous drummers' styles (rock and other genres): what each one's playing is known
   for, from verified sources only. The first notes are in notes/drumming/drummers-*.md
   and verify-drummers-*.md; checking stopped there (December 2026).
+- Counterpoint, an interactive chapter: species counterpoint step by step (note against
+  note, then two, four, syncopated, florid) on a two-line roll, with the rules shown as
+  you place notes (parallel fifths and octaves, leaps, dissonance on strong beats), and
+  public-domain examples (Bach inventions and chorales, Fux's exercises).
+- Serialism, an interactive chapter: build a twelve-tone row, see and hear its forms
+  (prime, inversion, retrograde, retrograde inversion) and the 12×12 matrix, then use the
+  row as melody and chords; examples only from pieces public domain in the US.

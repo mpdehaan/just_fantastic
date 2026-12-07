@@ -182,7 +182,7 @@ def test_the_sidebar_tree_lists_every_section():
     from just_fantastic.server.nav_api import get_nav
     sections = {s["id"]: s for s in get_nav()["sections"]}
     assert list(sections) == ["scales", "chords", "circle", "circle-scales", "accompaniment", "songwriting", "drumming",
-                              "drum-styles"]
+                              "drum-styles", "arrangement"]
     rock = next(s for s in sections["drum-styles"]["children"] if s["title"] == "Rock")
     assert rock["children"][0] == {"title": "Contents", "to": "/drum-styles/rock"}
     assert sections["scales"]["children"][0] == {"title": "Major Scales", "to": "/scales/major"}
@@ -229,12 +229,13 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
     styles = {key: {st["slug"] for st in c.get(f"/api/accompaniment/{key}").json()["styles"]} for key in sheets}
     songwriting = {p["id"] for ch in c.get("/api/songwriting").json()["chapters"] for p in ch["pages"]}
     drumming = {p["id"] for ch in c.get("/api/drumming").json()["chapters"] for p in ch["pages"]}
+    arrangement = {p["id"] for ch in c.get("/api/arrangement").json()["chapters"] for p in ch["pages"]}
 
     def exists(to: str) -> bool:
         parts = [unquote(p) for p in to.strip("/").split("/")]
         match parts:
             case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"] | ["songwriting"] | ["drumming"] \
-                    | ["drum-styles"]:
+                    | ["drum-styles"] | ["arrangement"]:
                 return True
             case ["scales", page]:
                 return page in scales
@@ -262,6 +263,8 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
                 return c.get(f"/api/drum-styles/{sheet}").status_code == 200
             case ["drum-styles", sheet, page]:
                 return c.get(f"/api/drum-styles/{sheet}/page/{page}").status_code == 200
+            case ["arrangement", page]:
+                return page in arrangement and c.get(f"/api/arrangement/page/{page}").status_code == 200
         return False
 
     missing, broken = [], []

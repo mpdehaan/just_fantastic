@@ -1,0 +1,59 @@
+# Arrangement
+
+Arranging a tune for a band: who plays what, where they stand, and how that
+changes through a song. Every example is a public-domain tune (Simple Gifts,
+When the Saints Go Marching In and Jingle Bells, from the CC0 Public Domain
+Song Anthology) arranged for a small band you can hear, take apart and change.
+
+![The Arrangement contents](/screenshots/arrangement.png)
+
+| Chapter | Pages |
+| --- | --- |
+| The band | The band, Four jobs and a riff |
+| Bass | Bass lines, Bass and kick drum |
+| Chords | Playing the chords, Leaving room |
+| Answers and countermelodies | Answers in the gaps, A countermelody |
+| Horn section | Horns in octaves, Horns in harmony and stabs |
+| Through a song | Verse and chorus |
+| Workshop | Arrangement workshop |
+
+## The score roll
+
+Each example is drawn on a score roll: every part on one pitch axis, in its own
+color, so you can see which part is high, which is low, and where parts
+collide. The chord names run above the roll, and a song's sections above them.
+
+- **Build it up** brings the parts in one at a time; **Try this** changes one
+  thing (another instrument, an octave, a part moved or muted).
+- **M** and **S** mute or solo a part.
+- Click a part's name to shade its instrument's range: pale for every note it
+  can play, darker for where it sounds best. Notes outside the darker band are
+  outlined, and the roll warns about any note outside the full range.
+- Each part sounds from its place on the stage, left to right.
+
+![The band, on the roll and on the stage](/screenshots/arrangement-band.png)
+
+On the band page a stage shows where each player usually stands, seen from the
+audience; click a player to hear that part alone.
+
+## The workshop
+
+Pick one of the three tunes and a band (rock, acoustic, a band with horns, a
+jazz combo), and the workshop writes a starting arrangement. Change any part's
+instrument and octave, mute or solo it, and print the result. Nothing is saved.
+
+![The arrangement workshop](/screenshots/arrangement-workshop.png)
+
+**From the research** appears only where a source confirmed the finding; the
+instrument ranges follow a checked table (Rimsky-Korsakov's *Principles of
+Orchestration*, 1922, and other sources noted in the research).
+
+## Printing
+
+The print icon opens `arrangement.pdf` at the page on screen; **Print** above a
+roll prints what's on screen (an example or the workshop, with the stage). From
+the command line:
+
+```sh
+python -m just_fantastic.study arrangement --output output/study/arrangement.pdf
+```

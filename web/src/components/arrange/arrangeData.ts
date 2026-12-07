@@ -1,0 +1,58 @@
+// just_fantastic: music theory and song explorer
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The score roll's data: arrangements as the server gives them (arranging.arrangement_json),
+// the Arrangement pages, and playing one. What's on screen travels as a small spec
+// (an arrangement, a Try this, the workshop's instruments and octaves, what's muted);
+// the notes it plays are worked out on the server (/api/ensemble/events).
+import { postJSON } from '../../api'
+import { playTracks, type NoteEvent, type Track } from '../../audio/engine'
+
+export interface Instrument { id: string; name: string; short: string; family: string; familyName: string; color: string
+  program: number; low: number; high: number; comfy: [number, number]; transpose: number; note: string }
+export interface EnsemblePart { index: number; name: string; role: string; volume: number; instrument: Instrument; pan: number
+  color: string; notes: [number, number, number, number][] }
+export interface Seat { label: string; x: number; y: number; w: number; family: string; color: string; match: string[] }
+export interface Stage { id: string; title: string; seats: Seat[] }
+export interface EnsembleTry { name: string; text: string }
+export interface Ensemble {
+  id: string; name: string; summary: string; credit: string; bpm: number; beatsPerBar: number; beats: number; bars: number
+  drums: string; layout: string; parts: EnsemblePart[]; layers: { label: string; parts: string[] }[]; tries: EnsembleTry[]
+  sections: { name: string; bar: number; bars: number; text: string }[]; chords: [number, number, string][]
+  problems: string[]; strained: string[]; stage?: Stage
+}
+export interface Spec { id: string; try?: number | null; instruments?: Record<string, string>; octaves?: Record<string, number>
+  muted?: string[]; bpm?: number | null }
+export interface ArrangeExample { label: string; arrangement: string; note: string }
+export interface ArrangePage {
+  id: string; chapter: string; chapterTitle: string; color: string; title: string; summary: string; body: string[]; listen: string[]
+  research: string[]; kinds: { name: string; text: string }[]; kind: string; note: string; examples: ArrangeExample[]
+  page: number; total: number; label: string; pdf: string; prev: string | null; next: string | null
+  prevTitle: string | null; nextTitle: string | null
+}
+export interface ArrangeContents {
+  title: string; heading: string; intro: string; total: number; colors: Record<string, string>
+  chapters: { key: string; title: string; blurb: string; pages: { id: string; title: string; summary: string; page: number }[] }[]
+}
+export interface WorkshopChoices { tunes: { id: string; title: string; credit: string }[]; bands: { id: string; title: string; text: string }[]
+  instruments: Instrument[] }
+
+export function fetchEnsemble(spec: Spec): Promise<Ensemble> {
+  return postJSON<Ensemble>('/api/ensemble/arrangement', spec)
+}
+
+/** Play what's on screen for ``owner``; returns its length in seconds. */
+export async function playEnsemble(owner: string, spec: Spec, loops = 1): Promise<number> {
+  const r = await postJSON<{ tracks: Track[]; events: NoteEvent[]; seconds: number }>('/api/ensemble/events', { ...spec, loops })
+  await playTracks(owner, r.tracks, r.events)
+  return r.seconds
+}
+
+/** Open what's on screen as a PDF. */
+export function printEnsemble(spec: Spec, title: string) {
+  window.open(`/api/print/ensemble?spec=${encodeURIComponent(JSON.stringify(spec))}&title=${encodeURIComponent(title)}`, '_blank')
+}
+
+const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']
+export function pitchName(p: number): string { return `${NAMES[p % 12]}${Math.floor(p / 12) - 1}` }

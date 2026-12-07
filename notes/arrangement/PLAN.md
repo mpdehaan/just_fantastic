@@ -18,44 +18,112 @@ heard, with parts muted, soloed and added one at a time. Nothing a user makes is
   Drumming; only verified claims are attributed on pages.
 - 84 A: built after Drum Styles.
 - 87 B: Drum Styles is built first, as 84 A said.
+- 91 A: real public-domain music, the composer named. The owner asks for the basic,
+  well-known tunes most people know rather than obscure pieces (no ragtime).
+- 92 A: workshops change each part's instrument, octave, mute and solo, with Build it up
+  and Try this; no drawing notes.
+- 93 A: shared tools and Arrangement first, shown to the owner, then Orchestration.
+- 94 A: parts are panned to their seats by default.
+- Pieces chosen (all US public domain): Simple Gifts (Shaker tune, 1848; the owner's
+  suggestion; arranged fresh, never after the well-known 20th-century setting), Ode to
+  Joy (Beethoven, 1824), Für Elise (Beethoven), the opening of Mozart's K. 545, Canon in
+  D (Pachelbel), Amazing Grace, When the Saints Go Marching In, Jingle Bells, a Bach
+  chorale. No made-up songs in either section (owner, 7 December 2026): verse-chorus form
+  is taught on public-domain songs that have both (Jingle Bells, Oh! Susanna).
+  The owner also asks for variety: a different well-known classical piece wherever it
+  shows the point best, e.g. In the Hall of the Mountain King (Grieg, 1875: the
+  crescendo), Morning Mood (Grieg: flute and oboe trading the tune), the Largo of the New
+  World Symphony (Dvořák, 1893: English horn) and The Swan (Saint-Saëns, 1886: cello) on
+  the instrument pages, Eine kleine Nachtmusik (Mozart: strings and seating). Short
+  excerpts, entered by hand and checked against public-domain scores.
 - 86 (all sections): teach generic styles; no copyrighted song or record is named or
-  reproduced. Examples are public-domain pieces (US: published before 1931) or made up.
+  reproduced. Examples are public-domain pieces (US: published before 1931), never made up.
 
-## Proposed design (to be confirmed once the research is in)
+## Proposed design (7 December 2026; for the owner to confirm)
 
-Shared tools:
-- **Stage map**: seating charts (orchestra, rock band, horn section, big band, string
-  quartet). Click a seat to hear it; seats light up while they play; each part is panned
-  to its seat.
-- **Multi-part roll**: one lane per instrument, colored by family, with mute, solo and
-  Build it up as on the drum grid; each lane shades the instrument's comfortable range,
-  its extremes, and notes it cannot play.
-- **Range keyboard**: Keyboard.vue with an instrument's range painted on it; written
-  against sounding pitch for transposing instruments.
+### Shared tools (built first; both sections use them)
+- **ensemble.py**, the model, as drums.py is for drums: every instrument (family, General
+  MIDI program, sounding range, comfortable range, written transposition, seat and pan,
+  family color, from the verify pass's range table); a **part** (an instrument and its
+  notes); an **arrangement** (parts, tempo, meter, a drum groove from Drum Styles, section
+  marks, Build it up layers, Try this changes such as another instrument, an octave up,
+  a part muted, the chord respaced). A **range check**, like the drums' playability check:
+  a test runs it over every ready-made arrangement, and notes outside an instrument's
+  comfortable range appear only in examples made to show it.
+- **Playback**: up to 15 instruments at once, each on its own channel with its program
+  and its pan (from its seat), plus drums on channel 10. Doubled players share a channel.
+- **Score roll** (one lane per instrument, colored by family, like the drum grid): the
+  lane shades the instrument's comfortable range, its extremes, and notes it can't play;
+  mute and solo per lane; Build it up and Try this; a playhead and lit notes; click a
+  note to hear it.
+- **Stage map**: seating charts (orchestra with violins together, violins left and right,
+  string quartet, rock band, horn section, big band); seats light while they sound; click
+  a seat to hear that instrument alone.
+- **Range keyboard**: Keyboard.vue with an instrument's range painted on it, written and
+  sounding for transposing instruments.
+- Printing: each page prints as the app shows it (rolls and stage maps drawn like the
+  drum grids), a PDF per section.
 
-Arrangement (bands):
-1. The instruments: stage layouts, and a pitch map of where each instrument sits.
-2. Roles: drums, bass, chords, melody, pad, countermelody; Build it up over a library song.
-3. Leave room: register overlap, sparse against busy comping, answers in the melody's gaps.
-4. Horn section: voicings for trumpet, sax and trombone; unisons and stabs on the drum
-   grid's accents.
-5. Through the song: an arrangement timeline (sections against instruments), tied to
-   Songwriting's song shapes.
+### Material (decision 86 and the owner: public domain only)
+- Well-known public-domain tunes (see decision 91): entered by hand as melody and chords,
+  or read from the scores installed with the score library (a Bach chorale, K. 545).
+- Songs from the user's own library in the workshops, with parts made by the
+  accompaniment engine.
 
-Orchestration:
-1. The orchestra: seating, families, ranges and registers.
-2. Pull the piano apart: melody, bass, inner voices and figuration, colored.
-3. Give each layer to an instrument: drag, hear, range warnings, Try this.
-4. Piano habits that don't carry over: broken-chord basses, the sustain pedal, wide chords.
-5. Doubling, spacing and textures.
-6. One tune, five ensembles; a crescendo built by adding instruments.
-7. Orchestration workshop: a library song and an ensemble; the accompaniment engine
-   writes starting parts; reassign, edit, play, print.
+### Arrangement (bands)
+1. The band: stage maps (rock band, horn section, big band) and a pitch map of every
+   instrument's range stacked on one keyboard.
+2. The jobs: beat, bass, chords (harmonic filler), melody, and a signature riff (the
+   novelty layer), built up one at a time over a well-known tune.
+3. Bass: roots on the 1, roots and fifths, walking, locking with the kick.
+4. Chords: block, strummed, sparse and busy comping, pads; two chord instruments leaving
+   room (the overlap shaded).
+5. Answers and countermelodies: the melody's gaps highlighted, answers placed in them.
+6. Horn section: sizes, unison to a stab, thirds and sixths under the tune, hits on the
+   drums' accents.
+7. Through a song: an arrangement timeline (sections against instruments, each cell on
+   or off): sparse verse, building pre-chorus, full chorus, breakdown, bigger last chorus.
+8. Workshop: a library song, a band, a style per role; mute, solo, swap; print.
 
-Behind it: an orchestration module (ensembles, ranges, the layer splitter) and a range
-test, as drums.py and its playability test; a PDF per section.
+### Orchestration
+1. The orchestra: families, the two seatings (heard panned), section sizes.
+2. The instruments: a page per family; each instrument's range and registers to hear
+   (low, middle, high), and transposing instruments written against sounding.
+3. Spacing: wide low and close high, against a muddy chord and an empty middle.
+4. Doubling: unison pairs, octave pairs as buttons (one reversed, to hear it wrong).
+5. Textures: one line, melody and accompaniment, independent lines, antiphony,
+   dovetailing.
+6. A crescendo: strings, then woodwinds, then brass; a colour held back.
+7. Chorale to orchestra: a Bach chorale for strings, brass choir, woodwinds, then tutti
+   with doublings.
+8. Piano to orchestra: the K. 545 opening split into melody, bass and the Alberti
+   figure, then translated (held strings and a moving viola, the tune on violins and
+   flute); the pedal as held notes.
+9. A string quartet: four real lines, each soloable.
+10. One tune, several ensembles: the hymn for strings, wind quintet, brass choir and full
+    orchestra, switchable while it plays.
+11. Workshop: a chorale, the hymn or a library song; an ensemble; give each layer to an
+    instrument; range warnings; print.
 
 ## Status
 - First research pass done (7 December 2026): five files here, listed in notes/README.md.
   Next: a verify pass on what it left open (see the end of each file).
 - Nothing built.
+
+## Built (7 December 2026)
+
+Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
+
+- `ensemble.py` (parts, instruments, ranges, notes notation, chords, the range check),
+  `stages.py` (seating; parts are panned to their seats, 94 A), `arrangement_tunes.py`
+  (Simple Gifts, When the Saints, Jingle Bells, from the CC0 anthology), `arranging.py`
+  (pages, arrangements, workshop, PDF), `server/arrange_api.py`, the score roll and
+  stage in `web/src/components/arrange/`, multi-track playback in the sound engine.
+- Ranges follow `verify-arrangement.md`. The tests hold every part, every Try this and
+  every workshop band inside the full range. Rimsky-Korsakov's best ranges are narrow
+  (the flute's starts at D5), so notes outside them are flagged on screen, not failed
+  by the tests (a change from the design's "only in examples made to show it").
+- The workshop's bands: rock, acoustic, with horns, jazz combo. Library songs in the
+  workshop are not built yet.
+- Orchestration waits for the owner to see Arrangement (93 A). Its excerpts are being
+  transcribed from public-domain scores into `excerpts.md`.

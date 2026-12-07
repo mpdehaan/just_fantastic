@@ -74,6 +74,9 @@ SHOTS = [
     ("drum-styles", "/drum-styles", (1440, 1000)),
     ("drum-styles-sheet", "/drum-styles/rock", (1440, 1100)),
     ("drum-styles-groove", "/drum-styles/rock/laid-back", (1440, 900)),
+    ("arrangement", "/arrangement", (1440, 1100)),
+    ("arrangement-band", "/arrangement/the-band?part=Bass", (1440, 1000)),
+    ("arrangement-workshop", "/arrangement/workshop?tune=saints&band=horns", (1440, 900)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [

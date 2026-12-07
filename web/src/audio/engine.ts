@@ -39,7 +39,16 @@ export interface NoteEvent {
   id?: string | null // lights up the drawn note with this id while it sounds
   part?: Part // which instrument plays it (default: the play() call's)
   ring?: number // seconds the sound is let ring, when longer or shorter than the light (drums)
+  track?: number // playTracks: which of its tracks (instruments) plays it
 }
+
+/** One instrument of an ensemble (playTracks): its General MIDI program, its place
+ *  left (-1) to right (+1), and its volume (0-127). */
+export interface Track { program: number; pan: number; volume: number }
+
+/** The channels an ensemble's tracks use, in order: every channel but the drums'. */
+const TRACK_CHANNELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15]
+let tracksSet = false // channels were given ensemble instruments; put the chosen ones back before other playback
 
 export const sounding = reactive({
   keys: {} as Record<string, number[]>, // owner -> pitches sounding now
@@ -105,6 +114,10 @@ function light(owner: string, pitch: number, id: string | null | undefined, on: 
 
 function applyInstruments() {
   if (!synth) return
+  if (tracksSet) {
+    for (const ch of TRACK_CHANNELS) { synth.controllerChange(ch, 10, 64); synth.controllerChange(ch, 7, 100) }
+    tracksSet = false
+  }
   synth.programChange(CHANNEL.melody, instruments.melody)
   for (let ch = 0; ch < 16; ch++) if (ch !== 9 && ch !== CHANNEL.melody) synth.programChange(ch, instruments.chords)
   synth.programChange(CHANNEL.drums, drumKit.program)
@@ -144,6 +157,7 @@ export async function setInstrument(part: 'melody' | 'chords', program: number) 
 /** One note, as when a key is pressed (the melody's instrument). */
 export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, velocity = 90, part: Part = 'melody') {
   await start()
+  if (tracksSet) applyInstruments()
   const ch = CHANNEL[part]
   synth!.noteOn(ch, pitch, velocity)
   light(owner, pitch, undefined, true)
@@ -158,6 +172,7 @@ export async function playNote(pitch: number, owner = 'keys', seconds = 0.9, vel
  *  without stopping anything else. */
 export async function playCell(owner: string, pitches: number[], ids: string[], part: Part, seconds = 0.9) {
   await start()
+  if (tracksSet) applyInstruments()
   const ch = CHANNEL[part]
   const length = Math.min(Math.max(seconds, 0.35), 2.5)
   for (const p of pitches) synth!.noteOn(ch, p, part === 'melody' ? 90 : 75)
@@ -194,11 +209,20 @@ export function stop() {
 /** Play a list of notes for ``owner``, stopping anything else first. Notes are
  *  handed to the synth only a moment before they sound (a short look-ahead), so
  *  stopping silences everything at once, including what hasn't started yet. */
-export async function play(owner: string, events: NoteEvent[], part: Part = 'chords') {
+export async function play(owner: string, events: NoteEvent[], part: Part = 'chords', tracks: Track[] | null = null) {
   stop()
   const mine = token
   await start()
   if (mine !== token) return // something else was pressed while the sounds loaded
+  if (tracks) {
+    tracks.slice(0, TRACK_CHANNELS.length).forEach((t, i) => {
+      const ch = TRACK_CHANNELS[i]
+      synth!.programChange(ch, t.program)
+      synth!.controllerChange(ch, 10, Math.round(64 + Math.max(-1, Math.min(1, t.pan)) * 63))
+      synth!.controllerChange(ch, 7, Math.max(0, Math.min(127, t.volume)))
+    })
+    tracksSet = true
+  } else if (tracksSet) applyInstruments()
   sounding.playing = owner
   sounding.keys[owner] = []
   sounding.ids[owner] = []
@@ -212,7 +236,7 @@ export async function play(owner: string, events: NoteEvent[], part: Part = 'cho
     const horizon = ctx.currentTime - t0 + LOOKAHEAD
     while (next < queue.length && queue[next].time <= horizon) {
       const e = queue[next++]
-      const ch = CHANNEL[e.part ?? part]
+      const ch = tracks && e.track !== undefined && e.part !== 'drums' ? TRACK_CHANNELS[e.track] : CHANNEL[e.part ?? part]
       synth.noteOn(ch, e.pitch, e.velocity ?? 85, { time: t0 + e.time })
       synth.noteOff(ch, e.pitch, { time: t0 + e.time + Math.max(0.03, (e.ring ?? e.duration) - 0.02) })
     }
@@ -236,6 +260,17 @@ export async function play(owner: string, events: NoteEvent[], part: Part = 'cho
     frame = requestAnimationFrame(tick)
   }
   frame = requestAnimationFrame(tick)
+}
+
+/** Play an ensemble for ``owner``: each track an instrument on its own channel with
+ *  its pan and volume; events name their track (drums: part "drums"). */
+export async function playTracks(owner: string, tracks: Track[], events: NoteEvent[]) {
+  await play(owner, events, 'chords', tracks)
+}
+
+/** Sound one note on an instrument (clicking a note in a roll, or a seat). */
+export async function playTrackNote(owner: string, track: Track, pitch: number, seconds = 0.8, velocity = 90) {
+  await play(owner, [{ time: 0, duration: seconds, pitch, velocity, track: 0 }], 'chords', [track])
 }
 
 // ?light=owner~60,64,67~id1,id2 (repeatable, separated by |) shows those keys and notes

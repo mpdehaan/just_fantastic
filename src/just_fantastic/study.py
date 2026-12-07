@@ -324,7 +324,7 @@ def main(argv: list[str] | None = None) -> int:
     from just_fantastic import drum_styles
     styles = {drum_styles.pdf_name(s): s.id for s in drum_styles.sheets()}
     p.add_argument("sheet", choices=["chords", "scales", "circle", "circle-poster", "circle-chords",
-                                     "circle-progressions", "songwriting", "drumming", "drum-styles", *styles,
+                                     "circle-progressions", "songwriting", "drumming", "drum-styles", *styles, "arrangement",
                                      *accompaniments])
     p.add_argument("--output", required=True, help="the PDF to write")
     p.add_argument("--black-and-white", action="store_true",
@@ -337,10 +337,12 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     from just_fantastic.circle_of_fifths import write_chord_wheel, write_circle, write_poster, write_progressions
     from just_fantastic.songwriting import write_songwriting
+    from just_fantastic.arranging import write_arrangement
     from just_fantastic.drumming import write_drumming
     writers = {"chords": write_chords, "scales": write_scales, "circle": write_circle, "circle-poster": write_poster,
                "circle-chords": write_chord_wheel, "circle-progressions": write_progressions,
                "songwriting": write_songwriting, "drumming": write_drumming, "drum-styles": drum_styles.write_all,
+               "arrangement": write_arrangement,
                **{key: (lambda path, sid=sid: drum_styles.write_sheet_pdf(sid, path)) for key, sid in styles.items()},
                **{key: (lambda path, name=name: write_sheet(load_sheet(name), path))
                   for key, name in accompaniments.items()}}

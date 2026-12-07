@@ -316,6 +316,34 @@ shaped like the Drumming pages' so `DrumPage.vue` draws both), a PDF per sheet
 is the model the others follow. `DrumStylesView.vue` routes the overview
 (`DrumStylesOverview.vue`), a sheet's contents (`DrumStyleContents.vue`) and its pages. The drum kit is the
 sounds panel's Drums tab (a GS program on channel 10, remembered).
+`ensemble.py` is the model for music in several parts, shared by the Arrangement
+section (and the Orchestration section to come): `INSTRUMENTS` (family, General MIDI
+program, full and best range as sounding MIDI numbers, transposition; the ranges
+follow the checked table in `notes/arrangement/verify-arrangement.md`), notes in a
+short text notation (`notes`: `C4:1 [C4 E4 G4]:2 r:.5`), chord symbols and voicings,
+bass and chord parts made from chords (`bass_line`, `chord_part`), and an
+`Arrangement`: its `Part`s (a name, an instrument, notes), a drum groove from
+`drums.py` looped under them, Build it up `layers` and Try this `Change`s (another
+instrument, octaves, mutes, new notes). `range_problems` lists notes an instrument
+can't play (a test runs it over every arrangement and every Try this);
+`outside_comfort` lists notes outside its best range. `events` gives the browser a
+track per part (program, pan, volume) and the timed notes. `stages.py` holds the
+seating charts (orchestra both ways, string quartet, band, band with horns, big
+band); a part's pan comes from its seat. `arrangement_tunes.py` holds the tunes,
+written by a script from the anthology's CC0 lead sheets. `arranging.py` is the
+Arrangement section: arrangements built from the tunes (answers in the tune's long
+notes, close-position horn parts under a line, a countermelody in contrary motion,
+a riff), the pages, the workshop's bands (`workshop(tune, band)`, made on request
+as `workshop:<tune>:<band>`), and `arrangement.pdf` (each page's first example as a
+roll). What's on screen travels as a small `Spec` (an id, a Try this, the
+workshop's instruments, octaves and mutes); `server/arrange_api.py` serves the
+pages, an arrangement as the screen shows it, its notes (`/api/ensemble/events`)
+and a print of it (`/api/print/ensemble?spec=`). `web/src/components/arrange/`
+draws them: `ScoreRoll.vue` (every part on one pitch axis, legend with mute, solo,
+instrument and octave, the selected instrument's range shaded, playhead and lit
+notes) and `StageMap.vue`. The sound engine's `playTracks` puts each part on its
+own channel with its program, pan and volume, and puts the chosen instruments back
+before any other playback.
 `Makefile.study` makes every sheet as a PDF.
 
 ## Tests and documentation

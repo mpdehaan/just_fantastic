@@ -1,0 +1,979 @@
+# just_fantastic: music theory and song explorer
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""The Arrangement study sheet: arranging a tune for a band. The band and where
+everyone stands, the jobs in a band, bass lines, chords and leaving room,
+answers and countermelodies, a horn section, verse and chorus, and a workshop.
+One page per topic, the same pages in the app and in arrangement.pdf.
+
+    python -m just_fantastic.study arrangement --output output/study/arrangement.pdf
+
+Every example is a public-domain tune from arrangement_tunes.py (Simple Gifts,
+When the Saints Go Marching In, Jingle Bells), arranged here; nothing is made up
+and no record is copied. "From the research" lines state only findings a source
+was checked for (notes/arrangement and its verify files). The parts model is
+ensemble.py; where players stand is stages.py.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from just_fantastic import ensemble as en
+from just_fantastic.arrangement_tunes import TUNES
+from just_fantastic.drumming import MARGIN, PAGE_H, PAGE_W, _hex, _mix, _research_box, _wrap
+from just_fantastic.ensemble import Arrangement, Change, Note, Part, chord_part, bass_line
+from just_fantastic.outputs.palette import INK, MUTED
+from just_fantastic.outputs.pdf import NumberedCanvas, draw_page_header, page_count_label
+
+LABEL = "Arrangement"
+
+CHAPTERS = [
+    ("band", "The band", "Who plays what, and where they stand."),
+    ("bass", "Bass", "The part that joins the drums to the chords."),
+    ("chords", "Chords", "Ways to play the same chords, and keeping out of the tune's way."),
+    ("lines", "Answers and countermelodies", "Second lines: in the tune's gaps, or against it."),
+    ("horns", "Horn section", "Trumpet, sax and trombone: unison, harmony and stabs."),
+    ("song", "Through a song", "Verse and chorus arranged differently."),
+    ("workshop", "Workshop", "Any of the tunes, any band: change the instruments and hear it."),
+]
+CHAPTER_COLORS = {"band": "#3E63DD", "bass": "#E5484D", "chords": "#30A46C", "lines": "#8E4EC6", "horns": "#F76B15",
+                  "song": "#D6409F", "workshop": "#12A594"}
+
+# One color per part, in order (the roll, the legend and the stage use the same).
+PART_COLORS = ["#E5484D", "#3E63DD", "#30A46C", "#F76B15", "#8E4EC6", "#12A594", "#D6409F", "#AD7F58", "#0090FF",
+               "#6E56CF", "#E54666", "#29A383", "#FFC53D", "#5B5BD6", "#978365"]
+
+
+# ================================================================ the tunes
+
+_NOTE_PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+
+
+def _transpose_symbol(sym: str, semitones: int) -> str:
+    if not semitones:
+        return sym
+    head, slash, bass = sym.partition("/")
+
+    def move(name: str) -> tuple[str, str]:
+        n = 2 if len(name) > 1 and name[1] in "#b" else 1
+        pc = (_NOTE_PC[name[0]] + {"#": 1, "b": -1}.get(name[1:n], 0) + semitones) % 12
+        return _FLAT_NAMES[pc], name[n:]
+
+    root, rest = move(head)
+    return root + rest + (slash + move(bass)[0] if slash else "")
+
+
+def melody(tid: str, semitones: int = 0, velocity: int = 92) -> list[Note]:
+    return [Note(s, ln, p + semitones, velocity) for s, ln, p in TUNES[tid]["melody"]]
+
+
+def chords_of(tid: str, semitones: int = 0) -> en.Chords:
+    return [(s, ln, _transpose_symbol(c, semitones)) for s, ln, c in TUNES[tid]["chords"]]
+
+
+def chord_at(cs: en.Chords, beat: float) -> str:
+    for s, ln, c in cs:
+        if s <= beat < s + ln:
+            return c
+    return cs[-1][2] if beat >= cs[-1][0] else cs[0][2]
+
+
+def _tones(sym: str, lo: int, hi: int) -> list[int]:
+    pcs = en.chord_tones(sym)
+    return [p for p in range(lo, hi + 1) if p % 12 in pcs]
+
+
+def answers(mel: list[Note], cs: en.Chords, min_len: float = 3, velocity: int = 96) -> list[Note]:
+    """A short three-note answer in each long note of the tune (call and response):
+    chord tones rising to a note other than the one held, under it when the held
+    note is high, over it when low; it starts two beats into the held note."""
+    out: list[Note] = []
+    for n in mel:
+        if n.length < min_len:
+            continue
+        sym = chord_at(cs, n.start + 2)
+        if n.pitch >= 69:
+            tones = [p for p in _tones(sym, n.pitch - 12, n.pitch - 1)][-3:]
+        else:
+            tones = [p for p in _tones(sym, n.pitch + 1, n.pitch + 12)][:3]
+        if len(tones) < 3:
+            continue
+        t = n.start + 2
+        out += [Note(t, 0.5, tones[0], velocity), Note(t + 0.5, 0.5, tones[1], velocity),
+                Note(t + 1, 1, tones[2], velocity + 8)]
+    return out
+
+
+def under(line: list[Note], cs: en.Chords, below: int, velocity_drop: int = 6) -> list[Note]:
+    """The ``below``-th chord tone under each note of ``line`` (1: the next one
+    down): a horn section's lower parts in close position."""
+    out = []
+    for n in line:
+        pcs = en.chord_tones(chord_at(cs, n.start))
+        p, k = n.pitch - 1, 0
+        while True:
+            if p % 12 in pcs:
+                k += 1
+                if k == below:
+                    break
+            p -= 1
+        out.append(Note(n.start, n.length, p, max(1, n.velocity - velocity_drop)))
+    return out
+
+
+def countermelody(cs: en.Chords, mel: list[Note], lo: int, hi: int, every: float = 2, start_near: int | None = None,
+                  velocity: int = 78, tonic: int = 5) -> list[Note]:
+    """A slow line of chord tones, one every ``every`` beats, moving against the tune
+    (contrary motion): when the tune rises it steps down to the next chord tone, when
+    the tune falls it steps up, and when the tune stays put it holds. A new chord
+    starts on one of its notes; in between, the line may step through the major
+    scale on ``tonic``. It stays between ``lo`` and ``hi``, turning round at the edges."""
+    scale = {(tonic + i) % 12 for i in (0, 2, 4, 5, 7, 9, 11)}
+    def level(t0: float, t1: float) -> float | None:
+        ns = [n.pitch for n in mel if t0 <= n.start < t1]
+        return sum(ns) / len(ns) if ns else None
+
+    out: list[Note] = []
+    last = start_near if start_near is not None else (lo + hi) // 2
+    prev_level = None
+    for s0, ln, sym in cs:
+        t = s0
+        while t < s0 + ln - 1e-6:
+            length = min(every, s0 + ln - t)
+            options = _tones(sym, lo, hi) if t == s0 else [p for p in range(lo, hi + 1) if p % 12 in scale]
+            here = level(t, t + length)
+            if prev_level is None or here is None or abs(here - prev_level) < 0.5:
+                best = min(options, key=lambda p: abs(p - last))  # hold (or the nearest note of a new chord)
+            else:
+                want = -1 if here > prev_level else 1
+                ahead = [p for p in options if (p - last) * want > 0]
+                if not ahead:  # at the edge: turn round
+                    ahead = [p for p in options if (p - last) * -want > 0] or options
+                best = min(ahead, key=lambda p: abs(p - last))
+            out.append(Note(t, length, best, velocity))
+            last = best
+            if here is not None:
+                prev_level = here
+            t += length
+    return out
+
+
+def riff(cs: en.Chords, beats_per_bar: int = 4, every_bars: int = 2, velocity: int = 90) -> list[Note]:
+    """A two-beat figure on beats 3 and 4 of every other bar, high above the rest:
+    root, fifth, octave, fifth in eighths (a part meant to stand out)."""
+    out: list[Note] = []
+    end = cs[-1][0] + cs[-1][1]
+    bar = int(cs[0][0] // beats_per_bar)
+    while bar * beats_per_bar < end:
+        if bar % every_bars == 1:
+            t = bar * beats_per_bar + 2
+            root = en.parse_chord(chord_at(cs, t))[0]
+            r = en.nearest(root, 62)
+            for k, p in enumerate([r, r + 7, r + 12, r + 7]):
+                out.append(Note(t + k * 0.5, 0.5, p, velocity))
+        bar += 1
+    return out
+
+
+def _between(ns: list[Note], start: float, end: float) -> list[Note]:
+    return [n for n in ns if start <= n.start < end]
+
+
+# ================================================================ the arrangements
+
+def _sg_base() -> tuple[list[Note], en.Chords]:
+    return melody("simple-gifts"), chords_of("simple-gifts")
+
+
+def _arr(id_, name, parts, tune, **kw) -> Arrangement:
+    t = TUNES[tune]
+    kw.setdefault("bpm", t["bpm"])
+    kw.setdefault("credit", t["credit"])
+    kw.setdefault("layout", "band")
+    a = Arrangement(id_, name, parts, **kw)
+    en.register(a)
+    return a
+
+
+SG_MEL, SG_CH = _sg_base()
+SG_DRUMS = "rock-laid-back"
+
+
+def _sg_band(id_, name, extra: list[Part] | None = None, **kw) -> Arrangement:
+    parts = [Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+             Part("Guitar", "guitar", chord_part(SG_CH, "strum", top=64, count=4, velocity=62), role="harmony"),
+             Part("Keys", "electric-piano", chord_part(SG_CH, "block", top=59, count=3, velocity=52), volume=90,
+                  role="harmony"),
+             Part("Bass", "bass-guitar", bass_line(SG_CH, "root-fifth", low=29), role="bass")] + (extra or [])
+    kw.setdefault("drums", SG_DRUMS)
+    kw.setdefault("chords", SG_CH)
+    return _arr(id_, name, parts, "simple-gifts", **kw)
+
+
+SG_BAND = _sg_band(
+    "sg-band", "Simple Gifts, a four-piece band",
+    summary="Voice, guitar, keys, bass and drums, each with its own job.",
+    layers=[("Drums", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Guitar", ["Guitar"]), ("+ Keys", ["Keys"]),
+            ("+ Vocal", ["Vocal"])],
+    tries=[Change("Guitar on the other side", "Swap the guitar for a piano: the same chords, a different color.",
+                  instruments={"Guitar": "piano"}),
+           Change("No bass", "Take the bass away: the drums and chords no longer join up, and the bottom is gone.",
+                  mute=["Bass"]),
+           Change("Organ for the keys", "An organ holds its chords: the band sounds fuller and older.",
+                  instruments={"Keys": "organ"})])
+
+SG_JOBS = _sg_band(
+    "sg-jobs", "Simple Gifts, four jobs and a riff",
+    [Part("Riff", "electric-guitar", riff(SG_CH), volume=88, role="riff")],
+    summary="Beat, bass, harmony, melody, and a riff that is meant to stand out.",
+    layers=[("Beat", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Harmony", ["Guitar", "Keys"]), ("+ Melody", ["Vocal"]),
+            ("+ Riff", ["Riff"])],
+    tries=[Change("Riff on a bell sound", "The same riff on a glockenspiel, two octaves up: it stands apart even more.",
+                  instruments={"Riff": "glockenspiel"}, octaves={"Riff": 2}),
+           Change("Only beat and bass", "The groove on its own: the two jobs that make people move.",
+                  mute=["Guitar", "Keys", "Vocal", "Riff"])])
+
+# ---- bass lines
+
+def _bass_example(id_, name, style, summary, **kw) -> Arrangement:
+    return _sg_band(id_, name, summary=summary, **kw) if style is None else _arr(
+        id_, name, [Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+                    Part("Guitar", "guitar", chord_part(SG_CH, "strum", top=64, count=4, velocity=58), role="harmony"),
+                    Part("Bass", "bass-guitar", bass_line(SG_CH, style, low=29, **kw.pop("bass_kw", {})), role="bass")],
+        "simple-gifts", drums=kw.pop("drums", SG_DRUMS), chords=SG_CH, summary=summary,
+        layers=[("Drums", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Guitar", ["Guitar"]), ("+ Vocal", ["Vocal"])], **kw)
+
+
+BASS_ROOTS = _bass_example("bass-roots", "Roots, held", "roots", "The root of each chord, held while the chord lasts.")
+BASS_PULSE = _bass_example("bass-pulse", "Roots on every beat", "pulse", "The root on each beat: the bass becomes a pulse.")
+BASS_R5 = _bass_example("bass-root-fifth", "Root and fifth", "root-fifth",
+                        "Root, then the fifth: a two-step that moves without changing the chord.")
+BASS_EIGHTHS = _bass_example("bass-eighths", "Driving eighths", "eighths", "The root in eighth notes: rock's engine.",
+                             drums="rock-eighths", bpm=110)
+
+SAINTS_MEL = melody("saints")
+SAINTS_CH = chords_of("saints")
+BASS_WALK = _arr("bass-walking", "Walking bass", [
+    Part("Vocal", "lead-vocal", SAINTS_MEL, role="melody"),
+    Part("Piano", "piano", chord_part(SAINTS_CH, "stabs", top=64, count=3, velocity=60), role="harmony"),
+    Part("Bass", "bass", bass_line(SAINTS_CH, "walking", low=31), role="bass")],
+    "saints", drums="jazz-ride", swing=62, chords=SAINTS_CH, bpm=132,
+    summary="Four quarter notes a bar that walk toward the next chord: jazz and swing.",
+    layers=[("Drums", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Piano", ["Piano"]), ("+ Vocal", ["Vocal"])],
+    tries=[Change("Roots instead", "The same tune with the bass holding roots: it stops swinging.",
+                  notes={"Bass": bass_line(SAINTS_CH, "roots", low=31)})])
+
+_KICK = [(0, 1.5), (2, 0.5), (2.5, 1.5)]  # the rock beat's kick: 1, 3 and the "and" of 3
+BASS_LOCKED = _bass_example("bass-with-kick", "Bass with the kick", "rhythm",
+                            "The bass plays where the kick drum plays: one sound, low and solid.",
+                            drums="rock-eighths", bpm=104, bass_kw={"rhythm": _KICK})
+BASS_AGAINST = _bass_example("bass-against-kick", "Bass against the kick", "rhythm",
+                             "The bass plays between the kicks: busier, and the low end blurs.",
+                             drums="rock-eighths", bpm=104,
+                             bass_kw={"rhythm": [(1, 0.5), (1.5, 0.5), (3, 0.5), (3.5, 0.5)]})
+
+# ---- chords
+
+def _comp(id_, name, inst, style, summary, top=64, count=4, velocity=62, **kw) -> Arrangement:
+    return _arr(id_, name, [Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+                            Part("Chords", inst, chord_part(SG_CH, style, top=top, count=count, velocity=velocity),
+                                 role="harmony"),
+                            Part("Bass", "bass-guitar", bass_line(SG_CH, "roots", low=29), role="bass")],
+                "simple-gifts", drums=kw.pop("drums", SG_DRUMS), chords=SG_CH, summary=summary,
+                layers=[("Drums", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Chords", ["Chords"]), ("+ Vocal", ["Vocal"])],
+                **kw)
+
+
+COMP_BLOCK = _comp("comp-block", "Held chords", "electric-piano", "block", "Each chord held for as long as it lasts.",
+                   top=60, count=3)
+COMP_STRUM = _comp("comp-strum", "Strummed", "guitar", "strum", "A strumming pattern: down, down-up, up, down.")
+COMP_OFF = _comp("comp-offbeats", "On the off-beats", "electric-piano", "offbeats",
+                 "Short chords between the beats: the skank of reggae and ska.", top=62, count=3, drums="reggae-one-drop",
+                 bpm=80)
+COMP_ARP = _comp("comp-arpeggio", "Broken chords", "piano", "arpeggio",
+                 "The chord's notes one at a time, up and down, in eighths.", top=60, count=3)
+COMP_PAD = _comp("comp-pad", "A pad", "pad", "pad", "Soft, wide, held chords behind everything else.", top=67, count=4,
+                 velocity=70)
+
+ROOM_CLASH = _arr("room-clash", "Chords on top of the tune", [
+    Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+    Part("Chords", "electric-piano", chord_part(SG_CH, "block", top=72, count=4, velocity=70), role="harmony"),
+    Part("Bass", "bass-guitar", bass_line(SG_CH, "roots", low=29), role="bass")],
+    "simple-gifts", drums=SG_DRUMS, chords=SG_CH,
+    summary="The chords sit in the same notes as the tune: the tune gets lost.",
+    tries=[Change("Chords an octave down", "The same chords an octave lower: the tune comes back.",
+                  octaves={"Chords": -1}),
+           Change("Chords an octave up", "Above the tune instead: clear, and brighter.", octaves={"Chords": 1})])
+ROOM_UNDER = _arr("room-under", "Chords between bass and tune", [
+    Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+    Part("Chords", "electric-piano", chord_part(SG_CH, "block", top=59, count=3, velocity=70), role="harmony"),
+    Part("Bass", "bass-guitar", bass_line(SG_CH, "roots", low=29), role="bass")],
+    "simple-gifts", drums=SG_DRUMS, chords=SG_CH,
+    summary="The chords fill the space between the bass and the tune, and nothing collides.")
+ROOM_TWO = _arr("room-two-chord-parts", "Two chord instruments", [
+    Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+    Part("Guitar", "guitar", chord_part(SG_CH, "strum", top=64, count=4, velocity=60), role="harmony"),
+    Part("Keys", "piano", chord_part(SG_CH, "strum", top=64, count=4, velocity=60), role="harmony"),
+    Part("Bass", "bass-guitar", bass_line(SG_CH, "roots", low=29), role="bass")],
+    "simple-gifts", drums=SG_DRUMS, chords=SG_CH,
+    summary="Guitar and piano strumming the same chords in the same place: thick and blurred.",
+    tries=[Change("Give each its own place", "The piano plays held chords an octave higher: two colors, no blur.",
+                  notes={"Keys": chord_part(SG_CH, "block", top=79, count=3, velocity=50)}),
+           Change("One of them lays out", "Only the guitar: often the best fix.", mute=["Keys"])])
+
+# ---- answers and countermelodies
+
+SAINTS_ANSWERS = answers(SAINTS_MEL, SAINTS_CH)
+LINE_ANSWER = _arr("answers", "Answers in the gaps", [
+    Part("Vocal", "lead-vocal", SAINTS_MEL, role="melody"),
+    Part("Trumpet", "trumpet", SAINTS_ANSWERS, role="answer"),
+    Part("Piano", "piano", chord_part(SAINTS_CH, "beats", top=62, count=3, velocity=52), role="harmony"),
+    Part("Bass", "bass", bass_line(SAINTS_CH, "root-fifth", low=31), role="bass")],
+    "saints", drums="country-two-beat", chords=SAINTS_CH, layout="horns",
+    summary="Wherever the tune holds a long note, the trumpet answers.",
+    layers=[("Band", ["Drums", "Bass", "Piano"]), ("+ Vocal", ["Vocal"]), ("+ Trumpet", ["Trumpet"])],
+    tries=[Change("Answers on the clarinet", "A softer answer in a different color.", instruments={"Trumpet": "clarinet"}),
+           Change("Answers on top of the tune", "Move the answers a beat and a half earlier, over the moving notes: "
+                  "now the two lines fight.", notes={"Trumpet": en.shifted(SAINTS_ANSWERS, beats=-1.5)})])
+
+SG_COUNTER = countermelody(SG_CH, SG_MEL, 48, 60, every=2, start_near=57)
+LINE_COUNTER = _arr("countermelody", "A countermelody", [
+    Part("Vocal", "lead-vocal", SG_MEL, role="melody"),
+    Part("Cello", "cello", SG_COUNTER, role="countermelody"),
+    Part("Guitar", "guitar", chord_part(SG_CH, "arpeggio", top=60, count=3, velocity=50), role="harmony"),
+    Part("Bass", "bass-guitar", bass_line(SG_CH, "roots", low=29), role="bass")],
+    "simple-gifts", drums="", chords=SG_CH,
+    summary="A slow second tune under the first: it moves when the tune holds, and holds when it moves.",
+    layers=[("Guitar", ["Guitar"]), ("+ Bass", ["Bass"]), ("+ Vocal", ["Vocal"]), ("+ Cello", ["Cello"])],
+    tries=[Change("On a tenor sax", "The same line, warmer and closer.", instruments={"Cello": "tenor-sax"}),
+           Change("An octave higher, on a violin", "Above the tune instead of below it.",
+                  instruments={"Cello": "violin"}, octaves={"Cello": 1})])
+
+# ---- horns
+
+SAINTS_HORN_LINE = answers(SAINTS_MEL, SAINTS_CH, velocity=100)
+
+
+def _horns(id_, name, trumpet, sax, trombone, summary, **kw) -> Arrangement:
+    return _arr(id_, name, [Part("Vocal", "lead-vocal", SAINTS_MEL, role="melody"),
+                            Part("Trumpet", "trumpet", trumpet, role="horns"),
+                            Part("Tenor sax", "tenor-sax", sax, role="horns"),
+                            Part("Trombone", "trombone", trombone, role="horns"),
+                            Part("Piano", "piano", chord_part(SAINTS_CH, "beats", top=62, count=3, velocity=48),
+                                 role="harmony"),
+                            Part("Bass", "bass", bass_line(SAINTS_CH, "root-fifth", low=31), role="bass")],
+                "saints", drums="country-two-beat", chords=SAINTS_CH, layout="horns", summary=summary,
+                layers=[("Band", ["Drums", "Bass", "Piano", "Vocal"]), ("+ Trumpet", ["Trumpet"]),
+                        ("+ Sax", ["Tenor sax"]), ("+ Trombone", ["Trombone"])], **kw)
+
+
+HORNS_UNISON = _horns("horns-unison", "In octaves", SAINTS_HORN_LINE, en.shifted(SAINTS_HORN_LINE, semitones=-12),
+                      en.shifted(SAINTS_HORN_LINE, semitones=-12),
+                      "Trumpet on top, sax and trombone the same line an octave down: one strong line.",
+                      tries=[Change("Without the trumpet", "Only the lower octave: the same line, darker and softer. "
+                                    "(The sax and trombone can't go up to the trumpet's notes: the top ones are above "
+                                    "their range.)", mute=["Trumpet"])])
+HORNS_HARMONY = _horns("horns-harmony", "In three parts", SAINTS_HORN_LINE, under(SAINTS_HORN_LINE, SAINTS_CH, 1),
+                       under(SAINTS_HORN_LINE, SAINTS_CH, 2),
+                       "The trumpet keeps the line; the sax and trombone take the next chord notes down: a chord "
+                       "that moves.",
+                       tries=[Change("Drop 2", "The middle note dropped an octave, so it becomes the lowest: "
+                                     "the trombone takes it and the sax takes the trombone's note. A wider, darker chord.",
+                                     notes={"Trombone": en.shifted(under(SAINTS_HORN_LINE, SAINTS_CH, 1), semitones=-12),
+                                            "Tenor sax": under(SAINTS_HORN_LINE, SAINTS_CH, 2)})])
+_STABS = chord_part(SAINTS_CH, "stabs", top=72, count=3, velocity=96)
+_STAB_TOP = [n for n in _STABS if n.pitch == max(m.pitch for m in _STABS if m.start == n.start)]
+HORNS_STABS = _horns("horns-stabs", "Stabs", _STAB_TOP, under(_STAB_TOP, SAINTS_CH, 1), under(_STAB_TOP, SAINTS_CH, 2),
+                     "Short chords on beats 2 and 4: the horns become part of the rhythm.")
+
+# ---- through a song
+
+JB_MEL = melody("jingle-bells", -2)
+JB_CH = chords_of("jingle-bells", -2)
+VERSE, CHORUS = (0, 32), (32, 64)
+_JB_SECTIONS = [{"name": "Verse", "bar": 1, "bars": 8, "text": "Voice, bass and a strummed guitar: room for the words."},
+                {"name": "Chorus", "bar": 9, "bars": 8,
+                 "text": "Everything comes in: piano, bells doubling the tune high up, a busier bass, horns."}]
+_JB_BELLS = en.shifted(_between(JB_MEL, *CHORUS), semitones=24)
+_JB_CHORUS_CH = [c for c in JB_CH if c[0] >= CHORUS[0]]
+_JB_VERSE_CH = [c for c in JB_CH if c[0] < CHORUS[0]]
+SONG_JB = _arr("verse-chorus", "Jingle Bells, verse and chorus", [
+    Part("Vocal", "lead-vocal", en.loudness(_between(JB_MEL, *VERSE), 84) + en.loudness(_between(JB_MEL, *CHORUS), 100),
+         role="melody"),
+    Part("Bells", "glockenspiel", en.loudness(_JB_BELLS, 70), role="doubling"),
+    Part("Guitar", "guitar", chord_part(JB_CH, "strum", top=64, count=4, velocity=56), role="harmony"),
+    Part("Piano", "piano", chord_part(_JB_CHORUS_CH, "offbeats", top=67, count=3, velocity=64), role="harmony"),
+    Part("Horns", "trumpet", answers(_between(JB_MEL, *CHORUS), _JB_CHORUS_CH, min_len=1.5), role="answer"),
+    Part("Bass", "bass-guitar", bass_line(_JB_VERSE_CH, "roots", low=29) + bass_line(_JB_CHORUS_CH, "pulse", low=29),
+         role="bass")],
+    "jingle-bells", drums="country-two-beat", chords=JB_CH, sections=_JB_SECTIONS, bpm=126, layout="horns",
+    summary="The verse is thin so the words come through; the chorus adds parts, register and loudness.",
+    layers=[("Verse band", ["Drums", "Bass", "Guitar", "Vocal"]), ("+ Piano", ["Piano"]), ("+ Bells", ["Bells"]),
+            ("+ Horns", ["Horns"])],
+    tries=[Change("Everything all the way through", "The chorus parts in the verse too: the chorus no longer "
+                  "arrives.", notes={"Piano": chord_part(JB_CH, "offbeats", top=67, count=3, velocity=64),
+                                     "Bells": en.loudness(en.shifted(JB_MEL, semitones=24), 70)})])
+SONG_JB.credit = TUNES["jingle-bells"]["credit"] + " (here in F)"
+
+# ================================================================ the workshop
+
+BANDS = {
+    "rock": ("Rock band", "Electric guitar, bass guitar, organ, drums", "rock-eighths",
+             [("Melody", "lead-vocal", "melody", 0), ("Guitar", "electric-guitar", "strum", 64),
+              ("Organ", "organ", "pad", 67), ("Bass", "bass-guitar", "eighths", 29)]),
+    "acoustic": ("Acoustic band", "Guitar, piano, bass, a light kit", "rock-laid-back",
+                 [("Melody", "lead-vocal", "melody", 0), ("Guitar", "guitar", "strum", 64),
+                  ("Piano", "piano", "arpeggio", 60), ("Bass", "bass-guitar", "root-fifth", 29)]),
+    "horns": ("Band with horns", "Trumpet, tenor sax and trombone over a rhythm section", "country-two-beat",
+              [("Melody", "lead-vocal", "melody", 0), ("Trumpet", "trumpet", "answers", 0),
+               ("Tenor sax", "tenor-sax", "answers-2", 0), ("Trombone", "trombone", "answers-3", 0),
+               ("Piano", "piano", "beats", 62), ("Bass", "bass-guitar", "root-fifth", 29)]),
+    "jazz": ("Jazz combo", "Piano, double bass, ride cymbal, a tenor sax on the tune", "jazz-ride",
+             [("Melody", "tenor-sax", "melody", 0), ("Piano", "piano", "stabs", 64), ("Bass", "bass", "walking", 31)]),
+}
+
+
+def workshop(tune: str, band: str) -> Arrangement:
+    """A tune arranged for one of the workshop's bands, made on request (not
+    registered): ``workshop:<tune>:<band>``."""
+    if tune not in TUNES or band not in BANDS:
+        raise KeyError(f"workshop:{tune}:{band}")
+    semis = -2 if tune == "jingle-bells" else 0
+    mel, cs = melody(tune, semis), chords_of(tune, semis)
+    title, _, drums, roles = BANDS[band]
+    line = answers(mel, cs, min_len=1.5 if tune == "jingle-bells" else 3)
+    parts = []
+    for name, inst, job, top in roles:
+        if job == "melody":
+            ns, role = mel, "melody"
+        elif job.startswith("answers"):
+            k = int(job.split("-")[1]) - 1 if "-" in job else 0
+            ns, role = (line if k == 0 else under(line, cs, k)), "horns"
+        elif job in ("strum", "pad", "arpeggio", "beats", "stabs", "offbeats", "block"):
+            ns, role = chord_part(cs, job, top=top, count=3 if job != "strum" else 4,
+                                  velocity=58 if job != "pad" else 70), "harmony"
+        else:
+            ns, role = bass_line(cs, job, low=top), "bass"
+        parts.append(Part(name, inst, ns, role=role))
+    swing = 62 if band == "jazz" else 50
+    t = TUNES[tune]
+    return Arrangement(f"workshop:{tune}:{band}", f"{t['title']}, {title.lower()}", parts, bpm=t["bpm"],
+                       drums=drums, swing=swing, chords=cs, credit=t["credit"], layout="horns" if band == "horns" else "band",
+                       summary=f"{t['title']} for a {title.lower()}.")
+
+
+def find(arr_id: str) -> Arrangement:
+    if arr_id.startswith("workshop:"):
+        _, tune, band = (arr_id.split(":") + ["", ""])[:3]
+        return workshop(tune, band)
+    return en.find(arr_id)
+
+
+# ================================================================ the pages
+
+@dataclass
+class Example:
+    label: str
+    arrangement: str
+    note: str = ""
+
+
+@dataclass
+class Page:
+    id: str
+    chapter: str
+    title: str
+    summary: str
+    body: list[str] = field(default_factory=list)
+    listen: list[str] = field(default_factory=list)
+    research: list[str] = field(default_factory=list)
+    kinds: list[tuple[str, str]] = field(default_factory=list)
+    examples: list[Example] = field(default_factory=list)
+    kind: str = "roll"  # roll, stage, workshop
+    note: str = ""
+
+
+_MOORE = ("Allan Moore describes four layers in a pop texture: an explicit beat, a functional bass, a melody, and a "
+          "harmonic filler that fills the space in register between bass and melody; bass and beat together make "
+          "the groove (Moore 2012, as quoted by Lavengood 2020).")
+_LAVENGOOD = ("Megan Lavengood adds a fifth, the novelty layer: a part with its own job, which may even oppose the "
+              "melody, and whose aim is precisely not to blend, such as a signature riff (Lavengood 2020).")
+
+PAGES = [
+    # ---------------------------------------------------------------- the band
+    Page("the-band", "band", "The band", "Who plays what, and where they stand.",
+         body=["A band is a handful of players, each covering a range of notes and a job. Here Simple Gifts, an "
+               "1848 Shaker tune, is played by a small band: a singer, a guitar, keys, a bass guitar and drums.",
+               "The stage below shows where each player usually stands, seen from the audience: the singer at the "
+               "front, the drums at the back in the middle, the bass near the drums. Each part sounds from its place, "
+               "left to right. Click a player to hear the instrument; use Build it up to add one at a time."],
+         listen=["The bass and the kick drum sound almost like one instrument.",
+                 "Guitar and keys play the same chords, but in different notes and rhythms.",
+                 "Where each instrument sits, left to right, with headphones on."],
+         kinds=[("Rhythm section", "The players who keep time and play the chords: drums, bass, guitar, keys."),
+                ("Front line", "Whoever has the tune: a singer, or horns."),
+                ("Part", "Everything one instrument plays in an arrangement.")],
+         examples=[Example("Simple Gifts, a four-piece band", "sg-band")], kind="stage",
+         note="Rock stages vary; this is a common layout, not a rule."),
+    Page("jobs", "band", "Four jobs and a riff", "Beat, bass, harmony and melody, and the part that stands out.",
+         body=["Arranging starts with jobs, not instruments: something keeps the beat, something plays the bass, "
+               "something fills in the harmony, and something carries the tune. Any instrument can do any job; a "
+               "piano can be bass, harmony and melody at once.",
+               "A fifth part often gives a song its identity: a riff or a sound that deliberately stands apart. "
+               "Build it up adds the jobs one by one."],
+         listen=["How much of the song is there with only beat and bass.",
+                 "The harmony filling the space between the bass and the tune.",
+                 "The riff, high up, coming and going in the gaps."],
+         research=[_MOORE, _LAVENGOOD],
+         kinds=[("Beat", "The drums: where the time is."), ("Bass", "The lowest part: the chord's foundation."),
+                ("Harmony", "Chords, between bass and tune."), ("Melody", "The tune."),
+                ("Riff", "A short figure that repeats and stands out.")],
+         examples=[Example("Simple Gifts, four jobs and a riff", "sg-jobs")]),
+    # ---------------------------------------------------------------- bass
+    Page("bass-lines", "bass", "Bass lines", "Five ways to play the same chords on a bass.",
+         body=["A bass line says which chord is playing (usually by starting each chord on its root) and keeps the "
+               "rhythm moving. The same chords can carry very different bass lines.",
+               "Each example is Simple Gifts with one bass line; the last is When the Saints with a walking bass, "
+               "four notes to the bar stepping toward the next chord."],
+         listen=["Held roots leave space; roots on every beat push.",
+                 "Root and fifth: the chord stays the same while the bass moves.",
+                 "The walking bass's last note in each bar leans into the next chord."],
+         kinds=[("Root", "The note a chord is named after."), ("Fifth", "Five notes up from the root."),
+                ("Walking", "A note on every beat, moving by step toward the next chord.")],
+         examples=[Example("Roots, held", "bass-roots"), Example("Roots on every beat", "bass-pulse"),
+                   Example("Root and fifth", "bass-root-fifth"), Example("Driving eighths", "bass-eighths"),
+                   Example("Walking bass (When the Saints)", "bass-walking")]),
+    Page("bass-and-kick", "bass", "Bass and kick drum", "Playing with the kick drum, or against it.",
+         body=["The bass guitar and the kick drum share the bottom of the sound. When the bass plays where the kick "
+               "plays, the two lock into one low, solid sound. When the bass plays between the kicks, it gets busier "
+               "and the bottom blurs; that can be a choice, but it is rarely an accident that works."],
+         listen=["In the first example, kick and bass start together.",
+                 "In the second, each low sound is either kick or bass, never both."],
+         research=[_MOORE.split(";")[0] + "; bass and beat together make the groove (Moore 2012, as quoted by "
+                   "Lavengood 2020)."],
+         examples=[Example("Bass with the kick", "bass-with-kick"), Example("Bass against the kick", "bass-against-kick")]),
+    # ---------------------------------------------------------------- chords
+    Page("comping", "chords", "Playing the chords", "Held, strummed, off the beat, broken, or as a pad.",
+         body=["Once the chords are known, the question is how to play them. Each example plays the same chords of "
+               "Simple Gifts in a different way, and each way suggests a style. Playing chords behind a tune is "
+               "called comping (from accompanying)."],
+         listen=["How the rhythm of the chords changes the style more than the notes do.",
+                 "The pad: hardly noticed until it stops."],
+         kinds=[("Comping", "Playing chords behind a tune or a solo."), ("Pad", "Soft held chords, felt more than heard."),
+                ("Skank", "Short chords on the off-beats.")],
+         examples=[Example("Held chords", "comp-block"), Example("Strummed", "comp-strum"),
+                   Example("On the off-beats", "comp-offbeats"), Example("Broken chords", "comp-arpeggio"),
+                   Example("A pad", "comp-pad")]),
+    Page("leaving-room", "chords", "Leaving room", "Each part in its own range of notes.",
+         body=["Parts that play in the same range of notes cover each other up. The chords belong between the bass "
+               "and the tune; put them on top of the tune and the tune gets lost. Two chord instruments in the same "
+               "range blur into one thick sound.",
+               "The roll shows each part's notes by pitch: look for overlaps. Try this moves a part up or down an "
+               "octave, or gives it another place."],
+         listen=["In the first example, the tune is hard to follow.",
+                 "Moved down an octave, the same chords stop competing.",
+                 "Two strummed parts sound like one blurred one."],
+         research=[_MOORE.split(";")[0] + " (Moore 2012, as quoted by Lavengood 2020)."],
+         kinds=[("Register", "How high or low a part sits."), ("Range", "The notes an instrument can play.")],
+         examples=[Example("Chords on top of the tune", "room-clash"), Example("Chords between bass and tune", "room-under"),
+                   Example("Two chord instruments", "room-two-chord-parts")]),
+    # ---------------------------------------------------------------- lines
+    Page("answers", "lines", "Answers in the gaps", "Call and response: a second part speaks when the tune rests.",
+         body=["Every tune has places where it holds a note or stops: the ends of lines. An answer is a short figure "
+               "that fills those places and stops before the tune moves again. In When the Saints the singer holds "
+               "\"in\" for a bar at a time, and the trumpet answers.",
+               "Try this moves the answers on top of the moving tune, to hear why they belong in the gaps."],
+         listen=["The trumpet only plays while the voice is holding.",
+                 "Moved earlier, the answers and the tune fight for attention."],
+         research=["A horn line can answer a vocal hook with a short figure in the gap after it: call and response "
+                   "(Stewart 2015).",
+                   "When a phrase is answered higher, the answer goes to a higher instrument (Rimsky-Korsakov, "
+                   "Principles of Orchestration, 1922)."],
+         kinds=[("Call and response", "One part plays, another answers."), ("Fill", "A short figure in a gap.")],
+         examples=[Example("When the Saints, with trumpet answers", "answers")]),
+    Page("countermelody", "lines", "A countermelody", "A second tune against the first.",
+         body=["A countermelody is a second tune that goes with the first. It works when the two take turns: the "
+               "countermelody moves when the tune holds, and holds when the tune moves, and it sits in a different "
+               "range. Here a cello plays a slow line of chord notes under Simple Gifts, choosing at each step the "
+               "nearest note of the next chord."],
+         listen=["The cello moves on each new chord and the tune keeps going above it.",
+                 "Moved above the tune on a violin, the line draws more attention."],
+         kinds=[("Countermelody", "A second tune that fits with the first."),
+                ("Voice leading", "Moving each part to the nearest note of the next chord.")],
+         examples=[Example("Simple Gifts with a cello countermelody", "countermelody")]),
+    # ---------------------------------------------------------------- horns
+    Page("horns-unison", "horns", "Horns in octaves", "Trumpet, tenor sax and trombone on one line.",
+         body=["A small horn section is often trumpet, tenor sax and trombone. The simplest and strongest way to use "
+               "them is on one line: the trumpet on top, the sax and trombone the same notes an octave lower. Here they "
+               "play the answers from the When the Saints page."],
+         listen=["Three instruments, but one line: it sounds like one big instrument.",
+                 "Without the trumpet (Try this), the line loses its edge."],
+         research=["Trumpet over tenor sax is the standard pairing; the classic three-piece is trumpet, tenor sax and "
+                   "trombone, with the trombone lowest (Stewart 2015).",
+                   "Saxes and trombone commonly double a high trumpet line an octave down (Stewart 2015)."],
+         kinds=[("Unison", "Everyone on the same notes."), ("Octaves", "The same notes, higher or lower.")],
+         examples=[Example("In octaves", "horns-unison")]),
+    Page("horns-harmony", "horns", "Horns in harmony, and stabs", "Three parts under the tune, and short chords.",
+         body=["Harmony in a horn section keeps the line on top and puts the next chord notes underneath it: the "
+               "three horns play a moving chord. Stabs are short chords that turn the horns into part of the rhythm.",
+               "Try this opens the harmony out by dropping the middle part an octave."],
+         listen=["In three parts, the top line is still the tune of the answer.",
+                 "Stabs on beats 2 and 4 line up with the snare."],
+         research=["Harmony goes under the top line; thirds are the commonest pop horn harmony and sixths sound sweeter; "
+                   "a close three-note voicing can be opened with \"drop 2\" (Stewart 2015).",
+                   "Short accented hits drive the feel, and a unison phrase can end on a chordal stab (Stewart 2015)."],
+         kinds=[("Voicing", "Which notes of a chord each instrument plays."),
+                ("Stab", "A short, loud chord."), ("Drop 2", "The second voice from the top moved down an octave.")],
+         examples=[Example("In three parts", "horns-harmony"), Example("Stabs", "horns-stabs")]),
+    # ---------------------------------------------------------------- song
+    Page("verse-chorus", "song", "Verse and chorus", "The chorus gets more: parts, range and loudness.",
+         body=["A song's sections are told apart by the arrangement as much as by the tune. Here Jingle Bells (1857) "
+               "has a thin verse, so the words come through, and a full chorus: a piano on the off-beats, bells "
+               "doubling the tune two octaves up, horn answers and a busier bass.",
+               "Build it up starts with the verse band and adds the chorus parts one at a time; Try this plays the "
+               "chorus parts all the way through."],
+         listen=["The moment the chorus arrives, without the tune changing much.",
+                 "With every part in the verse too, the chorus has nowhere to go."],
+         research=["Choruses tend to have a denser or more active instrumental texture, prominent background vocals, "
+                   "or a higher melody (Open Music Theory, verse-chorus form)."],
+         kinds=[("Verse", "Different words each time, the same tune."),
+                ("Chorus", "The same words each time: the part people sing along to."),
+                ("Doubling", "Another instrument playing the same tune, often in another octave.")],
+         examples=[Example("Jingle Bells, verse and chorus", "verse-chorus")]),
+    # ---------------------------------------------------------------- workshop
+    Page("workshop", "workshop", "Arrangement workshop", "Pick a tune and a band; change the instruments.",
+         body=["Choose one of the three tunes and a band, and the workshop writes a starting arrangement. Change any "
+               "part's instrument, move it up or down an octave, or mute it; solo a part to hear it alone. The roll "
+               "warns when a part goes outside its instrument's range. Nothing is saved: print what you made."],
+         kind="workshop"),
+]
+PAGE_BY_ID = {p.id: p for p in PAGES}
+
+
+# ================================================================ for the browser
+
+def contents() -> dict:
+    out = []
+    for key, title, blurb in CHAPTERS:
+        out.append({"key": key, "title": title, "blurb": blurb,
+                    "pages": [{"id": p.id, "title": p.title, "summary": p.summary, "page": i + 2}
+                              for i, p in enumerate(PAGES) if p.chapter == key]})
+    return {"title": LABEL, "heading": "Arranging for a band",
+            "intro": "An arrangement decides who plays what: which instrument has the tune, what the others do, and how "
+                     "that changes through a song. These pages arrange three public-domain tunes, Simple Gifts, When the "
+                     "Saints Go Marching In and Jingle Bells, for a band you can hear, take apart and change.",
+            "chapters": out, "total": len(PAGES) + 1, "colors": CHAPTER_COLORS}
+
+
+def page_data(page_id: str) -> dict:
+    p = PAGE_BY_ID[page_id]
+    n = PAGES.index(p)
+    chapter = next(c for c in CHAPTERS if c[0] == p.chapter)
+    return {"id": p.id, "chapter": p.chapter, "chapterTitle": chapter[1], "color": CHAPTER_COLORS[p.chapter],
+            "title": p.title, "summary": p.summary, "body": p.body, "listen": p.listen, "research": p.research,
+            "kinds": [{"name": a, "text": b} for a, b in p.kinds], "kind": p.kind, "note": p.note,
+            "examples": [{"label": e.label, "arrangement": e.arrangement, "note": e.note} for e in p.examples],
+            "page": n + 2, "total": len(PAGES) + 1, "label": LABEL, "pdf": "arrangement",
+            "prev": PAGES[n - 1].id if n > 0 else None, "next": PAGES[n + 1].id if n + 1 < len(PAGES) else None,
+            "prevTitle": PAGES[n - 1].title if n > 0 else None,
+            "nextTitle": PAGES[n + 1].title if n + 1 < len(PAGES) else None}
+
+
+def workshop_choices() -> dict:
+    return {"tunes": [{"id": k, "title": t["title"], "credit": t["credit"]} for k, t in TUNES.items()],
+            "bands": [{"id": k, "title": b[0], "text": b[1]} for k, b in BANDS.items()],
+            "instruments": [en.instrument_json(i) for i in en.INSTRUMENTS.values()]}
+
+
+@dataclass
+class Spec:
+    """What's on screen: an arrangement, a Try this, and the workshop's changes."""
+    id: str
+    try_: int | None = None
+    instruments: dict[str, str] = field(default_factory=dict)
+    octaves: dict[str, int] = field(default_factory=dict)
+    muted: list[str] = field(default_factory=list)
+    bpm: float | None = None
+
+    @classmethod
+    def from_json(cls, data: dict) -> "Spec":
+        t = data.get("try")
+        inst = {str(k)[:40]: str(v) for k, v in (data.get("instruments") or {}).items()}
+        for v in inst.values():
+            if v not in en.INSTRUMENTS:
+                raise ValueError(f"no instrument {v!r}")
+        bpm = data.get("bpm")
+        return cls(str(data.get("id", ""))[:80], int(t) if t is not None else None, inst,
+                   {str(k)[:40]: max(-3, min(3, int(v))) for k, v in (data.get("octaves") or {}).items()},
+                   [str(m)[:40] for m in (data.get("muted") or [])][:20],
+                   max(30.0, min(300.0, float(bpm))) if bpm else None)
+
+
+def resolve(spec: Spec) -> Arrangement:
+    """The arrangement as the screen has it (the Try this applied, then the workshop's
+    instruments and octaves); muting is left to events()."""
+    a = find(spec.id)
+    if spec.try_ is not None:
+        if not 0 <= spec.try_ < len(a.tries):
+            raise KeyError(f"no Try this {spec.try_}")
+        a = en.apply_change(a, a.tries[spec.try_])
+    if spec.instruments or spec.octaves:
+        a = en.apply_change(a, Change("edit", "", instruments=spec.instruments, octaves=spec.octaves))
+    return a
+
+
+def arrangement_json(spec: Spec) -> dict:
+    a = resolve(spec)
+    data = en.to_json(a)
+    for i, p in enumerate(data["parts"]):
+        p["color"] = PART_COLORS[i % len(PART_COLORS)]
+    data["chords"] = [list(c) for c in a.chords]
+    data["problems"] = en.range_problems(a)
+    data["strained"] = en.outside_comfort(a)
+    if a.layout:
+        from just_fantastic.stages import layout_json
+        data["stage"] = layout_json(a.layout)
+    return data
+
+
+# ================================================================ the PDF
+
+def draw_roll(c, a: Arrangement, x: float, top: float, width: float, height: float, title: str = "",
+              muted: set[str] | None = None) -> float:
+    """The parts on one pitch axis, each in its own color, with a legend on the
+    left, bar lines and the chord symbols above; drums as a strip at the bottom.
+    Returns the y below it."""
+    muted = muted or set()
+    parts = [p for p in a.parts if p.notes]
+    if title:
+        c.setFont("Helvetica-Bold", 9)
+        c.setFillColor(INK)
+        c.drawString(x, top - 2, title)
+        c.setFont("Helvetica", 7.2)
+        c.setFillColor(MUTED)
+        c.drawRightString(x + width, top - 2, f"{a.bpm:g} bpm" + (f" · {a.credit}" if a.credit else ""))
+        top -= 12
+    legend_w = 92
+    rx, rw = x + legend_w, width - legend_w
+    drum_h = 10 if a.drums else 0
+    chord_h = 10 if a.chords else 0
+    roll_top = top - chord_h
+    roll_h = height - chord_h - drum_h - 4
+    pitches = [n.pitch for p in parts for n in p.notes] or [60]
+    lo, hi = min(pitches) - 1, max(pitches) + 1
+    span = max(12, hi - lo + 1)
+    row = roll_h / span
+    beats = a.beats
+    bw = rw / beats
+    c.setFillColor(_mix("#8B8D98", 0.06))
+    c.rect(rx, roll_top - roll_h, rw, roll_h, stroke=0, fill=1)
+    for p in range(lo, lo + span):  # the C lines
+        if p % 12 == 0:
+            y = roll_top - (lo + span - 1 - p) * row - row / 2
+            c.setStrokeColor(_mix("#8B8D98", 0.35))
+            c.setLineWidth(0.3)
+            c.line(rx, y, rx + rw, y)
+            c.setFont("Helvetica", 5.5)
+            c.setFillColor(MUTED)
+            c.drawRightString(rx - 2, y - 2, en.pitch_name(p))
+    for b in range(0, int(beats) + 1, a.beats_per_bar):
+        bx = rx + b * bw
+        c.setStrokeColor(_mix("#8B8D98", 0.5))
+        c.setLineWidth(0.5)
+        c.line(bx, roll_top, bx, roll_top - roll_h - drum_h)
+    if a.chords:
+        c.setFont("Helvetica-Bold", 6)
+        c.setFillColor(INK)
+        last, last_x = None, -99.0
+        for s, ln, sym in a.chords:
+            cx = rx + s * bw + 1
+            if sym != last and s * bw < rw - 8 and cx - last_x >= c.stringWidth(last or "", "Helvetica-Bold", 6) + 3:
+                c.drawString(cx, roll_top + 2, sym)
+                last_x = cx
+            last = sym
+    for i, p in enumerate(a.parts):
+        col = PART_COLORS[i % len(PART_COLORS)]
+        faded = p.name in muted
+        for n in p.notes:
+            y = roll_top - (lo + span - n.pitch) * row
+            c.setFillColor(_mix(col, 0.25 if faded else 0.9))
+            c.rect(rx + n.start * bw, y + row * 0.1, max(0.8, n.length * bw - 0.4), max(0.8, row * 0.8), stroke=0, fill=1)
+    if a.drums:
+        from just_fantastic import drums as dr
+        g = dr.find(a.drums)
+        loop = g.bars * g.beats
+        c.setFillColor(_mix("#6B6B6B", 0.5))
+        for k in range(int(-(-beats // loop))):
+            for h in g.hits:
+                t = k * loop + h.step * g.beats / g.steps
+                if t < beats:
+                    c.rect(rx + t * bw, roll_top - roll_h - drum_h + 1, max(0.6, bw / 4), drum_h - 3, stroke=0, fill=1)
+    ly = top - chord_h - 4
+    for i, p in enumerate(a.parts):
+        col = PART_COLORS[i % len(PART_COLORS)]
+        c.setFillColor(_hex(col))
+        c.roundRect(x, ly - 6, 7, 7, 1.5, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 7)
+        c.setFillColor(INK)
+        c.drawString(x + 10, ly - 5, p.name)
+        c.setFont("Helvetica", 6)
+        c.setFillColor(MUTED)
+        inst = en.INSTRUMENTS[p.instrument]
+        if inst.label() != p.name:
+            c.drawString(x + 10, ly - 12, inst.label())
+            ly -= 6
+        ly -= 11
+    if a.drums:
+        c.setFont("Helvetica-Bold", 7)
+        c.setFillColor(INK)
+        c.drawString(x + 10, roll_top - roll_h - drum_h + 2, "Drums")
+    return roll_top - roll_h - drum_h - 4
+
+
+def draw_stage(c, layout: str, a: Arrangement | None, x: float, top: float, width: float, height: float) -> None:
+    from just_fantastic.stages import LAYOUTS, seat_for
+    title, seats = LAYOUTS[layout]
+    c.setFillColor(_mix("#AD7F58", 0.12))
+    c.roundRect(x, top - height, width, height, 8, stroke=0, fill=1)
+    c.setFont("Helvetica", 6.5)
+    c.setFillColor(MUTED)
+    c.drawCentredString(x + width / 2, top - height - 9, "the audience")
+    used = {}
+    if a:
+        for i, p in enumerate(a.parts):
+            s = seat_for(layout, p.name, p.instrument)
+            if s:
+                used[s.label] = PART_COLORS[i % len(PART_COLORS)]
+        if a.drums:
+            used["Drums"] = "#6B6B6B"
+    for s in seats:
+        sx = x + s.x * width
+        sy = top - height + (1 - s.y) * height * 0.86 + height * 0.04  # the back of the stage at the top
+        w = s.w * width
+        col = used.get(s.label)
+        c.setFillColor(_mix(col, 0.85) if col else _mix("#8B8D98", 0.25))
+        c.roundRect(sx - w / 2, sy - 8, w, 16, 5, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 6.5)
+        c.setFillColor(_hex("#FFFFFF") if col else MUTED)
+        c.drawCentredString(sx, sy - 2.4, s.label)
+
+
+def page_pdf(c, p: Page, number: int, total: int) -> None:
+    """A page as in the app: words and listening on the left, In a word and From the
+    research on the right, the first example's roll across the bottom."""
+    y = draw_page_header(c, p.title, page_count_label(LABEL, number, total))
+    gap = 22
+    col_w = (PAGE_W - 2 * MARGIN - gap) / 2
+    right_x = MARGIN + col_w + gap
+    color = CHAPTER_COLORS[p.chapter]
+    c.setFillColor(_hex(color))
+    c.setFont("Helvetica-Bold", 7.5)
+    c.drawString(MARGIN, y - 2, dict((k, t) for k, t, _ in CHAPTERS)[p.chapter].upper())
+    c.setFont("Helvetica-Bold", 21)
+    c.setFillColor(INK)
+    c.drawString(MARGIN, y - 24, p.title)
+    ty = _wrap(c, p.summary, MARGIN, y - 42, col_w, "Helvetica-Bold", 10.5, color=MUTED) - 3
+    for para in p.body:
+        ty = _wrap(c, para, MARGIN, ty, col_w, size=8.6) - 4
+    if p.listen:
+        c.setFont("Helvetica-Bold", 8.5)
+        c.setFillColor(INK)
+        c.drawString(MARGIN, ty - 3, "What to listen for")
+        ty -= 15
+        for item in p.listen:
+            c.setFillColor(_hex("#E5484D"))
+            c.circle(MARGIN + 3, ty + 3, 1.7, stroke=0, fill=1)
+            ty = _wrap(c, item, MARGIN + 10, ty, col_w - 10, size=8.2) - 1
+    ry = y - 2
+    if p.kinds:
+        c.setFont("Helvetica-Bold", 8.5)
+        c.setFillColor(INK)
+        c.drawString(right_x, ry - 6, "In a word")
+        ry -= 19
+        for name, text in p.kinds:
+            c.setFont("Helvetica-Bold", 7.8)
+            c.setFillColor(_hex(color))
+            c.drawString(right_x, ry, name)
+            ry = _wrap(c, text, right_x + 92, ry, col_w - 92, size=7.6, color=MUTED) - 3
+        ry -= 6
+    if p.research:
+        ry = _research_box(c, "From the research", p.research, right_x, ry, col_w, size=7.4)
+    if p.kind == "workshop":
+        _wrap(c, "The workshop prints what you build from its own Print button.", MARGIN, min(ty, ry) - 14, 500,
+              size=8.5, color=MUTED)
+        return
+    if not p.examples:
+        return
+    e = p.examples[0]
+    a = find(e.arrangement)
+    band = max(170.0, min(290.0, min(ty, ry) - MARGIN - 30))
+    label = e.label + (f": {len(p.examples)} examples in the app" if len(p.examples) > 1 else "")
+    if p.kind == "stage" and a.layout:
+        stage_w = 210
+        if ry - 130 > MARGIN + band:
+            draw_stage(c, a.layout, a, right_x, ry - 4, min(col_w, stage_w * 1.6), 112)
+        else:
+            band = 150.0
+    draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 10, title=label)
+    if p.note:
+        _wrap(c, p.note, MARGIN, MARGIN - 4, PAGE_W - 2 * MARGIN, "Helvetica-Oblique", 7, color=MUTED)
+
+
+def contents_page(c, total: int) -> None:
+    data = contents()
+    y = draw_page_header(c, data["title"], page_count_label(LABEL, 1, total))
+    c.setFont("Helvetica-Bold", 24)
+    c.setFillColor(INK)
+    c.drawString(MARGIN, y - 10, data["heading"])
+    ty = _wrap(c, data["intro"], MARGIN, y - 32, 640, size=10, color=MUTED) - 12
+    cols = len(CHAPTERS)
+    gap = 10
+    cw = (PAGE_W - 2 * MARGIN - gap * (cols - 1)) / cols
+    for i, ch in enumerate(data["chapters"]):
+        cx = MARGIN + i * (cw + gap)
+        c.setFillColor(_hex(CHAPTER_COLORS[ch["key"]]))
+        c.roundRect(cx, ty - 4, cw, 4, 2, stroke=0, fill=1)
+        py = _wrap(c, ch["title"], cx, ty - 20, cw, "Helvetica-Bold", 10.5) - 2
+        py = _wrap(c, ch["blurb"], cx, py, cw, size=7.4, color=MUTED) - 6
+        for pg in ch["pages"]:
+            py = _wrap(c, pg["title"], cx, py, cw - 16, size=8.2) + 10.7
+            c.setFont("Helvetica", 7.2)
+            c.setFillColor(MUTED)
+            c.drawRightString(cx + cw, py, str(pg["page"]))
+            py -= 13
+
+
+def write_arrangement(path: Path) -> int:
+    c = NumberedCanvas(str(path), pagesize=(PAGE_W, PAGE_H))
+    c.setTitle(LABEL)
+    total = len(PAGES) + 1
+    contents_page(c, total)
+    for i, p in enumerate(PAGES):
+        c.showPage()
+        page_pdf(c, p, i + 2, total)
+    c.save()
+    return total
+
+
+def write_spec_pdf(spec: Spec, path: Path, title: str = "") -> None:
+    """What's on screen (an example or the workshop) as a one-page score roll."""
+    a = resolve(spec)
+    c = NumberedCanvas(str(path), pagesize=(PAGE_W, PAGE_H))
+    c.setTitle(title or a.name)
+    y = draw_page_header(c, title or a.name, LABEL)
+    if a.layout:
+        draw_stage(c, a.layout, a, PAGE_W - MARGIN - 260, y - 4, 260, 110)
+    ty = _wrap(c, a.summary, MARGIN, y - 10, PAGE_W - 2 * MARGIN - 290, size=10, color=MUTED) - 6
+    for line in [f"{p.name}: {en.INSTRUMENTS[p.instrument].name}" for p in a.parts]:
+        ty = _wrap(c, line, MARGIN, ty, 400, size=8.5)
+    problems = en.range_problems(a)
+    if problems:
+        ty = _wrap(c, "Out of range: " + "; ".join(problems), MARGIN, ty - 4, PAGE_W - 2 * MARGIN - 290, size=8,
+                   color=_hex("#E5484D"))
+    draw_roll(c, a, MARGIN, min(ty - 10, y - 130), PAGE_W - 2 * MARGIN, min(ty - 10, y - 130) - MARGIN - 10,
+              title=a.name, muted=set(spec.muted))
+    c.save()

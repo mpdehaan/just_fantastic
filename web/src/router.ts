@@ -21,6 +21,7 @@ export const router = createRouter({
     { path: '/songwriting/:page?', component: lazy('SongwritingView', 'Songwriting'), props: { title: 'Songwriting' } },
     { path: '/drumming/:page?', component: lazy('DrummingView', 'Drumming'), props: { title: 'Drumming' } },
     { path: '/drum-styles/:sheet?/:page?', component: lazy('DrumStylesView', 'Drum Styles'), props: { title: 'Drum Styles' } },
+    { path: '/arrangement/:page?', component: lazy('ArrangementView', 'Arrangement'), props: { title: 'Arrangement' } },
     { path: '/about', component: lazy('AboutView', 'About'), props: { title: 'About' } },
     { path: '/library/:path(.*)*', component: lazy('LibraryView', 'Song Library'), props: { title: 'Song Library' } },
   ],
