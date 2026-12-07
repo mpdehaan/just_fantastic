@@ -8,6 +8,7 @@ import PlayButton from '../PlayButton.vue'
 import SwRoll from './SwRoll.vue'
 import SwStrip from './SwStrip.vue'
 import { fetchDemo, playDemo, type SwDemo } from './swData'
+import { sounding, stop } from '../../audio/engine'
 
 const props = defineProps<{ demos: { id: string; label: string }[]; first?: string }>()
 const chosen = ref(props.first || props.demos[0]?.id || '')
@@ -26,12 +27,17 @@ function playIt(id: string) {
   chosen.value = id
   playDemo(owner(id), id)
 }
+/** The whole button plays its example (or stops it while it plays), not only its triangle. */
+function toggle(id: string) {
+  if (sounding.playing === owner(id)) stop()
+  else playIt(id)
+}
 </script>
 
 <template>
   <div class="example">
     <div class="choices">
-      <button v-for="d in demos" :key="d.id" class="choice" :class="{ on: d.id === chosen }" @click="chosen = d.id">
+      <button v-for="d in demos" :key="d.id" class="choice" :class="{ on: d.id === chosen }" @click="toggle(d.id)">
         <PlayButton :owner="owner(d.id)" :label="d.label" :size="22" @click.stop @play="playIt(d.id)" />
         <span>{{ d.label }}</span>
       </button>
