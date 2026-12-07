@@ -18,6 +18,8 @@ a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE
   script (src/just_fantastic/collections/, command line only, never the app or server),
   which names its collections, asks before each download, and credits each license in
   ABOUT.md and docs/guide/collections.md.
+- Teach generic styles; never name or reproduce a copyrighted song or record. Examples are
+  public domain (US, published before 1931) or made up.
 - Every source file starts with the GPLv3 header (tests/test_boundary.py checks it).
 - Screen and paper match: app pages follow the printed PDFs' look and colors. A design change
   to one PDF page applies to every PDF containing that page.

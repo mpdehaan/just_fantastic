@@ -17,6 +17,7 @@ heard, with parts muted, soloed and added one at a time. Nothing a user makes is
 - 83 A: a research pass first, written into this folder with verify passes as for
   Drumming; only verified claims are attributed on pages.
 - 84 A: built after Drum Styles.
+- 87 B: Drum Styles is built first, as 84 A said.
 - 86 (all sections): teach generic styles; no copyrighted song or record is named or
   reproduced. Examples are public-domain pieces (US: published before 1931) or made up.
 

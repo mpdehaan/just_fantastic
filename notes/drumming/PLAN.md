@@ -62,6 +62,8 @@ Drum Solos.
   Breaks sheet: the breakbeat style is taught with generic breakbeat patterns. The
   research on the breaks stays in notes/ (classic-breaks.md, verify-breaks-2.md) as
   background only.
+- Drummer names stay on the pages (decision 88): they are people, not songs, and only
+  names on the verify files' safe-to-publish lists appear.
 - Latin tempos are shown as charts write them (half the 16th-step rate), with a note.
 - Grooves that are unverified as notation (songo, Afrobeat, gospel chops, go-go and
   others listed in the verify files) are included, labelled "simplified: check with
