@@ -13,7 +13,7 @@ page as common practice without attribution.
   drum solos, drummers, classic breaks and history notes. `PLAN.md` records the
   agreed design for the Drumming and Drum Styles sections.
 - `arrangement/`: the Arrangement (bands) and Orchestration sections. `PLAN.md` records
-  the decisions so far; research is in progress.
+  the decisions so far; the first research pass is done (no verify pass yet).
 - `verify-*.md` files hold the results of checking a topic's open claims: each
   CONFIRMED, CORRECTED (with the correction) or STILL UNVERIFIED. Where a verify file
   and the topic file disagree, the verify file wins.
@@ -31,6 +31,7 @@ When a file is added here, list it below.
 - `stock-figures.md`: formulaic melody in blues, folk and soul.
 - `words-first.md`: setting a lyric's stresses to rhythm and melody.
 - `verify-songwriting.md`: the verification pass for the above.
+- `verify-songwriting-2.md`: the second pass on the items left open (December 2026).
 
 **drumming/**
 - `PLAN.md`: the agreed design for Drumming and Drum Styles, and its status.
@@ -45,10 +46,20 @@ When a file is added here, list it below.
 - `verify-drummers-rock-era.md`, `verify-drummers-roots-soul-funk.md`,
   `verify-latin-afro-reggae.md`, `verify-metal-fills-solos.md`,
   `verify-soul-funk-gospel.md`: the verification passes.
+- `verify-grooves-2.md`: the second pass on the grooves and style claims (December 2026).
 - `verify-breaks-2.md`: the second pass on the classic breaks, from printed
-  transcriptions (December 2026).
+  transcriptions (December 2026). Background only: the pages teach generic styles
+  (decision 86).
 
 **arrangement/**
 - `PLAN.md`: decisions 79–84 and the proposed design.
+- `instruments-and-ranges.md`: transpositions, ranges, registers, General MIDI programs.
+- `orchestra-seating-and-families.md`: families, section sizes, seating, big band and
+  rhythm sections.
+- `orchestration-techniques.md`: spacing, doubling, textures, crescendo, piano to orchestra.
+- `band-arranging.md`: the jobs in a band, leaving room, horn sections, arranging across
+  a song's form.
+- `public-domain-material.md`: treatises, piano pieces their composers orchestrated,
+  chorales and hymns.
 
 New research on these sections is added here as it comes in.

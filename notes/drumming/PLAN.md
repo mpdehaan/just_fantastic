@@ -22,7 +22,7 @@ tool: the pages come with ready-made grooves, and nothing a user makes is saved.
 **Drum Styles**: one sheet per style, each a contents page with cards, then one page
 per groove plus the style's typical fill. Sheets: Rock, 60s Pop and Motown, Pop,
 Funk, R&B and Soul, Disco/House/Techno, Hip-hop, Reggae and Ska, Latin, Jazz, Blues,
-Country, Metal, Breakbeat and Drum & Bass, Afrobeat, Ballads, then Classic Breaks and
+Country, Metal, Breakbeat and Drum & Bass, Afrobeat, Ballads, then
 Drum Solos.
 
 ## The drum grid (shared by every page)
@@ -55,14 +55,13 @@ Drum Solos.
 - History appears as short notes where they fit (a "where it came from" paragraph on
   each sheet's contents page, notes on groove, kit and feel pages), with optional
   "then and now" grid pairs. There is no separate history chapter.
-- Famous beats may name the record they come from (e.g. the girl-group beat is from
-  "Be My Baby", the Ronettes, 1963, Hal Blaine; the Amen break is from "Amen,
-  Brother", the Winstons, 1969, G. C. Coleman). Patterns are played with GM drums
-  only, never samples of the original recordings, and the pages say the pattern is
-  taught and the recording is not used.
-- Classic Breaks starts with the Amen break and "Impeach the President"; others are
-  added only once printed transcriptions confirm them, and a break that can't be
-  pinned down is left out.
+- **Generic styles only (decision 86, 7 December 2026; replaces the earlier decisions on
+  famous beats and Classic Breaks).** The pages teach each style's typical grooves and
+  never name or reproduce a copyrighted song or record, so one rule holds across every
+  section (Songwriting already uses only public-domain songs). There is no Classic
+  Breaks sheet: the breakbeat style is taught with generic breakbeat patterns. The
+  research on the breaks stays in notes/ (classic-breaks.md, verify-breaks-2.md) as
+  background only.
 - Latin tempos are shown as charts write them (half the 16th-step rate), with a note.
 - Grooves that are unverified as notation (songo, Afrobeat, gospel chops, go-go and
   others listed in the verify files) are included, labelled "simplified: check with
@@ -87,8 +86,9 @@ Drum Solos.
   with the grids from `styles.md`, `styles-more.md` and `metal-and-solos.md` pasted as
   they are (corrected by the verify files); `drums.load_all()` imports it, the
   playability test covers it, and `DrumGrid.vue` plays it. Give unverified grooves
-  `simplified=True`. Classic Breaks: Amen and "Impeach the President" first.
+  `simplified=True`. No Classic Breaks (decision 86).
 - Web search ran out during the first verification pass, so a fresh pass re-checks
-  the remaining items (drummers, the classic breaks, gospel, go-go and the rest)
-  before Drum Styles is built.
+  the remaining items before Drum Styles is built. Done 7 December 2026:
+  verify-grooves-2.md and verify-breaks-2.md (drummers are not researched now; see
+  IDEAS.md).
 - Drums on song pages: still undecided (mockup at the end).

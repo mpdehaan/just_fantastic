@@ -17,6 +17,8 @@ heard, with parts muted, soloed and added one at a time. Nothing a user makes is
 - 83 A: a research pass first, written into this folder with verify passes as for
   Drumming; only verified claims are attributed on pages.
 - 84 A: built after Drum Styles.
+- 86 (all sections): teach generic styles; no copyrighted song or record is named or
+  reproduced. Examples are public-domain pieces (US: published before 1931) or made up.
 
 ## Proposed design (to be confirmed once the research is in)
 
@@ -53,5 +55,6 @@ Behind it: an orchestration module (ensembles, ranges, the layer splitter) and a
 test, as drums.py and its playability test; a PDF per section.
 
 ## Status
-- Research pass running (7 December 2026); files will be listed in notes/README.md.
+- First research pass done (7 December 2026): five files here, listed in notes/README.md.
+  Next: a verify pass on what it left open (see the end of each file).
 - Nothing built.

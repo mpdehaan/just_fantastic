@@ -20,7 +20,7 @@ Every operation returns a new row and leaves its input alone. Which operations
 the labs offer, and how they are described, follows the research notes behind
 the section (motive and sentence: Schoenberg 1967, Caplin 1998; decoration of a
 structural line: Everett 2004, Nobile 2011; expectation: Temperley 2008;
-stock figures: van der Merwe 1989, Biamonte 2010, Titon 1977; setting words:
+stock figures: van der Merwe 1989, Biamonte 2010, Titon 1994; setting words:
 Pattison, the Halle and Lerdahl model as Halle restated it in 1999 and Hayes
 reports it, Tan, Lustig and Temperley 2019).
 """
@@ -544,9 +544,9 @@ FIGURES = [
     {"id": "dominant-turn", "name": "Dominant turn", "notes": [(7, 0, 0.5), (10, 0.5, 0.5), (7, 1, 0.5), (5, 1.5, 0.5), (7, 2, 2)],
      "suits": "I or V", "source": "Biamonte 2010", "status": "named"},
     {"id": "rocking-third", "name": "Rocking third", "notes": [(0, 0, 1), (3, 1, 1), (0, 2, 1), (3, 3, 1)],
-     "suits": "I or IV", "source": "Titon 1977", "status": "named"},
+     "suits": "I or IV", "source": "Titon 1994", "status": "common"},
     {"id": "major-rise", "name": "Major rise", "notes": [(0, 0, 0.5), (4, 0.5, 0.5), (7, 1, 3)],
-     "suits": "I, to open", "source": "Titon 1977", "status": "named"},
+     "suits": "I, to open", "source": "Titon 1994", "status": "common"},
     {"id": "hanging-third", "name": "Hanging third", "notes": [(-3, 0, 0.5), (0, 0.5, 3.5)],
      "suits": "I or IV", "source": "van der Merwe 1989", "status": "named"},
     {"id": "ladder-fall", "name": "Ladder fall", "notes": [(7, 0, 1), (3, 1, 1), (0, 2, 2)],
