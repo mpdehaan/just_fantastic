@@ -36,3 +36,5 @@ playback that lights up, printing).
 - Serialism, an interactive chapter: build a twelve-tone row, see and hear its forms
   (prime, inversion, retrograde, retrograde inversion) and the 12×12 matrix, then use the
   row as melody and chords; examples only from pieces public domain in the US.
+- Arrangement workshop close-up: pick any two bars and any parts to see on a step grid
+  with the drums (the close-up the Bass and kick drum page has), decision 101.

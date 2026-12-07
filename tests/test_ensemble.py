@@ -177,3 +177,19 @@ def test_the_close_up_shows_the_bass_with_and_against_the_kick():
     assert {c["step"] for c in with_["rows"][2]["cells"]} == kicks == set(with_["together"])
     assert against["together"] == [] and "0 of" in against["summary"]
     assert ar.zoom_data(ar.find("band")) is None
+
+
+def test_every_bass_style_plays_in_every_bar_of_a_long_chord():
+    """The Saints opens on one chord for four bars: every bass style keeps playing."""
+    for style in ("roots", "root-fifth", "walking", "pulse", "eighths"):
+        line = en.bass_line(ar.SAINTS_CH, style, low=31)
+        bars = {int(n.start // 4) for n in line}
+        assert set(range(1, 16)) <= bars, style
+    walk = [n.pitch for n in en.bass_line(ar.SAINTS_CH, "walking", low=31)]
+    assert max(abs(a - b) for a, b in zip(walk, walk[1:])) <= 9
+
+
+def test_no_drum_groove_is_ska_and_the_close_ups_are_where_the_drums_matter():
+    for aid in ("comp-offbeats", "comp-strum", "bass-walking", "horns-stabs", "jobs"):
+        assert ar.zoom_data(ar.find(aid)) is not None, aid
+    assert ar.find("comp-offbeats").drums == ar.DRUMS

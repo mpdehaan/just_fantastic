@@ -248,19 +248,32 @@ def chords(text: str, beats_per_bar: float = 4) -> Chords:
     return out
 
 
+def bar_pieces(start: float, length: float, beats_per_bar: float = 4) -> list[tuple[float, float]]:
+    """A chord's time cut at the bar lines: a chord four bars long is four pieces,
+    so a part restrikes it every bar instead of holding one note for four bars."""
+    out, t, end = [], start, start + length
+    while t < end - 1e-9:
+        nxt = min(end, (t // beats_per_bar + 1) * beats_per_bar)
+        out.append((t, nxt - t))
+        t = nxt
+    return out
+
+
 def bass_line(cs: Chords, style: str = "roots", low: int = 33, beats_per_bar: float = 4, velocity: int = 88,
               rhythm: list[tuple[float, float]] | None = None) -> list[Note]:
-    """A bass part: ``roots`` (the root held), ``pulse`` (the root on every beat),
-    ``root-fifth`` (root, then fifth), ``walking`` (four quarters leading to the next
-    chord), ``eighths`` (the root in eighth notes), ``rhythm`` (the root on the
-    (beat in the bar, length) of ``rhythm``, every bar)."""
+    """A bass part, played in every bar the chord lasts: ``roots`` (the root, a bar
+    at a time), ``pulse`` (the root on every beat), ``root-fifth`` (root, then fifth,
+    on 1 and 3), ``walking`` (four quarters: root, third, fifth, then a step into the
+    next bar's root), ``eighths`` (the root in eighth notes), ``rhythm`` (the root on
+    the (beat in the bar, length) of ``rhythm``, every bar)."""
     out: list[Note] = []
     for i, (start, length, sym) in enumerate(cs):
         root, ints, bass = parse_chord(sym)
         r = nearest(bass, low + 5)
         fifth = r + 7 if r + 7 <= low + 19 else r - 5
+        pieces = bar_pieces(start, length, beats_per_bar)
         if style == "roots":
-            out.append(Note(start, length, r, velocity))
+            out += [Note(t, ln, r, velocity) for t, ln in pieces]
         elif style == "pulse":
             out += [Note(start + b, 1, r, velocity) for b in range(int(length))]
         elif style == "rhythm":
@@ -272,15 +285,32 @@ def bass_line(cs: Chords, style: str = "roots", low: int = 33, beats_per_bar: fl
         elif style == "eighths":
             out += [Note(start + b / 2, 0.5, r, velocity - (0 if b % 2 == 0 else 10)) for b in range(int(length * 2))]
         elif style == "root-fifth":
-            half = length / 2
-            out += [Note(start, half, r, velocity), Note(start + half, half, fifth, velocity - 8)]
+            for t, ln in pieces:
+                if ln >= 4:
+                    out += [Note(t, 2, r, velocity), Note(t + 2, ln - 2, fifth, velocity - 8)]
+                else:
+                    out.append(Note(t, ln, r, velocity))
         elif style == "walking":
-            nxt = parse_chord(cs[(i + 1) % len(cs)][2])[2]
-            target = nearest(nxt, r)
+            nxt_bass = parse_chord(cs[(i + 1) % len(cs)][2])[2]
+            if out:  # stay near where the line is, inside the bass's range
+                r = nearest(bass, out[-1].pitch)
+                if not low <= r <= low + 17:
+                    r = nearest(bass, low + 5)
             third = r + ints[1]
-            steps = [r, third, r + 7] if length >= 4 else [r]
-            line = steps[: int(length) - 1] + [target + (1 if target < r + 7 else -1)]
-            out += [Note(start + k, 1, p, velocity - (6 if k % 2 else 0)) for k, p in enumerate(line[: int(length)])]
+            for k, (t, ln) in enumerate(pieces):
+                beats = int(ln)
+                if k < len(pieces) - 1:  # the chord goes on: 1, 2, 3, 5, falling back to the root
+                    line = [r, r + 2, third, r + 7][:beats]
+                else:  # into the next chord: a half step into its root, from whichever side is nearer
+                    target = nearest(nxt_bass, r + 4)
+                    if not low <= target <= low + 17:
+                        target = nearest(nxt_bass, low + 5)
+                    up = [r, third, r + 7] if target > r else [r, third - 12, r - 5]  # head toward it
+                    before = up[: max(0, beats - 1)]
+                    prev = before[-1] if before else r
+                    approach = target + 1 if target < prev else target - 1
+                    line = (before + [approach]) if beats > 1 else [r]
+                out += [Note(t + b, 1, p, velocity - (6 if b % 2 else 0)) for b, p in enumerate(line)]
         else:
             raise ValueError(style)
     return out
@@ -296,7 +326,7 @@ def chord_part(cs: Chords, style: str = "block", top: int = 72, count: int = 3, 
         v = voicing(sym, top, count, spread or style == "pad")
         if style in ("block", "pad"):
             vel = velocity - (15 if style == "pad" else 0)
-            out += [Note(start, length, p, vel) for p in v]
+            out += [Note(t, ln, p, vel) for t, ln in bar_pieces(start, length) for p in v]
         elif style == "beats":
             out += [Note(start + b, 0.9, p, velocity) for b in range(int(length)) for p in v]
         elif style == "offbeats":

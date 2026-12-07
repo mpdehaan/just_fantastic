@@ -176,20 +176,29 @@ def countermelody(cs: en.Chords, mel: list[Note], lo: int, hi: int, every: float
     return out
 
 
-def riff(cs: en.Chords, beats_per_bar: int = 4, velocity: int = 80) -> list[Note]:
-    """A boogie figure in eighths, every bar, low on the guitar: root, third, fifth,
-    sixth, octave, sixth, fifth, third of the bar's chord (a minor third on a minor
-    chord). It repeats all the way through: a riff is a part you can hum."""
+def riff(cs: en.Chords, mel: list[Note] | None = None, beats_per_bar: int = 4, velocity: int = 76) -> list[Note]:
+    """The rock and roll rhythm-guitar figure, low on two strings, in eighths, every
+    bar: root and fifth twice, root and sixth twice, and again. The sixth is left as
+    the fifth on a minor chord or where it would rub against the tune. Swung, over a
+    shuffle, it is the sound of early rock and roll."""
     out: list[Note] = []
     end = cs[-1][0] + cs[-1][1]
     bar = int(-(-cs[0][0] // beats_per_bar))
     while bar * beats_per_bar < end:
-        t = bar * beats_per_bar
-        root, ints, _ = en.parse_chord(chord_at(cs, t))
-        third = 3 if 3 in ints and 4 not in ints else 4
-        r = en.nearest(root, 46)
-        for k, step in enumerate([0, third, 7, 9, 12, 9, 7, third]):
-            out.append(Note(t + k * 0.5, 0.5, r + step, velocity - (8 if k % 2 else 0)))
+        for half in range(2):
+            t = bar * beats_per_bar + half * 2
+            sym = chord_at(cs, t)
+            root, ints, _ = en.parse_chord(sym)
+            r = en.nearest(root, 43)
+            r += 12 if r < 40 else 0  # the guitar's low E is the floor
+            minor = 3 in ints and 4 not in ints
+            for k in range(4):
+                at = t + k * 0.5
+                top = r + 7
+                if k >= 2 and not minor and not clashes(r + 9, mel, at, at + 0.5):
+                    top = r + 9
+                v = velocity - (10 if k % 2 else 0)
+                out += [Note(at, 0.45, r, v), Note(at, 0.45, top, v - 4)]
         bar += 1
     return out
 
@@ -210,7 +219,53 @@ def _between(ns: list[Note], start: float, end: float) -> list[Note]:
 
 # ================================================================ the arrangements
 
+def declash(parts: list[Part]) -> list[Part]:
+    """What a player does by ear: a chord note a semitone or tritone from the tune is
+    left out (the rest of the chord still sounds), and a bass note off the chord's
+    first beat that rubs moves to the nearest chord note that doesn't. The melody,
+    and parts meant to stand out (answers, countermelodies), are left alone."""
+    mel = next((p.notes for p in parts if p.role == "melody"), None)
+    if not mel:
+        return parts
+    out = []
+    for p in parts:
+        if p.role == "harmony":
+            starts: dict[float, int] = {}
+            for n in p.notes:  # a strum spreads a chord's notes over a few milliseconds
+                starts[round(n.start, 1)] = starts.get(round(n.start, 1), 0) + 1
+            keep = []
+            for n in p.notes:
+                k = round(n.start, 1)
+                if clashes(n.pitch, mel, n.start, n.start + n.length) and starts[k] > 2:
+                    starts[k] -= 1
+                    continue
+                keep.append(n)
+            p = Part(p.name, p.instrument, keep, volume=p.volume, role=p.role)
+        elif p.role == "bass":
+            fixed = []
+            for n in p.notes:
+                if n.start % 2 and clashes(n.pitch, mel, n.start, n.start + n.length):
+                    pcs = set()
+                    for m in mel:
+                        if m.start <= n.start < m.start + m.length:
+                            pcs.add(m.pitch % 12)
+                    cands = [q for q in range(n.pitch - 4, n.pitch + 5)
+                             if not clashes(q, mel, n.start, n.start + n.length) and q >= 28]
+                    if cands:
+                        n = Note(n.start, n.length, min(cands, key=lambda q: abs(q - n.pitch)), n.velocity)
+                fixed.append(n)
+            p = Part(p.name, p.instrument, fixed, volume=p.volume, role=p.role)
+        out.append(p)
+    return out
+
+
+def thinned(notes: list[Note], mel: list[Note]) -> list[Note]:
+    """Chord notes for a Try this, thinned like the parts (declash)."""
+    return declash([Part("Tune", "lead-vocal", mel, role="melody"), Part("x", "piano", notes, role="harmony")])[1].notes
+
+
 def _arr(id_, name, parts, tune, **kw) -> Arrangement:
+    parts = declash(parts)
     t = TUNES[tune]
     kw.setdefault("bpm", t["bpm"])
     kw.setdefault("credit", t["credit"])
@@ -255,8 +310,9 @@ BAND = _band(
 
 JOBS = _band(
     "jobs", "When the Saints, four jobs and a riff",
-    [Part("Riff", "electric-guitar", riff(SAINTS_CH), volume=92, role="riff")], guitar=False,
-    summary="Beat, bass, harmony, melody, and a boogie riff in every bar.",
+    [Part("Riff", "electric-guitar", riff(SAINTS_CH, SAINTS_MEL), volume=84, role="riff")], guitar=False,
+    drums="shuffle", swing=66, zoom={"parts": ["Riff", "Bass"], "drums": ["hat", "kick", "snare"]},
+    summary="Beat, bass, harmony, melody, and a rock and roll guitar figure in every bar.",
     layers=[("Beat", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Riff", ["Riff"]), ("+ Harmony", ["Keys"]),
             ("+ Melody", ["Vocal"])],
     tries=[Change("Riff on the piano", "The same riff on a piano: rock and roll instead of blues.",
@@ -267,6 +323,7 @@ JOBS = _band(
 # ---- bass lines
 
 def _bass_example(id_, name, style, summary, drums=DRUMS, bass="bass-guitar", **kw) -> Arrangement:
+    kw.setdefault("zoom", {"parts": ["Bass"], "drums": ["ride", "kick", "snare"] if drums == "jazz-ride" else ["kick", "snare"]})
     return _arr(id_, name, [_vocal(),
                             Part("Guitar", "guitar", chord_part(SAINTS_CH, "strum", top=64, count=4, velocity=54),
                                  role="harmony"),
@@ -288,6 +345,7 @@ BASS_WALK = _arr("bass-walking", "Walking bass", [
     Part("Piano", "piano", chord_part(SAINTS_CH, "stabs", top=64, count=3, velocity=58), role="harmony"),
     Part("Bass", "bass", bass_line(SAINTS_CH, "walking", low=31), role="bass")],
     "saints", drums="jazz-ride", swing=62, chords=SAINTS_CH,
+    zoom={"parts": ["Bass"], "drums": ["ride", "kick", "snare"], "against": "ride", "bar": 6, "bars": 2},
     summary="Four quarter notes a bar that walk toward the next chord: jazz and swing.",
     layers=[("Drums", ["Drums"]), ("+ Bass", ["Bass"]), ("+ Piano", ["Piano"]), ("+ Vocal", ["Vocal"])],
     tries=[Change("Roots instead", "The same tune with the bass holding roots: it stops swinging.",
@@ -307,6 +365,8 @@ BASS_AGAINST = _bass_example("bass-against-kick", "Bass against the kick", "rhyt
 # ---- chords
 
 def _comp(id_, name, inst, style, summary, top=64, count=4, velocity=58, **kw) -> Arrangement:
+    if style != "pad":
+        kw.setdefault("zoom", {"parts": ["Chords", "Bass"], "drums": ["kick", "snare"], "against": "snare"})
     return _arr(id_, name, [_vocal(),
                             Part("Chords", inst, chord_part(SAINTS_CH, style, top=top, count=count, velocity=velocity),
                                  role="harmony"),
@@ -322,7 +382,7 @@ COMP_STRUM = _comp("comp-strum", "Strummed", "guitar", "strum", "A strumming pat
 COMP_BEATS = _comp("comp-beats", "On every beat", "piano", "beats", "A chord on each beat: the stride of a marching band.",
                    top=62, count=3)
 COMP_OFF = _comp("comp-offbeats", "On the off-beats", "electric-piano", "offbeats",
-                 "Short chords between the beats: the skank of ska.", top=62, count=3, drums="reggae-ska", bpm=120)
+                 "Short chords between the beats, the bass on them: the oom-pah of a marching band.", top=62, count=3)
 COMP_PAD = _comp("comp-pad", "A pad", "pad", "pad", "Soft, wide, held chords behind everything else.", top=67, count=4,
                  velocity=66)
 
@@ -349,8 +409,11 @@ ROOM_TWO = _room("room-two-chord-parts", "Two chord instruments",
                  [Part("Guitar", "guitar", chord_part(SAINTS_CH, "strum", top=64, count=4, velocity=58), role="harmony"),
                   Part("Keys", "piano", chord_part(SAINTS_CH, "strum", top=64, count=4, velocity=58), role="harmony")],
                  "Guitar and piano strumming the same chords in the same place: thick and blurred.",
-                 tries=[Change("Give each its own place", "The piano holds its chords an octave higher: two colors, "
-                               "no blur.", notes={"Keys": chord_part(SAINTS_CH, "block", top=79, count=3, velocity=46)}),
+                 tries=[Change("Give each its own place", "Split the room between the bass and the tune: the piano "
+                               "holds low chords once a bar, the guitar strums three strings just under the tune.",
+                               notes={"Keys": thinned(chord_part(SAINTS_CH, "block", top=56, count=3, velocity=50), SAINTS_MEL),
+                                      "Guitar": thinned(chord_part(SAINTS_CH, "strum", top=64, count=3, velocity=56),
+                                                        SAINTS_MEL)}),
                         Change("One of them lays out", "Only the guitar: often the best fix.", mute=["Keys"])])
 
 # ---- answers and countermelodies
@@ -418,8 +481,10 @@ HORNS_HARMONY = _horns("horns-harmony", "In three parts", HORN_TOP, HORN_MID, HO
                                      notes={"Trombone": en.shifted(HORN_MID, semitones=-12), "Tenor sax": HORN_LOW})])
 _STABS = chord_part(SAINTS_CH, "stabs", top=65, count=3, velocity=74)
 _STAB_TOP = [n for n in _STABS if n.pitch == max(m.pitch for m in _STABS if m.start == n.start)]
-HORNS_STABS = _horns("horns-stabs", "Stabs", _STAB_TOP, under(_STAB_TOP, SAINTS_CH, 1), under(_STAB_TOP, SAINTS_CH, 2),
-                     "Short chords on beats 2 and 4 in every bar: the horns become part of the rhythm.")
+HORNS_STABS = _horns("horns-stabs", "Stabs", _STAB_TOP, under(_STAB_TOP, SAINTS_CH, 1, mel=SAINTS_MEL),
+                     under(_STAB_TOP, SAINTS_CH, 2, mel=SAINTS_MEL),
+                     "Short chords on beats 2 and 4 in every bar: the horns become part of the rhythm.",
+                     zoom={"parts": ["Trumpet"], "drums": ["kick", "snare"], "against": "snare"})
 
 # ---- through a song
 
@@ -493,6 +558,7 @@ def workshop(tune: str, band: str) -> Arrangement:
         parts.append(Part(name, inst, ns, volume=86 if role == "horns" else 100, role=role))
     swing = 62 if band == "jazz" else 50
     t = TUNES[tune]
+    parts = declash(parts)
     return Arrangement(f"workshop:{tune}:{band}", f"{t['title']}, {title.lower()}", parts, bpm=t["bpm"],
                        drums=drums, swing=swing, chords=cs, credit=t["credit"], layout="horns" if band == "horns" else "band",
                        summary=f"{t['title']} for a {title.lower()}.")
@@ -559,7 +625,8 @@ PAGES = [
                "Build it up adds the jobs one by one."],
          listen=["How much of the song is there with only beat and bass.",
                  "The harmony filling the space between the bass and the tune.",
-                 "The riff, low on the guitar, in every bar, with that register to itself."],
+                 "The riff, low on the guitar: root and fifth, root and sixth, swung, the sound of early rock and roll.",
+                 "The whole band swings with it: the drums play a shuffle."],
          research=[_MOORE, _LAVENGOOD],
          kinds=[("Beat", "The drums: where the time is."), ("Bass", "The lowest part: the chord's foundation."),
                 ("Harmony", "Chords, between bass and tune."), ("Melody", "The tune."),
@@ -596,7 +663,7 @@ PAGES = [
          listen=["How the rhythm of the chords changes the style more than the notes do.",
                  "The pad: hardly noticed until it stops."],
          kinds=[("Comping", "Playing chords behind a tune or a solo."), ("Pad", "Soft held chords, felt more than heard."),
-                ("Skank", "Short chords on the off-beats.")],
+                ("Oom-pah", "Bass on the beat, a short chord after it.")],
          examples=[Example("Held chords", "comp-block"), Example("Strummed", "comp-strum"),
                    Example("On the off-beats", "comp-offbeats"), Example("On every beat", "comp-beats"),
                    Example("A pad", "comp-pad")]),
@@ -769,25 +836,29 @@ DRUM_ROWS = {"kick": ("Kick", (35, 36)), "snare": ("Snare", (37, 38, 40)), "hat"
 
 
 def zoom_data(a: Arrangement) -> dict | None:
-    """A close-up of a few bars on a step grid (a column per sixteenth): the drum rows
-    asked for and the parts asked for, so you can see where they line up. ``together``
-    lists the steps where a part's note starts on a kick."""
+    """A close-up of a few bars on a step grid, a column per sixteenth (per triplet
+    eighth when the arrangement swings or its groove is in triplets): the drum rows
+    asked for and the parts asked for, so you can see where they line up. A chord or
+    a two-string figure is one cell. ``together`` lists the steps where a part's note
+    starts on ``against`` (the kick unless the arrangement says otherwise)."""
     z = a.zoom
     if not z:
         return None
     from just_fantastic import drums as dr
-    per_beat = 4
+    g = dr.find(a.drums) if a.drums else None
+    triplets = a.swing > 50 or (g is not None and g.steps % 3 == 0 and (g.steps // g.beats) % 2)
+    per_beat = 3 if triplets else 4
     first, count = int(z.get("bar", 2)), int(z.get("bars", 2))
     t0, t1 = (first - 1) * a.beats_per_bar, (first - 1 + count) * a.beats_per_bar
     steps = count * a.beats_per_bar * per_beat
+    against = z.get("against", "kick")
     rows = []
-    kick_steps: set[int] = set()
-    if a.drums:
-        g = dr.find(a.drums)
+    marks: set[int] = set()
+    if g is not None:
         loop = g.bars * g.beats
         for key in z.get("drums", []):
             name, notes = DRUM_ROWS[key]
-            cells = []
+            cells: dict[int, dict] = {}
             for h in g.hits:
                 if h.note not in notes:
                     continue
@@ -797,30 +868,43 @@ def zoom_data(a: Arrangement) -> dict | None:
                     t = k * loop + beat
                     if t >= t0:
                         step = round((t - t0) * per_beat)
-                        cells.append({"step": step, "len": 1, "velocity": h.velocity})
-                        if key == "kick":
-                            kick_steps.add(step)
+                        cells[step] = {"step": step, "len": 1, "velocity": max(h.velocity, cells.get(step, {}).get("velocity", 0))}
+                        if key == against:
+                            marks.add(step)
                     k += 1
-            rows.append({"name": name, "kind": "drum", "color": "#6B6B6B", "cells": sorted(cells, key=lambda c: c["step"])})
+            if cells:
+                rows.append({"name": name, "kind": "drum", "color": "#6B6B6B", "cells": sorted(cells.values(), key=lambda c: c["step"])})
     together: set[int] = set()
     lines: list[str] = []
+    against_name = DRUM_ROWS[against][0].lower()
     for i, p in enumerate(a.parts):
         if p.name not in z.get("parts", []):
             continue
-        cells = []
+        by_step: dict[int, dict] = {}
         for j, n in enumerate(p.notes):
             if t0 <= n.start < t1:
-                step = round((n.start - t0) * per_beat)
-                cells.append({"step": step, "len": max(1, round(min(n.length, t1 - n.start) * per_beat)),
-                              "velocity": n.velocity, "pitch": en.pitch_name(n.pitch), "id": f"p{i}n{j}"})
-        on = [c for c in cells if c["step"] in kick_steps]
+                rel = en._swung(n.start, a.swing) - t0 if triplets else n.start - t0
+                step = round(rel * per_beat)
+                ln = max(1, round(min(n.length, t1 - n.start) * per_beat))
+                if step in by_step:
+                    c = by_step[step]
+                    c["len"] = max(c["len"], ln)
+                    c["pitch"] = ""
+                    c["ids"].append(f"p{i}n{j}")
+                else:
+                    by_step[step] = {"step": step, "len": ln, "velocity": n.velocity, "pitch": en.pitch_name(n.pitch),
+                                     "ids": [f"p{i}n{j}"]}
+        cells = sorted(by_step.values(), key=lambda c: c["step"])
+        on = [c for c in cells if c["step"] in marks]
         together.update(c["step"] for c in on)
-        if kick_steps:
-            lines.append(f"{len(on)} of {len(cells)} {p.name.lower()} notes land on a kick.")
+        if marks:
+            what = "chords" if p.role == "harmony" else "notes" if p.role in ("bass", "riff") else "hits"
+            who = what if p.name.lower() == what else f"{p.name.lower()} {what}"
+            lines.append(f"{len(on)} of {len(cells)} {who} land on the {against_name}.")
         rows.append({"name": p.name, "kind": "part", "color": PART_COLORS[i % len(PART_COLORS)], "cells": cells})
-    counts = ["1", "e", "&", "a"]
+    counts = ["1", "trip", "let"] if triplets else ["1", "e", "&", "a"]
     return {"bar": first, "bars": count, "steps": steps, "perBeat": per_beat, "beatsPerBar": a.beats_per_bar,
-            "start": t0, "rows": rows, "together": sorted(together), "summary": " ".join(lines),
+            "start": t0, "rows": rows, "together": sorted(together), "summary": " ".join(lines), "against": against_name,
             "counting": [str(b % a.beats_per_bar + 1) if k == 0 else counts[k]
                          for b in range(count * a.beats_per_bar) for k in range(per_beat)]}
 

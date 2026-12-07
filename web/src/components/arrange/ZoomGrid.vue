@@ -2,7 +2,7 @@
 <script setup lang="ts">
 // The close-up: two bars of an arrangement on a step grid, a column per sixteenth
 // note, with the drum rows and the parts that lock with them, one under the other,
-// so you can see which notes land on a kick (those columns are shaded). It plays
+// so you can see which notes land on a drum (those columns are shaded). It plays
 // just those bars, round and round, and a cursor walks the steps; while the whole
 // example plays above, the cursor shows when it passes through these bars.
 import { computed, onBeforeUnmount } from 'vue'
@@ -31,9 +31,9 @@ const pct = (s: number) => `${(s / props.zoom.steps) * 100}%`
 const together = computed(() => new Set(props.zoom.together))
 const cols = computed(() => Array.from({ length: props.zoom.steps }, (_, s) => s))
 const kind = (s: number) => (s % (props.zoom.perBeat * props.zoom.beatsPerBar) === 0 ? 'bar' : s % props.zoom.perBeat === 0 ? 'beat' : '')
-const lit = (s: number, len: number, id?: string) =>
-  (id && isNoteLit(props.mainOwner, id)) || (id && isNoteLit(props.owner, id)) ||
-  (step.value !== null && step.value >= s && step.value < s + len && (playing.value || !id))
+const lit = (s: number, ids?: string[]) =>
+  (ids ?? []).some((id) => isNoteLit(props.mainOwner, id) || isNoteLit(props.owner, id)) ||
+  (!ids && step.value !== null && step.value === s)
 </script>
 
 <template>
@@ -54,13 +54,13 @@ const lit = (s: number, len: number, id?: string) =>
         <span class="name"><i :style="{ background: r.color }" />{{ r.name }}</span>
         <div class="cells">
           <span v-for="s in cols" :key="s" class="cell" :class="[kind(s), { both: together.has(s), now: step === s }]" :style="{ left: pct(s), width: pct(1) }" />
-          <span v-for="c in r.cells" :key="c.step" class="hit" :class="{ lit: lit(c.step, c.len, c.id) }"
+          <span v-for="c in r.cells" :key="c.step" class="hit" :class="{ lit: lit(c.step, c.ids) }"
             :style="{ left: `calc(${pct(c.step)} + 2px)`, width: `calc(${pct(c.len)} - 4px)`, '--c': r.color, opacity: 0.55 + c.velocity / 280 }"
             :title="c.pitch ? `${r.name}: ${c.pitch}` : r.name"><small v-if="c.pitch">{{ c.pitch.replace(/\d+$/, '') }}</small></span>
         </div>
       </div>
     </div>
-    <p class="key"><span class="sw" /> a column where a {{ zoom.rows.find((r) => r.kind === 'part')?.name.toLowerCase() ?? 'part' }} note lands on a kick</p>
+    <p class="key"><span class="sw" /> a column where a {{ zoom.rows.find((r) => r.kind === 'part')?.name.toLowerCase() ?? 'part' }} note lands on the {{ zoom.against }}</p>
   </div>
 </template>
 

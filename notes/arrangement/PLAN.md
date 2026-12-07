@@ -144,3 +144,20 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
 - 98 A: the two Grieg pieces in Orchestration use the notes of Grieg's piano
   arrangements, their instrument parts marked simplified, until the orchestral score is
   read.
+
+## The owner's second look (7 December 2026)
+
+- The boogie riff ran up and down the chord and clashed: replaced by rock and roll's
+  root-fifth/root-sixth figure on two low strings, swung, over a shuffle (the sixth left out
+  where it rubs against the tune). The owner suggested a riff would rather be horns.
+- "On the off-beats" had a ska groove whose open hi-hat hit with every chord: the keyboard
+  sounded like one keyboard-and-cymbal instrument, and the tune is not ska. Now it is the
+  plain two-beat of the other examples (oom-pah).
+- Audit of every example and Try this: chord notes a semitone or tritone from the tune are
+  thinned (declash, as a player would leave them out), bass passing notes that rub move to
+  the nearest note that doesn't; the stabs' lower horns skip notes that rub; "Give each its
+  own place" moved the piano above the tune, against the page's own lesson, and now splits
+  the room between bass and tune. What remains on purpose: the clash examples on Leaving
+  room, the trumpet answers and "Louder than the singer".
+- 100 A: close-ups for Bass lines, Comping, Horn stabs, Four jobs. 101 A: workshop close-up
+  in IDEAS.md.
