@@ -167,3 +167,9 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
 - The close-ups drew each part on one line, hiding a walking bass's motion: part rows are
   now a small roll (each note at its pitch). That showed the clash-thinning moving a bass
   note off its chord (B♭ under G7); a moved bass note now stays a chord note.
+- 103 A: a last Arrangement chapter, "The full band": When the Saints for a marching band
+  (piccolo, flutes, clarinets, saxes, trumpets, horns, trombones, tuba, bells, snare, bass
+  drum, cymbals), Build it up from one trumpet, a seating chart, a tuba-and-bass-drum close-up.
+  104 A: research first (notes/arrangement/marching-band.md). The owner: some marching band
+  arrangements are so busy they stop sounding like the tune, others keep it clear; play a
+  couple of contrasting variations if the research supports them.
