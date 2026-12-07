@@ -305,7 +305,16 @@ play (a test runs it over every groove and every Try this). `drumming.py` holds
 the Drumming pages and `drumming.pdf` (grids drawn with each row's limb, hits
 shaded by loudness); `web/src/components/drums/` draws them: `DrumGrid.vue` is
 the grid (editing, tools, loudness lane, mute and solo, offsets, playhead and
-lit hits), used by every page, the song, and the workshop. The drum kit is the
+lit hits), used by every page, the song, and the workshop.
+`drum_styles.py` is the Drum Styles section: a `Sheet` per style (its contents
+page: what the style is, where it came from, drummers known for it, and a
+`drumming.Page` per groove and fill), the overview, the API's data
+(`/api/drum-styles`, `/api/drum-styles/<sheet>`, `/api/drum-styles/<sheet>/page/<page>`,
+shaped like the Drumming pages' so `DrumPage.vue` draws both), a PDF per sheet
+(`drum-styles-<sheet>`) and one of them all (`drum-styles`). Each sheet is a module
+`drum_<sheet>.py` that registers its grooves and calls `add_sheet`; `drum_rock.py`
+is the model the others follow. `DrumStylesView.vue` routes the overview
+(`DrumStylesOverview.vue`), a sheet's contents (`DrumStyleContents.vue`) and its pages. The drum kit is the
 sounds panel's Drums tab (a GS program on channel 10, remembered).
 `Makefile.study` makes every sheet as a PDF.
 

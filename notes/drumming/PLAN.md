@@ -93,4 +93,11 @@ Drum Solos.
   the remaining items before Drum Styles is built. Done 7 December 2026:
   verify-grooves-2.md and verify-breaks-2.md (drummers are not researched now; see
   IDEAS.md).
+- **Part 2 built (Drum Styles), 7 December 2026:** `drum_styles.py` (the frame) and 17
+  sheets in `drum_<sheet>.py` (Rock is the model), 110 pages; a PDF per sheet and
+  `drum-styles.pdf`. Left out: baião (verify file says wait for a Brazilian drumset
+  method), Afrobeat 11A, and anything naming a record. Latin clave grooves are written
+  as two bars of eighths so the bpm reads as charts write it. Try this can't yet change
+  a kit, a roll's repeat count or a groove's length, so a few listed toggles were
+  dropped.
 - Drums on song pages: still undecided (mockup at the end).

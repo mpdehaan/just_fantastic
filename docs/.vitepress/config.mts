@@ -36,6 +36,7 @@ export default withMermaid({
           { text: 'Accompaniment', link: '/guide/accompaniment' },
           { text: 'Songwriting', link: '/guide/songwriting' },
           { text: 'Drumming', link: '/guide/drumming' },
+          { text: 'Drum Styles', link: '/guide/drum-styles' },
           { text: 'Song Library', link: '/guide/library' },
           { text: 'Collections', link: '/guide/collections' },
           { text: 'The example song', link: '/guide/example-song' },

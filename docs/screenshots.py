@@ -71,6 +71,9 @@ SHOTS = [
     ("drumming-groove", "/drumming/half-time?layer=1", (1440, 1000)),
     ("drumming-song", "/drumming/through-a-song?section=4", (1440, 1100)),
     ("drumming-workshop", "/drumming/workshop?load=sixteenth-hats", (1440, 1100)),
+    ("drum-styles", "/drum-styles", (1440, 1000)),
+    ("drum-styles-sheet", "/drum-styles/rock", (1440, 1100)),
+    ("drum-styles-groove", "/drum-styles/rock/laid-back", (1440, 900)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [

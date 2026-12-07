@@ -11,8 +11,9 @@ ready to print.
 
 It also has study sheets for scales, chords, the circle of
 fifths and accompaniment styles, a Songwriting section on song shapes,
-hooks and choruses, with labs for building a hook, and a Drumming section on
-programming drums that sound like a person, on a drum grid you can play and change. Press play on anything and hear it, with the
+hooks and choruses, with labs for building a hook, a Drumming section on
+programming drums that sound like a person, on a drum grid you can play and change, and
+Drum Styles: the typical grooves and fills of sixteen styles and drum solos. Press play on anything and hear it, with the
 keys and notes lighting up as they sound.
 
 just_fantastic works entirely on your own computer and is completely free software.
@@ -49,7 +50,7 @@ collections. See [Collections](https://mpdehaan.github.io/just_fantastic/guide/c
 ## The app
 
 A sidebar opens and closes; its sections are **Scales**, **Chords**, **Circle
-of 5ths**, **Circle of 5ths Scales**, **Accompaniment**, **Songwriting**, **Drumming** and the **Song
+of 5ths**, **Circle of 5ths Scales**, **Accompaniment**, **Songwriting**, **Drumming**, **Drum Styles** and the **Song
 Library**, each a tree of its pages. Every page has a print icon in its upper
 right, everything that can be heard has a play triangle beside it, notes light
 up as they play, and pressing any key plays it. The library is a folder of
