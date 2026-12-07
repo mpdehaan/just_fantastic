@@ -64,5 +64,8 @@ When a file is added here, list it below.
 - `verify-arrangement.md`: the check of the first pass (December 2026): 29 items, the
   instrument range table the code follows, seating, the public-domain cutoff. Wins
   over the files above where they differ.
+- `excerpts.md`: the opening bars of six orchestral pieces for Orchestration, from
+  public-domain scores (Beethoven 9 finale theme, Dvořák's Largo, The Swan and Eine
+  kleine Nachtmusik verified; the two Grieg pieces from his piano arrangements only).
 
 New research on these sections is added here as it comes in.
