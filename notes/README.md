@@ -12,6 +12,8 @@ page as common practice without attribution.
 - `drumming/`: grooves by style, feel and timing, fills and song sections, metal and
   drum solos, drummers, classic breaks and history notes. `PLAN.md` records the
   agreed design for the Drumming and Drum Styles sections.
+- `arrangement/`: the Arrangement (bands) and Orchestration sections. `PLAN.md` records
+  the decisions so far; research is in progress.
 - `verify-*.md` files hold the results of checking a topic's open claims: each
   CONFIRMED, CORRECTED (with the correction) or STILL UNVERIFIED. Where a verify file
   and the topic file disagree, the verify file wins.
@@ -43,5 +45,8 @@ When a file is added here, list it below.
 - `verify-drummers-rock-era.md`, `verify-drummers-roots-soul-funk.md`,
   `verify-latin-afro-reggae.md`, `verify-metal-fills-solos.md`,
   `verify-soul-funk-gospel.md`: the verification passes.
+
+**arrangement/**
+- `PLAN.md`: decisions 79–84 and the proposed design.
 
 New research on these sections is added here as it comes in.

@@ -20,3 +20,9 @@ playback that lights up, printing).
   skank and the rest), drawn from a researched catalog of what each style plays,
   what it needs (sevenths, swing, a 3/4 meter, the next chord's root), and where
   it fits or sounds wrong, with a light-to-full scale for each.
+- Ear games in the study sections ("which instrument has the tune?", "what was
+  added?", "which family is playing?"), with the answer revealed and no score.
+- An ear training app: intervals, chord qualities, scale degrees, progressions,
+  rhythms and instruments, played through the same SoundFont.
+- MIDI export from any piano roll (song pages, accompaniment styles, the drum grid,
+  the arrangement and orchestration rolls), to take a part into a DAW.
