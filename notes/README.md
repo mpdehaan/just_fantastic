@@ -45,6 +45,8 @@ When a file is added here, list it below.
 - `verify-drummers-rock-era.md`, `verify-drummers-roots-soul-funk.md`,
   `verify-latin-afro-reggae.md`, `verify-metal-fills-solos.md`,
   `verify-soul-funk-gospel.md`: the verification passes.
+- `verify-breaks-2.md`: the second pass on the classic breaks, from printed
+  transcriptions (December 2026).
 
 **arrangement/**
 - `PLAN.md`: decisions 79–84 and the proposed design.
