@@ -37,10 +37,11 @@ CHAPTERS = [
     ("lines", "Answers and countermelodies", "Second lines: in the tune's gaps, or against it."),
     ("horns", "Horn section", "Trumpet, sax and trombone: unison, harmony and stabs."),
     ("song", "Through a song", "Verse and chorus arranged differently."),
+    ("full", "The full band", "When the Saints for a marching band: who plays what, clear or busy, chorus by chorus."),
     ("workshop", "Workshop", "Any of the tunes, any band: change the instruments and hear it."),
 ]
 CHAPTER_COLORS = {"band": "#3E63DD", "bass": "#E5484D", "chords": "#30A46C", "lines": "#8E4EC6", "horns": "#F76B15",
-                  "song": "#D6409F", "workshop": "#12A594"}
+                  "song": "#D6409F", "full": "#AD7F58", "workshop": "#12A594"}
 
 # One color per part, in order (the roll, the legend and the stage use the same).
 PART_COLORS = ["#E5484D", "#3E63DD", "#30A46C", "#F76B15", "#8E4EC6", "#12A594", "#D6409F", "#AD7F58", "#0090FF",
@@ -267,7 +268,7 @@ def declash(parts: list[Part], cs: en.Chords | None = None) -> list[Part]:
             keep = []
             for n in p.notes:
                 k = round(n.start, 1)
-                if clashes(n.pitch, mel, n.start, n.start + n.length) and starts[k] > 2:
+                if clashes(n.pitch, mel, n.start, n.start + n.length) and starts[k] > 1:
                     starts[k] -= 1
                     continue
                 keep.append(n)
@@ -552,6 +553,177 @@ SONG_JB.credit = TUNES["jingle-bells"]["credit"] + " (here in F)"
 
 # ================================================================ the workshop
 
+# ---- the full band: When the Saints for a marching band (notes/arrangement/marching-band.md)
+
+from just_fantastic import drums as _dr  # noqa: E402
+
+_dr.register(
+    _dr.groove("march-snare", "March, snare only", """
+steps=16 bpm=110-124
+Acoustic Snare (38)   R/L | s.s. n.s. s.s. n.s.
+""", bpm=120, summary="The snare alone: light eighths, a little stronger on 2 and 4."),
+    _dr.groove("march-drum", "March, snare and bass drum", """
+steps=16 bpm=110-124
+Acoustic Snare (38)   R/L | s.s. n.s. s.s. n.s.
+Bass Drum 1 (36)      XP  | n... .... n... ....
+""", bpm=120, summary="The bass drum on 1 and 3 (the two beats of cut time) under the snare."),
+    _dr.groove("march", "March", """
+steps=16 bpm=110-124
+Acoustic Snare (38)   R/L | s.s. n.s. s.s. n.s.
+Bass Drum 1 (36)      XP  | n... .... n... ....
+Crash Cymbal 1 (49)   XP  | s... .... s... ....
+""", bpm=120, velocities={49: [38]}, summary="Snare, bass drum, and the cymbals playing the bass drum's part, lightly."),
+    _dr.groove("march-busy", "March, everything on", """
+steps=16 bpm=110-124
+Acoustic Snare (38)   R/L | asnn asnn asnn asnn
+Bass Drum 1 (36)      XP  | a... a... a... a...
+Crash Cymbal 1 (49)   XP  | a... a... a... a...
+""", bpm=120, summary="Snare sixteenths, bass drum and cymbals on every beat, all loud."),
+    _dr.groove("march-stinger", "The stinger", """
+steps=16 bpm=110-124
+Bass Drum 1 (36)      XP  | a... .... .... ....
+Crash Cymbal 1 (49)   XP  | a... .... .... ....
+""", bpm=120, summary="One hit with the band's last chord."),
+)
+
+MARCH_BPM = 120
+
+
+def offbeat_chords(cs: en.Chords, top: int, count: int = 3, velocity: int = 58) -> list[Note]:
+    """The march's afterbeats: a short chord on 2 and 4 of every bar, close under ``top``."""
+    return chord_part(cs, "stabs", top=top, count=count, velocity=velocity)
+
+
+def running(cs: en.Chords, lo: int, hi: int, per_beat: int = 4, velocity: int = 84, tonic: int = 5) -> list[Note]:
+    """A running figure, up and down the scale between ``lo`` and ``hi`` without a
+    break: the ornament that, everywhere at once, buries a tune."""
+    scale = {(tonic + st) % 12 for st in (0, 2, 4, 5, 7, 9, 11)}
+    notes = [q for q in range(lo, hi + 1) if q % 12 in scale]
+    out, k, d = [], 0, 1
+    t, end = cs[0][0], cs[-1][0] + cs[-1][1]
+    while t < end - 1e-9:
+        out.append(Note(t, 1 / per_beat, notes[k], velocity - (0 if (t * per_beat) % per_beat == 0 else 10)))
+        if not 0 <= k + d < len(notes):
+            d = -d
+        k += d
+        t += 1 / per_beat
+    return out
+
+
+_FULL_CH = SAINTS_CH
+_ANS = SAINTS_ANSWERS  # the trombone answers of "Answers in the gaps": the euphonium's line
+
+
+def _full(id_, name, parts, summary, **kw) -> Arrangement:
+    kw.setdefault("drums", "march")
+    return _arr(id_, name, parts, "saints", bpm=MARCH_BPM, chords=kw.pop("chords", _FULL_CH), layout="marching-band",
+                summary=summary, **kw)
+
+
+BAND_CLEAR = _full("full-clear", "Clear", [
+    Part("Trumpets", "trumpet", en.loudness(SAINTS_MEL, 96), role="melody"),
+    Part("Clarinets", "clarinet", en.loudness(SAINTS_MEL, 84), volume=94, role="doubling"),
+    Part("Flutes", "flute", en.loudness(en.shifted(SAINTS_MEL, semitones=12), 74), volume=90, role="doubling"),
+    Part("Horns", "horn", offbeat_chords(_FULL_CH, 64, 3, 56), volume=84, role="harmony"),
+    Part("Alto saxes", "alto-sax", offbeat_chords(_FULL_CH, 64, 3, 50), volume=80, role="harmony"),
+    Part("Trombones", "trombone", chord_part(_FULL_CH, "block", top=60, count=2, velocity=52), volume=80,
+         role="harmony"),
+    Part("Euphonium", "trombone", en.loudness(_ANS, 74), volume=88, role="answer"),
+    Part("Tuba", "tuba", bass_line(_FULL_CH, "root-fifth", low=29, velocity=84), role="bass")],
+    "The tune in trumpets and clarinets with flutes an octave up; short soft off-beats; the tuba on 1 and 3; "
+    "the euphonium answering only while the tune holds.",
+    zoom={"parts": ["Tuba"], "drums": ["kick", "snare", "cymbal"]},
+    layers=[("Trumpets", ["Trumpets"]), ("+ Clarinets", ["Clarinets"]), ("+ Flutes", ["Flutes"]),
+            ("+ Tuba and drums", ["Tuba", "Drums"]), ("+ Off-beats", ["Horns", "Alto saxes"]),
+            ("+ Trombones", ["Trombones"]), ("+ Euphonium", ["Euphonium"])],
+    tries=[Change("Piccolo two octaves up, nothing between", "The piccolo on the tune two octaves above the trumpets "
+                  "with the clarinets and flutes out: the two lines no longer blend.",
+                  notes={"Flutes": en.loudness(en.shifted(SAINTS_MEL, semitones=24), 80)},
+                  instruments={"Flutes": "piccolo"}, mute=["Clarinets"]),
+           Change("Only tune, bass and drums", "What the off-beats, trombones and euphonium were adding.",
+                  mute=["Horns", "Alto saxes", "Trombones", "Euphonium"])])
+
+BAND_BUSY = _full("full-busy", "Busy", [
+    Part("Horns", "horn", en.loudness(SAINTS_MEL, 80), volume=82, role="melody"),
+    Part("Trombones", "trombone", en.loudness(en.shifted(SAINTS_MEL, semitones=-12), 80), volume=82, role="doubling"),
+    Part("Clarinets", "clarinet", running(_FULL_CH, 65, 79, 4, 92), volume=100, role="obbligato"),
+    Part("Flutes", "flute", running(_FULL_CH, 74, 89, 2, 96), volume=100, role="obbligato"),
+    Part("Alto saxes", "alto-sax", chord_part(_FULL_CH, "arpeggio", top=72, count=3, velocity=96), volume=100,
+         role="obbligato"),
+    Part("Euphonium", "trombone", countermelody(_FULL_CH, SAINTS_MEL, 46, 62, every=0.5, velocity=100), volume=100,
+         role="countermelody"),
+    Part("Trumpets", "trumpet", en.loudness(horn_riff(_FULL_CH, SAINTS_MEL, 65, 74), 104), volume=100, role="riff"),
+    Part("Tuba", "tuba", bass_line(_FULL_CH, "eighths", low=29, velocity=100), role="bass")],
+    "Every section moving and loud: the tune is still there, in the horns and trombones in the middle, but it is "
+    "hard to hear.", drums="march-busy", drum_volume=100,
+    zoom={"parts": ["Horns", "Clarinets"], "drums": ["kick", "snare", "cymbal"]},
+    tries=[Change("Find the tune", "The same busy band, with everything but the tune softer: there it is.",
+                  mute=["Clarinets", "Flutes", "Alto saxes", "Euphonium", "Trumpets"])])
+
+
+def _choruses(notes: list[Note], which: list[int], period: float = 64, last: int = 3) -> list[Note]:
+    """``notes`` (one time through the tune) in the choruses ``which`` (0-3), a chorus
+    every ``period`` beats; a note held over the next chorus's pickup is cut short,
+    and the last chorus's final notes end two beats early, for the stinger."""
+    out = []
+    for k in which:
+        for n in notes:
+            start, length = n.start + k * period, n.length
+            nxt = (k + 1) * period + 1  # the next pickup
+            if k < last and start + length > nxt:
+                length = nxt - start
+            if k == last and start + length > (k + 1) * period - 2:
+                length = (k + 1) * period - 2 - start
+            if length > 0.05:
+                out.append(Note(start, length, n.pitch, n.velocity))
+    return out
+
+
+_LCH = [(s + 64 * k, ln, sym) for k in range(4) for s, ln, sym in _FULL_CH]
+_PIC = countermelody(_FULL_CH, SAINTS_MEL, 84, 96, every=1, velocity=96)
+_EUPH = countermelody(_FULL_CH, SAINTS_MEL, 46, 60, every=1, velocity=92)
+_END = 256  # the stinger: everyone on F, beat 1 after the rest
+
+
+def _sting(pitch: int, velocity: int = 110) -> list[Note]:
+    return [Note(_END, 0.6, pitch, velocity)]
+
+
+BAND_LAYERED = _full("full-layered", "Chorus by chorus", [
+    Part("Trumpets", "trumpet", _choruses(en.loudness(SAINTS_MEL, 94), [1, 2, 3]) + _sting(65), role="melody"),
+    Part("Clarinets", "clarinet", _choruses(en.loudness(SAINTS_MEL, 86), [0, 1, 2, 3]) + _sting(77), volume=94,
+         role="doubling"),
+    Part("Flutes", "flute", _choruses(en.loudness(en.shifted(SAINTS_MEL, semitones=12), 74), [2, 3]) + _sting(77),
+         volume=90, role="doubling"),
+    Part("Piccolo", "piccolo", _choruses(_PIC, [3]) + _sting(89), volume=92, role="obbligato"),
+    Part("Horns", "horn", _choruses(offbeat_chords(_FULL_CH, 64, 3, 56), [1, 2, 3]) + _sting(53), volume=84,
+         role="harmony"),
+    Part("Trombones", "trombone", _choruses(chord_part(_FULL_CH, "block", top=60, count=2, velocity=52), [2])
+         + _choruses(en.loudness(en.shifted(SAINTS_MEL, semitones=-12), 86), [3]) + _sting(53), volume=82,
+         role="harmony"),
+    Part("Euphonium", "trombone", _choruses(en.loudness(_ANS, 74), [2]) + _choruses(_EUPH, [3]) + _sting(41),
+         volume=90, role="countermelody"),
+    Part("Bells", "glockenspiel", _choruses(en.loudness(en.shifted(SAINTS_MEL, semitones=24), 62), [3]), volume=80,
+         role="doubling"),
+    Part("Tuba", "tuba", _choruses(bass_line(_FULL_CH, "root-fifth", low=29, velocity=66), [0])
+         + _choruses(bass_line(_FULL_CH, "root-fifth", low=29, velocity=84), [1, 2, 3]) + _sting(29), role="bass")],
+    "Four times through, adding a layer each time: clarinets alone, then trumpets and off-beats, then the full "
+    "band, then a last chorus with piccolo and euphonium countermelodies above and below, and a stinger.",
+    chords=_LCH,
+    drum_changes=[(0, 64, "march-snare"), (64, 128, "march-drum"), (128, _END, "march"), (_END, _END + 1, "march-stinger")],
+    sections=[{"name": "Clarinets", "bar": 1, "bars": 16, "text": "The clarinets alone on the tune, tuba and snare: "
+               "the brass rest the first time, as in a march."},
+              {"name": "+ Trumpets", "bar": 17, "bars": 16, "text": "The trumpets take the tune; off-beats and the "
+               "bass drum come in."},
+              {"name": "Full band", "bar": 33, "bars": 16, "text": "Flutes an octave up, trombones, the euphonium's "
+               "answers, cymbals."},
+              {"name": "Last chorus", "bar": 49, "bars": 17, "text": "Trombones on the tune an octave down, a piccolo "
+               "line above and a euphonium line below, louder than the tune; bells; the stinger."}],
+    layers=[("Chorus 1", ["Clarinets", "Tuba", "Drums"]), ("+ Trumpets, horns", ["Trumpets", "Horns"]),
+            ("+ Flutes, trombones, euphonium", ["Flutes", "Trombones", "Euphonium"]),
+            ("+ Piccolo, bells", ["Piccolo", "Bells"])])
+
+
 BANDS = {
     "rock": ("Rock band", "Electric guitar, bass guitar, organ, drums", "rock-eighths",
              [("Melody", "lead-vocal", "melody", 0), ("Guitar", "electric-guitar", "strum", 64),
@@ -782,6 +954,66 @@ PAGES = [
                 ("Doubling", "Another instrument playing the same tune, often in another octave.")],
          examples=[Example("Jingle Bells, verse and chorus", "verse-chorus")]),
     # ---------------------------------------------------------------- workshop
+    # ---------------------------------------------------------------- the full band
+    Page("marching-band", "full", "A marching band", "When the Saints for a full band: every section has a job.",
+         body=["A marching band is a band grown large: woodwinds, brass and drums, many players to a part. The jobs "
+               "are the ones from the start of this section. The trumpets lead the tune with the clarinets on the "
+               "same notes and the flutes an octave above. Horns and alto saxes play short chords after the beat. "
+               "The trombones hold chord notes, the euphonium answers in the tune's long notes, and the tuba plays "
+               "the bass on 1 and 3. Snare, bass drum and cymbals keep the march going at 120 beats a minute.",
+               "Build it up starts with one section and adds the others. The close-up shows the tuba with the bass "
+               "drum and cymbals: the \"oom\" that the horns' \"pah\" answers."],
+         listen=["The tune stays on top and clear however many sections join.",
+                 "The off-beats: short and soft, felt more than heard.",
+                 "The piccolo two octaves above the trumpets, with nothing between (Try this): two thin lines instead "
+                 "of one full one."],
+         research=["The cornet is the band's leading melody instrument; the solo and first clarinets take the tune "
+                   "with it, in unison or in octaves (Laurendeau, The Practical Band Arranger, 1911).",
+                   "The altos and horns play the accompaniment's after-beats; the bass plays the bass part; the "
+                   "baritone and trombones play countermelodies and held notes (Laurendeau 1911).",
+                   "The piccolo should not double the cornet's tune two octaves up unless clarinets fill the octave "
+                   "between (Laurendeau 1911).",
+                   "In traditional marches the cymbals play the bass drum's part, and the bass drum is played "
+                   "lightly except for accents (Milford 2019); a quick march runs at 116-120 (Daughters 2020)."],
+         kinds=[("After-beats", "Short chords between the bass notes: the \"pah\" of oom-pah."),
+                ("Doubling", "Two sections on the same tune, in unison or in octaves.")],
+         examples=[Example("When the Saints, full band", "full-clear")], kind="stage",
+         note="General MIDI has no cornet, euphonium or sousaphone: a trumpet, a trombone and a tuba play their parts."),
+    Page("clear-or-busy", "full", "Clear or busy", "The same band, the same tune: one version you can sing along "
+         "to, one where the tune gets lost.",
+         body=["A big band can bury its own tune. In the busy version every section moves all the time and plays "
+               "loud: clarinets and flutes run up and down the scale, the saxes play broken chords, the trumpets "
+               "play a riff, the euphonium moves on every half beat, and the tune is left to the horns and "
+               "trombones in the middle of the sound. Every note of the tune is still there.",
+               "The clear version keeps three things to follow: the tune on top in its own color, one answering "
+               "line in the tune's long notes, and the oom-pah underneath. Try this on the busy version quiets "
+               "everything but the tune."],
+         listen=["In the busy version, try to sing along: where does the tune go?",
+                 "In the clear version, how little the other sections do while the tune moves."],
+         research=["Listeners counting the voices in Bach made about 10% mistakes with three voices and about "
+                   "50% with four; different instrument colors partly make up for the density (Huron 1989, as "
+                   "reported by Siedenburg and others 2021).",
+                   "\"Allowing every instrument to play continually would deprive us of all means of offering or "
+                   "obtaining variety\" (Laurendeau 1911)."],
+         kinds=[("Texture", "How many parts move at once, and how thick the sound is."),
+                ("Obbligato", "A decorative line above the tune.")],
+         examples=[Example("Clear", "full-clear"), Example("Busy", "full-busy")]),
+    Page("chorus-by-chorus", "full", "Chorus by chorus", "Four times through, a layer added each time, and a "
+         "stinger to end.",
+         body=["A march does not play everything at once. Here the tune goes round four times. The clarinets play "
+               "it alone first, over the tuba and snare, with the brass resting. Then the trumpets take it, with "
+               "the off-beats and bass drum. Then the full band plays. In the last chorus the trombones join the "
+               "tune an octave down, and a piccolo line above and a euphonium line below play louder than the tune. "
+               "The march ends with a stinger: one short chord on the beat after a rest.",
+               "The tune stays clear in the last chorus, softer than the lines around it, because they sit above "
+               "and below it in other colors and everyone knows the tune by then."],
+         listen=["Each chorus: which section arrived?",
+                 "The last chorus: the piccolo on top, the euphonium underneath, the tune between them."],
+         research=["\"Try eliminating brass the first time\"; on a march's repeated trio, the tune is played softly "
+                   "with the countermelody and obbligato loud (Daughters 2020)."],
+         kinds=[("Grandioso", "A march's last, fullest time through."),
+                ("Stinger", "The single short chord that ends a march.")],
+         examples=[Example("Chorus by chorus", "full-layered")]),
     Page("workshop", "workshop", "Arrangement workshop", "Pick a tune and a band; change the instruments.",
          body=["Choose a tune and a band, and the workshop writes a starting arrangement. Change any "
                "part's instrument, move it up or down an octave, or mute it; solo a part to hear it alone. The roll "
@@ -864,7 +1096,7 @@ def resolve(spec: Spec) -> Arrangement:
 
 
 DRUM_ROWS = {"kick": ("Kick", (35, 36)), "snare": ("Snare", (37, 38, 40)), "hat": ("Hi-hat", (42, 44, 46)),
-             "ride": ("Ride", (51, 53, 59))}
+             "ride": ("Ride", (51, 53, 59)), "cymbal": ("Cymbals", (49, 57))}
 
 
 def zoom_data(a: Arrangement) -> dict | None:

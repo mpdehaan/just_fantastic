@@ -16,7 +16,29 @@ change.
 | Answers and countermelodies | Answers in the gaps, A countermelody |
 | Horn section | Horns in octaves, Horns in harmony and stabs |
 | Through a song | Verse and chorus |
+| The full band | A marching band, Clear or busy, Chorus by chorus |
 | Workshop | Arrangement workshop |
+
+## The full band
+
+The last chapter arranges When the Saints for a marching band: piccolo, flutes,
+clarinets, alto saxes, horns, trumpets, trombones, euphonium, tuba, bells,
+snare, bass drum and cymbals, seated as a concert band. Three versions play
+against each other:
+
+- **Clear**: the tune in the trumpets and clarinets with the flutes an octave
+  up, short soft off-beats, and the euphonium answering only in the tune's long
+  notes.
+- **Busy**: every section moving and loud, the tune left in the middle. Try
+  this quiets everything else to show the tune is still there.
+- **Chorus by chorus**: four times through, a layer added each time (clarinets
+  alone, then trumpets and off-beats, then the full band, then piccolo and
+  euphonium lines around the tune), ending on a stinger.
+
+The drums change through the song, and the march beat (snare, bass drum on 1
+and 3, cymbals with it, lightly) runs at 120.
+
+![A marching band](/screenshots/arrangement-full-band.png)
 
 ## The score roll
 

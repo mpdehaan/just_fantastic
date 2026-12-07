@@ -382,6 +382,8 @@ class Arrangement:
     beat_unit: int = 4  # 4: the beat is a quarter note; 8: an eighth (6/8)
     swing: float = 50.0  # percent, on eighth notes
     drums: str = ""  # a groove id (drums.GROOVES), looped under the parts
+    drum_changes: list[tuple[float, float, str]] = field(default_factory=list)  # (from beat, to beat, groove): the
+    #   drums change through the song (a chorus with snare only, then the whole section); ``drums`` is the main one
     drum_volume: int = 100
     summary: str = ""
     layers: list[tuple[str, list[str]]] = field(default_factory=list)  # Build it up: (label, part names)
@@ -526,12 +528,18 @@ def events(a: Arrangement, bpm: float | None = None, muted: set[str] | None = No
                 out.append({"time": round(t, 4), "duration": round(max(0.05, n.length * spb * 0.96), 4),
                             "pitch": n.pitch, "velocity": n.velocity, "track": i, "id": f"p{i}n{j}"})
     if a.drums and with_drums and "Drums" not in muted:
-        g = dr.find(a.drums)
-        g_beats = g.bars * g.beats
-        rounds = max(1, int(round(total * loops / g_beats)))
-        for e in dr.events(g, bpm=bpm, loops=rounds, ids=False):
-            e["velocity"] = max(1, round(e["velocity"] * a.drum_volume / 100))
-            out.append(e)
+        spans = a.drum_changes or [(0.0, float(total), a.drums)]
+        for loop in range(loops):
+            for t0, t1, gid in spans:
+                g = dr.find(gid)
+                g_beats = g.bars * g.beats
+                rounds = max(1, int(-(-(t1 - t0) // g_beats)))
+                for e in dr.events(g, bpm=bpm, loops=rounds, ids=False):
+                    if e["time"] >= (t1 - t0) * spb - 1e-6:
+                        continue
+                    e["time"] = round(e["time"] + (t0 + loop * total) * spb, 4)
+                    e["velocity"] = max(1, round(e["velocity"] * a.drum_volume / 100))
+                    out.append(e)
     out.sort(key=lambda e: e["time"])
     return {"tracks": tracks, "events": out, "seconds": round(total * loops * spb, 3)}
 

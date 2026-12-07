@@ -10,7 +10,8 @@ place).
 
 Sources: notes/arrangement/orchestra-seating-and-families.md (the string layouts and
 the big band block are sourced there; the rows of the winds and the rock band stage
-are common practice, drawn as plain diagrams).
+are common practice, drawn as plain diagrams; so is the band's concert formation, which
+notes/arrangement/marching-band.md says was modelled on the orchestra's).
 """
 
 from __future__ import annotations
@@ -91,6 +92,19 @@ LAYOUTS: dict[str, tuple[str, list[Seat]]] = {
            "woodwinds", 0.1),
         _s("Trombone", 0.8, 0.68, ["trombone", "Trombone"], "brass", 0.1),
         _s("Bells", 0.14, 0.86, ["glockenspiel", "Bells"], "percussion", 0.1),
+    ]),
+    "marching-band": ("Band (concert formation)", [
+        _s("Piccolo", 0.07, 0.14, ["piccolo", "Piccolo"], "woodwinds", 0.09),
+        _s("Flutes", 0.2, 0.12, ["flute", "Flutes", "Flute"], "woodwinds", 0.11),
+        _s("Clarinets", 0.38, 0.1, ["clarinet", "Clarinets", "Clarinet"], "woodwinds", 0.14),
+        _s("Alto saxes", 0.6, 0.12, ["alto-sax", "Alto saxes"], "woodwinds", 0.13),
+        _s("Horns", 0.82, 0.16, ["horn", "Horns"], "brass", 0.11),
+        _s("Trumpets", 0.16, 0.46, ["trumpet", "Trumpets"], "brass", 0.14),
+        _s("Trombones", 0.4, 0.48, ["Trombones"], "brass", 0.15),
+        _s("Euphonium", 0.62, 0.48, ["Euphonium"], "brass", 0.14),
+        _s("Tuba", 0.84, 0.48, ["tuba", "Tuba"], "brass", 0.1),
+        _s("Bells", 0.2, 0.82, ["glockenspiel", "Bells"], "percussion", 0.1),
+        _s("Drums", 0.52, 0.84, ["Drums"], "drums", 0.24),
     ]),
     "big-band": ("Big band", [
         _s("Piano", 0.1, 0.3, ["piano", "Piano"], "keyboards", 0.1),

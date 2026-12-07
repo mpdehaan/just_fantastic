@@ -59,6 +59,9 @@ When a file is added here, list it below.
 - `orchestration-techniques.md`: spacing, doubling, textures, crescendo, piano to orchestra.
 - `band-arranging.md`: the jobs in a band, leaving room, horn sections, arranging across
   a song's form.
+- `marching-band.md`: marching, military and brass band instrumentation, who doubles the
+  tune, after-beats, march form and dynamics, busy against clear, march percussion and
+  tempo, New Orleans style; a scoring of When the Saints and three versions to compare.
 - `public-domain-material.md`: treatises, piano pieces their composers orchestrated,
   chorales and hymns.
 - `verify-arrangement.md`: the check of the first pass (December 2026): 29 items, the

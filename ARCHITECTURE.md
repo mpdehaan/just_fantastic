@@ -331,7 +331,7 @@ track per part (program, pan, volume) and the timed notes. `stages.py` holds the
 seating charts (orchestra both ways, string quartet, band, band with horns, big
 band); a part's pan comes from its seat. `arrangement_tunes.py` holds the tunes (When the Saints, Jingle Bells),
 written by a script from the anthology's CC0 lead sheets. `arranging.py` is the
-An arrangement may ask for a close-up (`zoom`: drum rows and parts on a step grid for two bars; `arranging.zoom_data`, drawn by `ZoomGrid.vue` and `draw_zoom`). Arrangement section: arrangements built from the tunes (answers in the tune's long
+An arrangement's drums may change through the song (`drum_changes`: spans of beats, each its own groove; the full band's march grooves are registered in `arranging.py`). An arrangement may ask for a close-up (`zoom`: drum rows and parts on a step grid for two bars; `arranging.zoom_data`, drawn by `ZoomGrid.vue` and `draw_zoom`). Arrangement section: arrangements built from the tunes (answers in the tune's long
 notes, a horn background line in contrary motion with close-position parts under it,
 a cello countermelody, a three-horn riff in every bar (`horn_riff`); `declash` thins chord notes that rub against the tune), the pages, the workshop's bands (`workshop(tune, band)`, made on request
 as `workshop:<tune>:<band>`), and `arrangement.pdf` (each page's first example as a

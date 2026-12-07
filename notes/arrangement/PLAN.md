@@ -173,3 +173,5 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
   104 A: research first (notes/arrangement/marching-band.md). The owner: some marching band
   arrangements are so busy they stop sounding like the tune, others keep it clear; play a
   couple of contrasting variations if the research supports them.
+- Built: "The full band" chapter (A marching band, Clear or busy, Chorus by chorus) from
+  marching-band.md; a New Orleans street-band version is a possible fourth.

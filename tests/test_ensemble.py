@@ -193,3 +193,22 @@ def test_no_drum_groove_is_ska_and_the_close_ups_are_where_the_drums_matter():
     for aid in ("comp-offbeats", "comp-strum", "bass-walking", "horns-stabs", "jobs"):
         assert ar.zoom_data(ar.find(aid)) is not None, aid
     assert ar.find("comp-offbeats").drums == ar.DRUMS
+
+
+def test_the_full_band_clear_busy_and_chorus_by_chorus():
+    clear, busy, layered = ar.find("full-clear"), ar.find("full-busy"), ar.find("full-layered")
+    # clear: the tune on top of the brass and reeds that play it, loudest; at most three things moving
+    tune = clear.part("Trumpets").notes
+    for p in clear.parts:
+        if p.role in ("harmony", "answer", "bass"):
+            assert max(n.velocity for n in p.notes) < min(n.velocity for n in tune), p.name
+            assert not any(ar.clashes(n.pitch, tune, n.start, n.start + n.length) for n in p.notes), p.name
+    # busy: the tune is quieter than the parts around it
+    assert max(n.velocity for n in busy.part("Horns").notes) < min(n.velocity for n in busy.part("Flutes").notes)
+    # chorus by chorus: the brass rest the first time, the drums change, and it ends on a stinger
+    assert min(n.start for n in layered.part("Trumpets").notes) >= 64
+    assert [g for _, _, g in layered.drum_changes] == ["march-snare", "march-drum", "march", "march-stinger"]
+    ends = {p.name: max(n.start for n in p.notes) for p in layered.parts if p.name != "Bells"}
+    assert set(ends.values()) == {256}
+    ev = en.events(layered)
+    assert any(e["part"] == "drums" and abs(e["time"] - 256 * 60 / 120) < 0.01 for e in ev["events"] if "part" in e)
