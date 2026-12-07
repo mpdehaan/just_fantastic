@@ -22,10 +22,10 @@ export interface Ensemble {
   sections: { name: string; bar: number; bars: number; text: string }[]; chords: [number, number, string][]
   problems: string[]; strained: string[]; stage?: Stage; zoom?: Zoom | null
 }
-export interface ZoomCell { step: number; len: number; velocity: number; pitch?: string; ids?: string[] }
-export interface ZoomRow { name: string; kind: 'drum' | 'part'; color: string; cells: ZoomCell[] }
+export interface ZoomCell { step: number; len: number; velocity: number; pitch?: string; ids?: string[]; pitches?: number[]; names?: string[] }
+export interface ZoomRow { name: string; kind: 'drum' | 'part'; color: string; cells: ZoomCell[]; lo?: number; hi?: number }
 export interface Zoom { bar: number; bars: number; steps: number; perBeat: number; beatsPerBar: number; start: number
-  rows: ZoomRow[]; together: number[]; summary: string; against: string; counting: string[] }
+  rows: ZoomRow[]; together: number[]; summary: string; against: string; counted: string; counting: string[] }
 export interface Spec { id: string; try?: number | null; instruments?: Record<string, string>; octaves?: Record<string, number>
   muted?: string[]; bpm?: number | null }
 export interface ArrangeExample { label: string; arrangement: string; note: string }

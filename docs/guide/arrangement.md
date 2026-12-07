@@ -24,9 +24,11 @@ Each example is drawn on a score roll: every part on one pitch axis, in its own
 color, so you can see which part is high, which is low, and where parts
 collide. The chord names run above the roll, and a song's sections above them.
 
-- **Close up**: where the drums and a part lock together (the bass and the kick
-  drum), two bars are drawn again under the roll on a step grid, a column per
-  sixteenth note, with the columns where a note lands on a kick shaded. Its play
+- **Close up**: where the drums and a part lock together (bass lines, the bass and
+  the kick drum, comping, horn stabs, the riff), two bars are drawn again under the
+  roll on a step grid, a column per sixteenth note (per triplet when the music
+  swings): each drum on its own line, each part as a small roll so you can see its
+  notes move, and the columns where a note lands on the drum shaded. Its play
   button loops just those bars.
 - **Build it up** brings the parts in one at a time; **Try this** changes one
   thing (another instrument, an octave, a part moved or muted).

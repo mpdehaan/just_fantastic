@@ -333,7 +333,7 @@ band); a part's pan comes from its seat. `arrangement_tunes.py` holds the tunes 
 written by a script from the anthology's CC0 lead sheets. `arranging.py` is the
 An arrangement may ask for a close-up (`zoom`: drum rows and parts on a step grid for two bars; `arranging.zoom_data`, drawn by `ZoomGrid.vue` and `draw_zoom`). Arrangement section: arrangements built from the tunes (answers in the tune's long
 notes, a horn background line in contrary motion with close-position parts under it,
-a cello countermelody, a rock and roll root-fifth/root-sixth riff in every bar; `declash` thins chord notes that rub against the tune), the pages, the workshop's bands (`workshop(tune, band)`, made on request
+a cello countermelody, a three-horn riff in every bar (`horn_riff`); `declash` thins chord notes that rub against the tune), the pages, the workshop's bands (`workshop(tune, band)`, made on request
 as `workshop:<tune>:<band>`), and `arrangement.pdf` (each page's first example as a
 roll). What's on screen travels as a small `Spec` (an id, a Try this, the
 workshop's instruments, octaves and mutes); `server/arrange_api.py` serves the

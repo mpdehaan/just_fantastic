@@ -161,3 +161,9 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
   room, the trumpet answers and "Louder than the singer".
 - 100 A: close-ups for Bass lines, Comping, Horn stabs, Four jobs. 101 A: workshop close-up
   in IDEAS.md.
+- 102 B: the guitar riff sounded country and twangy; the riff is now three horns
+  (fifth, sixth, fifth: two quick notes off the beat and a held one, in every bar, under
+  the voice, chord notes underneath).
+- The close-ups drew each part on one line, hiding a walking bass's motion: part rows are
+  now a small roll (each note at its pitch). That showed the clash-thinning moving a bass
+  note off its chord (B♭ under G7); a moved bass note now stays a chord note.
