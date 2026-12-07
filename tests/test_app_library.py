@@ -181,7 +181,10 @@ def test_favorites_and_search(tmp_path):
 def test_the_sidebar_tree_lists_every_section():
     from just_fantastic.server.nav_api import get_nav
     sections = {s["id"]: s for s in get_nav()["sections"]}
-    assert list(sections) == ["scales", "chords", "circle", "circle-scales", "accompaniment", "songwriting", "drumming"]
+    assert list(sections) == ["scales", "chords", "circle", "circle-scales", "accompaniment", "songwriting", "drumming",
+                              "drum-styles"]
+    rock = next(s for s in sections["drum-styles"]["children"] if s["title"] == "Rock")
+    assert rock["children"][0] == {"title": "Contents", "to": "/drum-styles/rock"}
     assert sections["scales"]["children"][0] == {"title": "Major Scales", "to": "/scales/major"}
     assert len(sections["chords"]["children"]) == 12 and len(sections["circle-scales"]["children"]) == 12
     organ = next(s for s in sections["accompaniment"]["children"] if s["title"] == "Organ")
@@ -230,7 +233,8 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
     def exists(to: str) -> bool:
         parts = [unquote(p) for p in to.strip("/").split("/")]
         match parts:
-            case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"] | ["songwriting"] | ["drumming"]:
+            case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"] | ["songwriting"] | ["drumming"] \
+                    | ["drum-styles"]:
                 return True
             case ["scales", page]:
                 return page in scales
@@ -254,6 +258,10 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
                 return page in songwriting and c.get(f"/api/songwriting/page/{page}").status_code == 200
             case ["drumming", page]:
                 return page in drumming and c.get(f"/api/drumming/page/{page}").status_code == 200
+            case ["drum-styles", sheet]:
+                return c.get(f"/api/drum-styles/{sheet}").status_code == 200
+            case ["drum-styles", sheet, page]:
+                return c.get(f"/api/drum-styles/{sheet}/page/{page}").status_code == 200
         return False
 
     missing, broken = [], []

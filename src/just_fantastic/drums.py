@@ -21,7 +21,7 @@ copied from a note into code unchanged::
 
 Cells: ``.`` rest, ``g`` ghost, ``s`` soft, ``n`` normal, ``a`` accent; ``f`` and
 ``F`` a flam (normal, accent); ``x`` a choked accent (cymbals). A pattern longer
-than one bar is several bars. Limbs: ``RH LH RF LF``; ``R/L`` (or ``L/R``) hands
+than one bar is several bars (``|`` may mark the bar lines). Limbs: ``RH LH RF LF``; ``R/L`` (or ``L/R``) hands
 alternating hit by hit; ``RF/LF`` feet alternating; ``XP`` an extra player (a
 tambourine overdub); ``--`` a machine (nobody plays it). Two lines for the same
 piece become one row on screen, each hit keeping its own limb.
@@ -201,7 +201,8 @@ class Groove:
 
 
 def _cells(pattern: str) -> str:
-    return "".join(ch for ch in pattern if not ch.isspace())
+    """A row's cells, without the spaces between beats or the ``|`` between bars."""
+    return "".join(ch for ch in pattern if not ch.isspace() and ch != "|")
 
 
 def _resolve_limbs(limb: str, count: int) -> list[str]:

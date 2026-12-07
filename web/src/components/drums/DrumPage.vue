@@ -3,7 +3,8 @@
 // One Drumming page, like drumming.notes_page: the title and what it is on the
 // left with what to listen for; In a word, From the research, History and
 // Drummers known for it on the right; then the page's examples on the drum grid
-// (or the kit's pads, the song, the workshop).
+// (or the kit's pads, the song, the workshop). The Drum Styles pages use it too,
+// with their own label and PDF.
 import { ref } from 'vue'
 import AccompanyButton from '../AccompanyButton.vue'
 import PageFrame from '../PageFrame.vue'
@@ -21,8 +22,8 @@ const firstOwner = () => `drum:${props.page.id}:0`
 </script>
 
 <template>
-  <PageFrame landscape :title="page.title" :detail="`Drumming (${page.page} of ${page.total})`"
-    :print-href="`/api/print/study/drumming#page=${page.page}`"
+  <PageFrame landscape :title="page.title" :detail="`${page.label ?? 'Drumming'} (${page.page} of ${page.total})`"
+    :print-href="`/api/print/study/${page.pdf ?? 'drumming'}#page=${page.page}`"
     :print-label="page.kind === 'workshop' ? 'Print this page (opens the PDF; Print grid prints what you built)' : 'Print (opens the PDF at this page)'">
     <template #tools><AccompanyButton /></template>
     <template #left>

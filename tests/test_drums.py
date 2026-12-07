@@ -2,12 +2,14 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""The drum grid (drums.py), the Drumming pages (drumming.py) and their API."""
+"""The drum grid (drums.py), the Drumming pages (drumming.py), the Drum Styles
+sheets (drum_styles.py and the drum_*.py sheets) and their API."""
 
 import json
 
 import pytest
 
+from just_fantastic import drum_styles as ds
 from just_fantastic import drumming
 from just_fantastic import drums as d
 
@@ -127,18 +129,65 @@ def test_the_pages_examples_name_grooves_that_exist():
     assert sum(s["bars"] for s in song.sections) == song.bars
 
 
-def test_only_verified_drummers_are_named():
-    """Drummer lines name only drummers the verify files list as safe to publish."""
-    safe = {"Ringo Starr", "Keith Moon", "Mitch Mitchell", "Ginger Baker", "Hal Blaine", "Dino Danelli", "Levon Helm",
+# Drummers the verify files list as safe to publish (notes/drumming/verify-drummers-*.md).
+SAFE_DRUMMERS = {"Ringo Starr", "Keith Moon", "Mitch Mitchell", "Ginger Baker", "Hal Blaine", "Dino Danelli", "Levon Helm",
             "John Densmore", "John Bonham", "Bill Ward", "Alex Van Halen", "Neil Peart", "Phil Collins", "Tony Williams",
             "Billy Cobham", "Steve Gadd", "Lars Ulrich", "Dave Lombardo", "Vinnie Paul", "Stewart Copeland",
             "Stephen Morris", "Klaus Dinger", "Kenny Aronoff", "Sheila E.", "Meg White", "Buddy Harman", "W.S. Holland",
             "Larrie Londin", "Al Jackson Jr.", "Benny Benjamin", "Elvin Jones", "Roy Haynes", "Jo Jones", "Art Blakey",
             "Max Roach", "Buddy Rich", "Tito Puente", "Earl Palmer", "Clyde Stubblefield", "Roger Hawkins", "Sly Dunbar",
             "J Dilla", "Questlove", "Jimmy Cobb", "Ed Thigpen", "Giovanni Hidalgo", "Harvey Mason", "Carlton \"Santa\" Davis"}
+
+
+def test_only_verified_drummers_are_named():
+    """Drummer lines name only drummers the verify files list as safe to publish."""
     named = {name for p in drumming.PAGES for name, _ in p.drummers}
-    assert named <= safe, named - safe
+    assert named <= SAFE_DRUMMERS, named - SAFE_DRUMMERS
     assert len(named) >= 30  # many drummers, not a few
+    styles = {name for s in ds.sheets() for name, _ in s.drummers}
+    styles |= {name for s in ds.sheets() for p in s.pages for name, _ in p.drummers}
+    assert styles <= SAFE_DRUMMERS, styles - SAFE_DRUMMERS
+
+
+def test_every_drum_style_sheet_has_pages_whose_grooves_exist():
+    sheets = ds.sheets()
+    assert sheets and [s.order for s in sheets] == sorted(s.order for s in sheets)
+    for s in sheets:
+        assert s.pages and s.intro and s.blurb, s.id
+        assert len({p.id for p in s.pages}) == len(s.pages), s.id
+        assert d.find(s.first_groove())
+        for p in s.pages:
+            assert p.chapter == s.id and p.examples, (s.id, p.id)
+            for e in p.examples:
+                assert e.groove in d.GROOVES, (s.id, p.id, e.groove)
+
+
+def test_the_api_serves_the_drum_styles(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from just_fantastic.server.app import create_app
+    c = TestClient(create_app(tmp_path / "lib"))
+    overview = c.get("/api/drum-styles").json()
+    assert overview["sheets"][0]["id"] == ds.sheets()[0].id
+    rock = c.get("/api/drum-styles/rock").json()
+    assert rock["pages"][0]["page"] == 2 and rock["total"] == len(rock["pages"]) + 1 and rock["pdf"] == "drum-styles-rock"
+    page = c.get(f"/api/drum-styles/rock/page/{rock['pages'][1]['id']}").json()
+    assert page["label"] == "Rock" and page["page"] == 3 and page["prev"] == rock["pages"][0]["id"]
+    assert c.get("/api/drum-styles/nope").status_code == 404
+    assert c.get("/api/drum-styles/rock/page/nope").status_code == 404
+
+
+def test_the_drum_style_pdfs(tmp_path):
+    rock = tmp_path / "rock.pdf"
+    assert ds.write_sheet_pdf("rock", rock) == len(ds.sheet("rock").pages) + 1
+    every = tmp_path / "all.pdf"
+    assert ds.write_all(every) == 1 + sum(len(s.pages) + 1 for s in ds.sheets())
+    assert rock.read_bytes()[:4] == every.read_bytes()[:4] == b"%PDF"
+
+
+def test_grid_bar_lines_are_ignored():
+    g = d.parse_grid("Bass Drum 1 (36) RF | n... .... .... .... | n... .... .... ....")
+    assert g["bars"] == 2 and [h.step for h in g["hits"]] == [0, 16]
 
 
 def test_the_api_serves_pages_grooves_and_the_notes_a_grid_plays(tmp_path):

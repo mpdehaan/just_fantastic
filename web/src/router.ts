@@ -20,6 +20,7 @@ export const router = createRouter({
     { path: '/accompaniment/:sheet?/:style?', component: lazy('AccompanimentView', 'Accompaniment'), props: { title: 'Accompaniment' } },
     { path: '/songwriting/:page?', component: lazy('SongwritingView', 'Songwriting'), props: { title: 'Songwriting' } },
     { path: '/drumming/:page?', component: lazy('DrummingView', 'Drumming'), props: { title: 'Drumming' } },
+    { path: '/drum-styles/:sheet?/:page?', component: lazy('DrumStylesView', 'Drum Styles'), props: { title: 'Drum Styles' } },
     { path: '/about', component: lazy('AboutView', 'About'), props: { title: 'About' } },
     { path: '/library/:path(.*)*', component: lazy('LibraryView', 'Song Library'), props: { title: 'Song Library' } },
   ],

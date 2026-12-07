@@ -321,8 +321,11 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     from just_fantastic.accompaniment import available_sheets, load_sheet, write_sheet
     accompaniments = {("accompaniment-" + name.replace("_", "-")).rstrip("-"): name for name in available_sheets()}
+    from just_fantastic import drum_styles
+    styles = {drum_styles.pdf_name(s): s.id for s in drum_styles.sheets()}
     p.add_argument("sheet", choices=["chords", "scales", "circle", "circle-poster", "circle-chords",
-                                     "circle-progressions", "songwriting", "drumming", *accompaniments])
+                                     "circle-progressions", "songwriting", "drumming", "drum-styles", *styles,
+                                     *accompaniments])
     p.add_argument("--output", required=True, help="the PDF to write")
     p.add_argument("--black-and-white", action="store_true",
                    default=os.environ.get("BLACK_AND_WHITE", "").strip().lower() not in ("", "0", "no", "false"))
@@ -337,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     from just_fantastic.drumming import write_drumming
     writers = {"chords": write_chords, "scales": write_scales, "circle": write_circle, "circle-poster": write_poster,
                "circle-chords": write_chord_wheel, "circle-progressions": write_progressions,
-               "songwriting": write_songwriting, "drumming": write_drumming,
+               "songwriting": write_songwriting, "drumming": write_drumming, "drum-styles": drum_styles.write_all,
+               **{key: (lambda path, sid=sid: drum_styles.write_sheet_pdf(sid, path)) for key, sid in styles.items()},
                **{key: (lambda path, name=name: write_sheet(load_sheet(name), path))
                   for key, name in accompaniments.items()}}
     pages = writers[args.sheet](out)

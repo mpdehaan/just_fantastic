@@ -2,8 +2,8 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Data for the Drumming section and the drum grid: its pages (the same as
-drumming.pdf), every groove (drums.GROOVES, the Drum Styles sheets' too), the
+"""Data for the Drumming and Drum Styles sections and the drum grid: their pages
+(the same as drumming.pdf and the drum style PDFs), every groove (drums.GROOVES, the Drum Styles sheets' too), the
 notes a grid plays (worked out here, so the grid in the browser and the tests
 agree), and printing a grid."""
 
@@ -34,6 +34,31 @@ def page(page_id: str) -> dict:
     if page_id not in drumming.PAGE_BY_ID:
         raise HTTPException(404, f"no drumming page {page_id}")
     return drumming.page_data(page_id)
+
+
+@router.get("/drum-styles")
+def styles() -> dict:
+    """The Drum Styles overview: a card per style sheet."""
+    from just_fantastic import drum_styles
+    return drum_styles.overview()
+
+
+@router.get("/drum-styles/{sheet_id}")
+def style_sheet(sheet_id: str) -> dict:
+    from just_fantastic import drum_styles
+    try:
+        return drum_styles.sheet_contents(sheet_id)
+    except KeyError as exc:
+        raise HTTPException(404, f"no drum style {sheet_id}") from exc
+
+
+@router.get("/drum-styles/{sheet_id}/page/{page_id}")
+def style_page(sheet_id: str, page_id: str) -> dict:
+    from just_fantastic import drum_styles
+    try:
+        return drum_styles.page_data(sheet_id, page_id)
+    except KeyError as exc:
+        raise HTTPException(404, f"no drum style page {sheet_id}/{page_id}") from exc
 
 
 @router.get("/drums/kits")

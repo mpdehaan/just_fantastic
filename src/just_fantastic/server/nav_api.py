@@ -94,6 +94,16 @@ def _drumming() -> list:
     return out
 
 
+def _drum_styles() -> list:
+    from just_fantastic import drum_styles as ds
+    out = [node("Contents", "/drum-styles")]
+    for sh in ds.sheets():
+        pages = [node("Contents", f"/drum-styles/{sh.id}")] + [node(p.title, f"/drum-styles/{sh.id}/{p.id}")
+                                                               for p in sh.pages]
+        out.append(node(sh.title, None, pages))
+    return out
+
+
 def _every_node_navigates(nodes: list) -> list:
     """Every node of the tree goes to a page: a group with no page of its own goes
     to its first page (and still opens its branch in the sidebar)."""
@@ -119,6 +129,7 @@ def _sections() -> list:
         {"id": "accompaniment", "title": "Accompaniment", "to": "/accompaniment", "children": _accompaniment()},
         {"id": "songwriting", "title": "Songwriting", "to": "/songwriting", "children": _songwriting()},
         {"id": "drumming", "title": "Drumming", "to": "/drumming", "children": _drumming()},
+        {"id": "drum-styles", "title": "Drum Styles", "to": "/drum-styles", "children": _drum_styles()},
     ]
 
 

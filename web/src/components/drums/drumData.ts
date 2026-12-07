@@ -28,11 +28,22 @@ export interface DrumPage {
   research: string[]; kinds: { name: string; text: string }[]; history: string[]; drummers: { name: string; text: string }[]
   kind: string; note: string; examples: DrumExample[]; page: number; total: number; prev: string | null; next: string | null
   prevTitle: string | null; nextTitle: string | null
+  label?: string; pdf?: string; sheet?: string // a Drum Styles page: its sheet, the label and PDF it prints in
   pieces?: { family: string; title: string; pieces: { note: number; name: string; short: string }[] }[]
 }
 export interface DrumContents {
   title: string; heading: string; intro: string; total: number; colors: Record<string, string>
   chapters: { key: string; title: string; blurb: string; pages: { id: string; title: string; summary: string; page: number }[] }[]
+}
+
+export interface DrumStylesOverview {
+  title: string; heading: string; intro: string
+  sheets: { id: string; title: string; blurb: string; color: string; pages: number; grooves: number; first: string }[]
+}
+export interface DrumStyleSheet {
+  id: string; title: string; heading: string; blurb: string; intro: string[]; where: string[]; research: string[]
+  drummers: { name: string; text: string }[]; color: string; first: string; total: number; pdf: string
+  pages: { id: string; title: string; summary: string; page: number; simplified: boolean }[]
 }
 
 /** One color per limb, as in the PDFs (drumming.LIMB_COLORS). */

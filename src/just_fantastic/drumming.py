@@ -1170,18 +1170,20 @@ def _box_height(c, items: list[str], width: float, size: float) -> float:
     return 22 + sum(len(simpleSplit(t, "Helvetica", size, width - 22)) * (size + 2.2) + 3 for t in items)
 
 
-def notes_page(c, p: Page, number: int, total: int) -> None:
+def notes_page(c, p: Page, number: int, total: int, label: str = LABEL, chapter_title: str | None = None,
+               color: str | None = None) -> None:
     """A page as in the app: the words in two columns, the boxes (In a word, From the
     research, History, Drummers known for it) wherever there is room, and the
-    page's first example on a band across the bottom."""
-    y = draw_page_header(c, p.title, page_count_label(LABEL, number, total))
+    page's first example on a band across the bottom. The Drum Styles sheets use it
+    too, with their own label, chapter title and color."""
+    y = draw_page_header(c, p.title, page_count_label(label, number, total))
     gap = 22
     col_w = (PAGE_W - 2 * MARGIN - gap) / 2
     right_x = MARGIN + col_w + gap
-    color = CHAPTER_COLORS[p.chapter]
+    color = color or CHAPTER_COLORS[p.chapter]
     c.setFillColor(_hex(color))
     c.setFont("Helvetica-Bold", 7.5)
-    c.drawString(MARGIN, y - 2, dict((k, t) for k, t, _ in CHAPTERS)[p.chapter].upper())
+    c.drawString(MARGIN, y - 2, (chapter_title or dict((k, t) for k, t, _ in CHAPTERS)[p.chapter]).upper())
     c.setFont("Helvetica-Bold", 21)
     c.setFillColor(INK)
     c.drawString(MARGIN, y - 24, p.title)

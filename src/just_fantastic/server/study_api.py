@@ -98,6 +98,10 @@ def study_pdf(name: str, out_dir: Path) -> Path:
     """The study sheet ``name`` as a PDF (as `python -m just_fantastic.study` makes it)."""
     from just_fantastic import accompaniment, study
     sheets = dict(STUDY_PDFS)
+    from just_fantastic import drum_styles
+    sheets["drum-styles"] = "drum-styles"
+    for sh in drum_styles.sheets():
+        sheets[drum_styles.pdf_name(sh)] = drum_styles.pdf_name(sh)
     for sheet in accompaniment.available_sheets():
         key = ("accompaniment-" + sheet.replace("_", "-")).rstrip("-")
         sheets[key] = key
