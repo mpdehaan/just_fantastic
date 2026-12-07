@@ -29,14 +29,27 @@ const mainWidth = ref(0)
 const viewHeight = ref(window.innerHeight)
 const pageHeight = ref(0) // the page's height at its normal size
 const zoom = ref(1)
-const PAD = 56 // the main area's padding, top and bottom
+const PAD = 86 + 14 // the main area's padding, top (26) and bottom (60), and a little room: a fitted page never scrolls
+// If the zoom ever goes back to a value it had a moment ago (A, B, A: a page whose size
+// depends on the zoom), it settles on the smaller of the two until the window changes.
+let recent: { z: number; t: number }[] = []
+let settled: number | null = null
 function fit() {
   const design = Number(route.meta.design ?? 1160)
   const byWidth = (mainWidth.value - 60) / design
   const byHeight = pageHeight.value ? (viewHeight.value - PAD) / pageHeight.value : byWidth
-  const next = Math.max(1, Math.min(2.2, byWidth, byHeight))
+  let next = Math.max(1, Math.min(2.2, byWidth, byHeight))
+  if (settled !== null) next = Math.min(next, settled)
   // a dead zone, so rounding can never make the zoom flutter
-  if (Math.abs(next - zoom.value) > 0.01 || (next === 1) !== (zoom.value === 1)) zoom.value = next
+  if (!(Math.abs(next - zoom.value) > 0.01 || (next === 1) !== (zoom.value === 1))) return
+  const now = performance.now()
+  recent = recent.filter((r) => now - r.t < 1500)
+  if (recent.some((r) => Math.abs(r.z - next) <= 0.01)) {
+    settled = Math.min(next, zoom.value)
+    next = settled
+  }
+  recent.push({ z: next, t: now })
+  zoom.value = next
 }
 // While zoomed, the page is laid out at exactly its normal width, so zooming
 // never reflows it (a reflow would change its height, and so the zoom: the page
@@ -45,7 +58,7 @@ const stageStyle = computed(() => zoom.value > 1
   ? { zoom: zoom.value, width: `${Number(route.meta.design ?? 1160)}px` }
   : { zoom: 1 })
 let observer: ResizeObserver | null = null
-const onResize = () => { viewHeight.value = window.innerHeight; fit() }
+const onResize = () => { viewHeight.value = window.innerHeight; settled = null; recent = []; fit() }
 onMounted(() => {
   observer = new ResizeObserver((entries) => {
     for (const entry of entries) {
@@ -74,6 +87,7 @@ const ICONS: Record<string, string> = {
   drumming: 'M4 10a8 3 0 1 0 16 0a8 3 0 1 0-16 0M4 10v6a8 3 0 0 0 16 0v-6M7 3l4 6M17 3l-4 6',
   'drum-styles': 'M3 5h18M3 5v14h18V5M9 5v14M15 5v14M3 12h18',
   arrangement: 'M3 18h18M5 18V9M9 18V5M13 18V8M17 18v-6M5 9h0M3 6l2 3 2-3',
+  orchestration: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
   library: 'M4 5h6l2 2h8v12H4z',
 }
 interface Section { id: string; title: string; to: string; children: NavNode[] }
@@ -148,6 +162,7 @@ function revealCurrent() {
   }
 }
 watch(() => route.path, revealCurrent)
+watch(() => route.path, () => { settled = null; recent = [] })
 function expandAll() {
   for (const s of sections.value) {
     opened.add(sectionId(s))
@@ -217,7 +232,7 @@ function collapseAll() { opened.clear() }
 * { box-sizing: border-box; }
 /* the scrollbar's space is always reserved: a scrollbar appearing or vanishing must
    never change the page's width (that would change the zoom, and the page would bounce) */
-html { scrollbar-gutter: stable; }
+html { overflow-y: scroll; scrollbar-gutter: stable; }
 html, body { margin: 0; background: #ffffff; color: #1a1a1a; font-family: Helvetica, "Helvetica Neue", Arial, sans-serif; }
 button { font-family: inherit; }
 .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 1160px; margin: 0 0 16px; }
@@ -265,7 +280,7 @@ button { font-family: inherit; }
 .about.router-link-active svg { stroke: #fff; }
 .sound-error { font-size: 14px; color: #e5484d; line-height: 1.35; }
 .main { padding: 26px 40px 60px 64px; min-width: 0; }
-.stage { min-width: 0; }
+.stage { min-width: 0; display: flow-root; } /* flow-root: its children's margins count in its measured height */
 .fav-switch { display: flex; align-items: center; gap: 7px; font-size: 15.5px; color: #4a4a4a; padding: 6px 10px 2px 18px; cursor: pointer;
   user-select: none; }
 .fav-switch input { margin: 0; accent-color: #e2a203; }

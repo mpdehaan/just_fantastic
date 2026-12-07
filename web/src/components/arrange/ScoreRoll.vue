@@ -87,6 +87,19 @@ function band(lo: number, hi: number) {
 }
 const isMuted = (name: string) => effectiveMuted.value.includes(name)
 
+// ---- the note under the mouse, named under the roll's right edge (only the C rows are labelled)
+const hover = ref('')
+function onHover(e: MouseEvent) {
+  if (!ens.value) return
+  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+  const vy = ((e.clientY - r.top) / r.height) * (H.value + 16) - 16
+  if (vy < 0 || vy >= H.value) { hover.value = ''; return }
+  const p = range.value.lo + span.value - 1 - Math.floor(vy / row.value)
+  const beat = ((e.clientX - r.left) / r.width) * W / beatW.value
+  const who = ens.value.parts.filter((pt) => pt.notes.some((n) => n[2] === p && n[0] <= beat && beat < n[0] + n[1])).map((pt) => pt.name)
+  hover.value = pitchName(p) + (who.length ? ` · ${who.join(', ')}` : '')
+}
+
 // ---- playing
 const playing = computed(() => sounding.playing === props.owner)
 const spb = computed(() => (ens.value ? (60 / (spec.value.bpm ?? ens.value.bpm)) * (ens.value.beatUnit === 8 ? 0.5 : 1) : 0.5))
@@ -196,7 +209,8 @@ defineExpose({ start, beat: () => playBeat.value, ready: () => !!ens.value })
             <span v-for="s in ens.sections" :key="s.name" :style="{ left: `${((s.bar - 1) * ens.beatsPerBar / ens.beats) * 100}%`,
               width: `${(s.bars * ens.beatsPerBar / ens.beats) * 100}%` }" :title="s.text">{{ s.name }}</span>
           </div>
-          <svg :viewBox="`0 -16 ${W} ${H + 16}`" preserveAspectRatio="none" class="svg" :style="{ height: `${H + 16}px` }">
+          <svg :viewBox="`0 -16 ${W} ${H + 16}`" preserveAspectRatio="none" class="svg" :style="{ height: `${H + 16}px` }"
+            @mousemove="onHover" @mouseleave="hover = ''">
             <rect x="0" y="0" :width="W" :height="H" class="bg" />
             <template v-if="sel">
               <rect x="0" :width="W" v-bind="band(sel.instrument.low, sel.instrument.high)" :fill="sel.color" opacity="0.08" />
@@ -214,6 +228,7 @@ defineExpose({ start, beat: () => playBeat.value, ready: () => !!ens.value })
             </g>
             <line v-if="playheadX !== null" :x1="playheadX" :x2="playheadX" y1="-16" :y2="H" class="playhead" />
           </svg>
+          <div class="hover-note" aria-live="off">{{ hover }}</div>
           <div class="axis"><span v-for="p in cLines" :key="p" :style="{ top: `${(ens.sections.length ? 34 : 16) + y(p) + row / 2}px` }">{{ pitchName(p) }}</span></div>
         </div>
         <StageMap v-if="stage && ens.stage" :stage="ens.stage" :parts="ens.parts" :drums="!!ens.drums" :muted="effectiveMuted"
@@ -278,6 +293,8 @@ defineExpose({ start, beat: () => playBeat.value, ready: () => !!ens.value })
 .svg rect.lit { stroke: #ffb320; stroke-width: 3px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px rgba(255, 179, 32, 0.9)); }
 .svg rect.strained { stroke: #1a1a1a; stroke-width: 1.5px; stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
 .playhead { stroke: #1a1a1a; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.hover-note { height: 16px; line-height: 16px; text-align: right; font-size: 11.5px; font-weight: 700; color: #1a1a1a;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .axis { position: absolute; left: -34px; top: 0; width: 30px; }
 .axis span { position: absolute; right: 0; font-size: 10px; color: #8b8d98; transform: translateY(-50%); }
 .range-note { font-size: 12.5px; color: #4a4a4a; margin: 8px 0 0 238px; }

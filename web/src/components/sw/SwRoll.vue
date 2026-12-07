@@ -3,7 +3,7 @@
 // A melody as a piano roll: a lane per pitch, notes colored by their degree in
 // the key, chord names over the bars, bar lines; notes glow while they sound and
 // play when clicked. Used for the Songwriting examples and the labs' rows.
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { isNoteLit, playCell } from '../../audio/engine'
 import { darkTextOn, theme } from '../../theme'
 import { pitchColor, pitchDegree, pitchName } from './swData'
@@ -57,13 +57,23 @@ const homes = computed(() => {
   for (let p = lo.value; p <= hi.value; p++) if ((((p - props.tonic) % 12) + 12) % 12 === 0) out.push(p)
   return out
 })
+// the lane under the mouse, named under the roll's right edge (only the tonic's lanes are labelled)
+const hover = ref('')
+function onHover(e: MouseEvent) {
+  const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+  const vy = ((e.clientY - r.top) / r.height) * height.value - top.value
+  const vx = ((e.clientX - r.left) / r.width) * props.width
+  const i = Math.floor(vy / props.laneH)
+  hover.value = vx >= labelW.value && i >= 0 && i < lanePitches.value.length ? pitchName(lanePitches.value[i]) : ''
+}
 function click(n: RollNote) {
   playCell(props.owner, [n.pitch], n.id ? [n.id] : [], 'melody', n.d * 60 / props.bpm)
 }
 </script>
 
 <template>
-  <svg class="swroll" :viewBox="`0 0 ${width} ${height}`" role="img" aria-label="melody">
+  <div class="swroll-wrap">
+  <svg class="swroll" :viewBox="`0 0 ${width} ${height}`" role="img" aria-label="melody" @mousemove="onHover" @mouseleave="hover = ''">
     <defs><linearGradient :id="glowId" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff" stop-opacity="0.1" /><stop offset="0.6" stop-color="#ffffff" stop-opacity="0.45" />
       <stop offset="1" stop-color="#fffbe8" stop-opacity="0.9" /></linearGradient></defs>
@@ -88,11 +98,15 @@ function click(n: RollNote) {
         :fill="darkTextOn(pitchDegree(n.pitch, tonic, mode)) ? theme.ink : '#fff'">{{ pitchDegree(n.pitch, tonic, mode) ?? '' }}</text>
     </g>
   </svg>
+  <div class="hover-note" aria-live="off">{{ hover }}</div>
+  </div>
 </template>
 
 <style scoped>
 .swroll { width: 100%; display: block; font-family: Helvetica, Arial, sans-serif; overflow: visible; }
 .note { cursor: pointer; }
+.hover-note { height: 14px; line-height: 14px; text-align: right; font-size: 11px; font-weight: 700; color: #1a1a1a;
+  font-family: Helvetica, Arial, sans-serif; }
 .note.lit rect { filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 4px #ffe9a8) drop-shadow(0 0 12px #ffb320); }
 .note .glow { filter: none; pointer-events: none; }
 </style>

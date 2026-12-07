@@ -22,7 +22,8 @@ Each page says what the topic is and what to listen for, and, in **From the
 research**, what researchers have found, each line naming its source (the
 full list is in the credits on the About page). Below is the example: a strip
 of the song's sections, which lights up section by section as it plays, and
-the melody as a piano roll colored by scale degree. The examples are
+the melody as a piano roll colored by scale degree (hover over it to see a
+row's note named under its right edge). The examples are
 public-domain tunes (On Top of Old Smoky, When Johnny Comes Marching Home,
 Jingle Bells with its chorus as sung today, Someday Sweetheart, Dallas Blues) or short tunes made up for the pages.
 

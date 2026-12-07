@@ -55,6 +55,8 @@ collide. The chord names run above the roll, and a song's sections above them.
 - **Build it up** brings the parts in one at a time; **Try this** changes one
   thing (another instrument, an octave, a part moved or muted).
 - **M** and **S** mute or solo a part.
+- Hover over the roll to see the note under the mouse named under the roll's
+  right edge (E5, say), and which parts are playing it.
 - Click a part's name to shade its instrument's range: pale for every note it
   can play, darker for where it sounds best. Notes outside the darker band are
   outlined, and the roll warns about any note outside the full range.
