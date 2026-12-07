@@ -26,3 +26,6 @@ playback that lights up, printing).
   rhythms and instruments, played through the same SoundFont.
 - MIDI export from any piano roll (song pages, accompaniment styles, the drum grid,
   the arrangement and orchestration rolls), to take a part into a DAW.
+- Famous drummers' styles (rock and other genres): what each one's playing is known
+  for, from verified sources only. The first notes are in notes/drumming/drummers-*.md
+  and verify-drummers-*.md; checking stopped there (December 2026).
