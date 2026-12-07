@@ -4,6 +4,8 @@ A music theory and song explorer: a Python package (src/just_fantastic/),
 a Vue web app (web/), and VitePress docs (docs/). See README.md and ARCHITECTURE.md.
 
 ## Rules
+- At the start of a session, read QUEUE.md (the local to-do list, not in git) and the
+  plans in notes/*/PLAN.md; keep QUEUE.md current as work starts, finishes or arrives.
 - `make test` (offline) must pass before committing. Tests never touch the network.
 - Network access only in src/just_fantastic/fetch.py; plugins download only through the cache,
   and nothing is downloaded twice.
