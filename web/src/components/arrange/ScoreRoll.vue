@@ -89,16 +89,21 @@ const isMuted = (name: string) => effectiveMuted.value.includes(name)
 
 // ---- playing
 const playing = computed(() => sounding.playing === props.owner)
-const spb = computed(() => (ens.value ? 60 / (spec.value.bpm ?? ens.value.bpm) : 0.5))
+const spb = computed(() => (ens.value ? (60 / (spec.value.bpm ?? ens.value.bpm)) * (ens.value.beatUnit === 8 ? 0.5 : 1) : 0.5))
 const playheadX = computed(() => {
   if (!playing.value || !ens.value || !seconds) return null
-  const t = sounding.progress % seconds
-  return (t / spb.value) * beatW.value
+  const t = (sounding.progress + offset) % seconds
+  return (t / spb.value + (ens.value.lead ?? 0)) * beatW.value
 })
 const playBeat = computed(() => (playheadX.value === null ? null : playheadX.value / beatW.value))
-async function start() {
+let offset = 0 // seconds into the piece where playing began (switching examples mid-way)
+async function start(fromBeat?: unknown) {
   if (!ens.value) return
-  seconds = await playEnsemble(props.owner, { ...spec.value, muted: effectiveMuted.value }, loop.value ? 4 : 1)
+  const from = typeof fromBeat === 'number' ? Math.max(0, (fromBeat - (ens.value.lead ?? 0)) * spb.value) : 0
+  const loops = loop.value ? 4 : 1
+  const total = await playEnsemble(props.owner, { ...spec.value, muted: effectiveMuted.value }, loops, from)
+  seconds = total / loops
+  offset = from
 }
 let restart = 0
 watch(() => [effectiveMuted.value, ens.value] as const, () => {
@@ -132,7 +137,7 @@ const families = computed(() => {
   return out
 })
 const tryText = computed(() => (tryIdx.value !== null ? ens.value?.tries[tryIdx.value]?.text ?? '' : ''))
-defineExpose({ start })
+defineExpose({ start, beat: () => playBeat.value, ready: () => !!ens.value })
 </script>
 
 <template>
@@ -159,7 +164,7 @@ defineExpose({ start })
           @click="tryIdx = tryIdx === i ? null : i">{{ t.name }}</button>
       </div>
       <p v-if="tryText" class="try-text">{{ tryText }}</p>
-      <div class="main" :class="{ staged: stage && ens.stage }">
+      <div class="main" :class="{ staged: stage && ens.stage, big: stage && (ens.stage?.seats.length ?? 0) >= 16 }">
         <div class="legend">
           <div v-for="p in ens.parts" :key="p.name" class="part" :class="{ off: isMuted(p.name), sel: selected === p.name }">
             <i :style="{ background: p.color }" />
@@ -245,6 +250,7 @@ defineExpose({ start })
 .try-text { margin: 2px 0 6px 92px; font-size: 13px; color: #c62a2f; }
 .main { display: grid; grid-template-columns: 200px 1fr; gap: 10px 38px; align-items: start; margin-top: 10px; }
 .main.staged { grid-template-columns: 200px 1fr 260px; }
+.main.staged.big { grid-template-columns: 200px 1fr 380px; }
 .legend { display: flex; flex-direction: column; gap: 4px; padding-top: 16px; }
 .part { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 3px 4px; border-radius: 6px; }
 .part.sel { background: #f2f5fd; }

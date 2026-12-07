@@ -1,7 +1,8 @@
 <!-- just_fantastic: music theory and song explorer | Copyright (C) 2026  Michael DeHaan | SPDX-License-Identifier: GPL-3.0-or-later -->
 <script setup lang="ts">
-// The Arrangement contents page, like arranging.contents_page: the heading, a
-// column of page cards per chapter, and the band playing When the Saints to hear.
+// The contents page of Arrangement or Orchestration, like arranging.contents_page:
+// the heading, a column of page cards per chapter, and an example to hear (the band
+// playing When the Saints; the orchestra playing Ode to Joy).
 import PageFrame from '../PageFrame.vue'
 import ScoreRoll from './ScoreRoll.vue'
 import type { ArrangeContents } from './arrangeData'
@@ -11,8 +12,8 @@ const emit = defineEmits<{ go: [id: string | null] }>()
 </script>
 
 <template>
-  <PageFrame landscape :title="data.title" :detail="`Arrangement (1 of ${data.total})`" print-href="/api/print/study/arrangement#page=1"
-    print-label="Print the Arrangement pages (opens the PDF)">
+  <PageFrame landscape :title="data.title" :detail="`${data.title} (1 of ${data.total})`" :print-href="`/api/print/study/${data.pdf}#page=1`"
+    :print-label="`Print the ${data.title} pages (opens the PDF)`">
     <h1>{{ data.heading }}</h1>
     <p class="intro">{{ data.intro }}</p>
     <div class="chapters">
@@ -25,8 +26,10 @@ const emit = defineEmits<{ go: [id: string | null] }>()
         </a>
       </div>
     </div>
-    <h3 class="try">A band: press play, then use Build it up</h3>
-    <ScoreRoll id="band" owner="arr:contents" title="When the Saints, a four-piece band" />
+    <template v-if="data.demo.id">
+      <h3 class="try">{{ data.demo.heading }}</h3>
+      <ScoreRoll :id="data.demo.id" :owner="`${data.section}:contents`" :title="data.demo.title" stage />
+    </template>
   </PageFrame>
 </template>
 

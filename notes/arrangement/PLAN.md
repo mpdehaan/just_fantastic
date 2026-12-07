@@ -176,3 +176,11 @@ Arrangement (bands), 13 pages, as decision 93 A asks, before Orchestration:
 - Built: "The full band" chapter (A marching band, Clear or busy, Chorus by chorus) from
   marching-band.md; a New Orleans street-band version is a possible fourth.
 - 105 B: big band goes on the ideas list; Orchestration is next.
+- 106 A: Orchestration as designed (7 chapters: the orchestra; the instruments; building
+  blocks; crescendo; arranging for orchestra; one tune, several ensembles; workshop), with
+  verify-orchestration.md's corrections. 107 A: GM string ensemble for sections, the solo
+  violin for solos and the quartet, said on the page. 108 B: all seven chapters in one go.
+- Built 2026-12-07: Orchestration, 17 pages in 7 chapters (orchestration.py), 32 examples,
+  the workshop (chorale, Ode to Joy, K. 545 for strings, wind quintet, brass quintet, full
+  orchestra, piano). Parts read from no score are labelled simplified or "written here";
+  the Mountain King build keeps one tempo so the instruments can be heard being added.

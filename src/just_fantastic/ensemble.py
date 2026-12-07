@@ -61,11 +61,17 @@ def _i(id, name, family, program, low, high, comfy, transpose=0, short="", note=
     return Instrument(id, name, family, program, low, high, comfy, transpose, short, note)
 
 
+_SECTION = "A whole section, played by General MIDI's string-ensemble sound."
+
 INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in [
     # strings
     _i("violin", "Violin", "strings", 40, 55, 100, (55, 93)),
-    _i("violin1", "Violins I", "strings", 40, 55, 100, (55, 93), short="Violin I"),
-    _i("violin2", "Violins II", "strings", 40, 55, 100, (55, 93), short="Violin II"),
+    # a whole section plays on General MIDI's string-ensemble sound (one violin sounds thin for twelve)
+    _i("violin1", "Violins I", "strings", 48, 55, 100, (55, 93), short="Violins I", note=_SECTION),
+    _i("violin2", "Violins II", "strings", 48, 55, 100, (55, 93), short="Violins II", note=_SECTION),
+    _i("violas", "Violas", "strings", 48, 48, 84, (48, 81), note=_SECTION),
+    _i("cellos", "Cellos", "strings", 48, 36, 76, (36, 69), note=_SECTION),
+    _i("basses", "Double basses", "strings", 48, 28, 59, (28, 55), transpose=-12, short="Basses", note=_SECTION),
     _i("viola", "Viola", "strings", 41, 48, 84, (48, 81)),
     _i("cello", "Cello", "strings", 42, 36, 76, (36, 69)),
     _i("bass", "Double bass", "strings", 43, 28, 59, (28, 55), transpose=-12),
@@ -87,11 +93,12 @@ INSTRUMENTS: dict[str, Instrument] = {i.id: i for i in [
     _i("horn", "Horn in F", "brass", 60, 35, 77, (41, 72), transpose=-7, short="Horn"),
     _i("trumpet", "Trumpet in B♭", "brass", 56, 52, 82, (58, 81), transpose=-2, short="Trumpet"),
     _i("trombone", "Trombone", "brass", 57, 40, 70, (40, 70)),
+    _i("bass-trombone", "Bass trombone", "brass", 57, 35, 70, (36, 65)),
     _i("tuba", "Tuba", "brass", 58, 26, 65, (29, 60)),
     # pitched percussion
     _i("timpani", "Timpani", "percussion", 47, 38, 57, (40, 56)),
-    _i("glockenspiel", "Glockenspiel", "percussion", 9, 84, 115, (84, 108), transpose=24),
-    _i("xylophone", "Xylophone", "percussion", 13, 65, 96, (71, 96), transpose=12),
+    _i("glockenspiel", "Glockenspiel", "percussion", 9, 79, 108, (79, 108), transpose=24),
+    _i("xylophone", "Xylophone", "percussion", 13, 65, 108, (65, 96), transpose=12),
     _i("bells", "Tubular bells", "percussion", 14, 60, 77, (60, 77)),
     # keyboards
     _i("piano", "Piano", "keyboards", 0, 21, 108, (36, 96)),
@@ -393,6 +400,7 @@ class Arrangement:
     credit: str = ""  # "Shaker tune, 1848", "Beethoven, 1824"
     shows_range: bool = False  # made to show notes outside the comfortable range
     layout: str = ""  # the stage map: "orchestra", "orchestra-divided", "quartet", "band", "horns", "big-band"
+    lead: float = 0.0  # beats of silence to skip at the start: a pickup that begins late in its bar
     zoom: dict = field(default_factory=dict)  # a close-up: {"parts": [...], "drums": ["kick", ...], "bar": 2, "bars": 2}
 
     @property
@@ -513,7 +521,7 @@ def events(a: Arrangement, bpm: float | None = None, muted: set[str] | None = No
     bpm = float(bpm or a.bpm)
     spb = 60.0 / bpm * (4 / a.beat_unit if a.beat_unit == 8 else 1)
     muted = muted or set()
-    total = a.beats
+    total = a.beats - a.lead
     tracks = []
     out = []
     for i, p in enumerate(a.parts):
@@ -524,7 +532,7 @@ def events(a: Arrangement, bpm: float | None = None, muted: set[str] | None = No
             continue
         for loop in range(loops):
             for j, n in enumerate(p.notes):
-                t = (_swung(n.start, a.swing) + loop * total) * spb
+                t = (_swung(n.start, a.swing) - a.lead + loop * total) * spb
                 out.append({"time": round(t, 4), "duration": round(max(0.05, n.length * spb * 0.96), 4),
                             "pitch": n.pitch, "velocity": n.velocity, "track": i, "id": f"p{i}n{j}"})
     if a.drums and with_drums and "Drums" not in muted:
@@ -564,7 +572,7 @@ def to_json(a: Arrangement) -> dict:
 
     return {
         "id": a.id, "name": a.name, "summary": a.summary, "credit": a.credit, "bpm": a.bpm,
-        "beatsPerBar": a.beats_per_bar, "beatUnit": a.beat_unit, "swing": a.swing, "beats": a.beats, "bars": a.bars,
+        "beatsPerBar": a.beats_per_bar, "beatUnit": a.beat_unit, "lead": a.lead, "swing": a.swing, "beats": a.beats, "bars": a.bars,
         "drums": a.drums, "drumVolume": a.drum_volume, "layout": a.layout, "showsRange": a.shows_range,
         "parts": [part_json(i, p) for i, p in enumerate(a.parts)],
         "layers": [{"label": label, "parts": names} for label, names in a.layers],

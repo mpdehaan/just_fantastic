@@ -38,6 +38,7 @@ export default withMermaid({
           { text: 'Drumming', link: '/guide/drumming' },
           { text: 'Drum Styles', link: '/guide/drum-styles' },
           { text: 'Arrangement', link: '/guide/arrangement' },
+          { text: 'Orchestration', link: '/guide/orchestration' },
           { text: 'Song Library', link: '/guide/library' },
           { text: 'Collections', link: '/guide/collections' },
           { text: 'The example song', link: '/guide/example-song' },

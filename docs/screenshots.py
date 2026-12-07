@@ -78,6 +78,10 @@ SHOTS = [
     ("arrangement-band", "/arrangement/the-band?part=Bass", (1440, 1000)),
     ("arrangement-workshop", "/arrangement/workshop?tune=saints&band=horns", (1440, 900)),
     ("arrangement-full-band", "/arrangement/marching-band", (1440, 1400)),
+    ("orchestration", "/orchestration", (1440, 1250)),
+    ("orchestration-statements", "/orchestration/ode-statements", (1440, 1000)),
+    ("orchestration-piano", "/orchestration/piano?example=1", (1440, 1200)),
+    ("orchestration-workshop", "/orchestration/workshop?tune=chorale&band=orchestra", (1440, 1050)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [

@@ -20,6 +20,17 @@ const ex = computed(() => props.page.examples[chosen.value])
 const roll = ref<InstanceType<typeof ScoreRoll> | null>(null)
 const owner = (i: number) => `arr:${props.page.id}:${i}`
 
+// switching examples while one plays carries on from the same place in the new one
+async function choose(i: number) {
+  if (i === chosen.value) return
+  const was = sounding.playing === owner(chosen.value) ? roll.value?.beat() ?? null : null
+  chosen.value = i
+  if (was === null) return
+  stop()
+  for (let k = 0; k < 60 && !roll.value?.ready(); k++) await new Promise((r) => setTimeout(r, 50))
+  await roll.value?.start(was)
+}
+
 async function playIt(i: number) {
   if (sounding.playing === owner(i)) { stop(); return }
   chosen.value = i
@@ -65,10 +76,10 @@ async function playIt(i: number) {
       </div>
     </div>
     <p v-if="page.note" class="note">{{ page.note }}</p>
-    <ArrangeWorkshop v-if="page.kind === 'workshop'" />
+    <ArrangeWorkshop v-if="page.kind === 'workshop'" :section="page.section" />
     <div v-else-if="page.examples.length" class="examples">
       <div v-if="page.examples.length > 1" class="choices">
-        <button v-for="(e, i) in page.examples" :key="e.label" class="choice" :class="{ on: i === chosen }" @click="chosen = i">
+        <button v-for="(e, i) in page.examples" :key="e.label" class="choice" :class="{ on: i === chosen }" @click="choose(i)">
           <PlayButton :owner="owner(i)" :label="e.label" :size="22" @click.stop @play="playIt(i)" />
           <span>{{ e.label }}</span>
         </button>

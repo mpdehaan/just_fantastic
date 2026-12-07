@@ -38,20 +38,44 @@ def _spec(data: dict) -> ar.Spec:
 
 @router.get("/arrangement")
 def contents() -> dict:
-    return ar.contents()
+    return ar.contents("arrangement")
+
+
+@router.get("/orchestration")
+def orchestration_contents() -> dict:
+    return ar.contents("orchestration")
+
+
+def _page(section: str, page_id: str) -> dict:
+    try:
+        data = ar.page_data(page_id, section)
+    except KeyError as exc:
+        raise HTTPException(404, f"no {section} page {page_id}") from exc
+    if data["section"] != section:
+        raise HTTPException(404, f"no {section} page {page_id}")
+    return data
 
 
 @router.get("/arrangement/page/{page_id}")
 def page(page_id: str) -> dict:
-    if page_id not in ar.PAGE_BY_ID:
-        raise HTTPException(404, f"no arrangement page {page_id}")
-    return ar.page_data(page_id)
+    return _page("arrangement", page_id)
+
+
+@router.get("/orchestration/page/{page_id}")
+def orchestration_page(page_id: str) -> dict:
+    return _page("orchestration", page_id)
 
 
 @router.get("/arrangement/workshop")
 def workshop() -> dict:
     """The workshop's tunes, bands and instruments."""
-    return ar.workshop_choices()
+    return ar.workshop_choices("arrangement")
+
+
+@router.get("/orchestration/workshop")
+def orchestration_workshop() -> dict:
+    """The orchestration workshop's pieces, ensembles and instruments."""
+    return ar.workshop_choices("orchestration")
 
 
 @router.post("/ensemble/arrangement")

@@ -34,36 +34,36 @@ def _s(label, x, y, match, family, w=0.12):
 
 
 _WINDS_AND_BRASS = [
-    _s("Piccolo", 0.33, 0.47, ["piccolo", "Piccolo"], "woodwinds", 0.07),
-    _s("Flutes", 0.42, 0.47, ["flute", "Flute", "Flutes"], "woodwinds", 0.09),
-    _s("Oboes", 0.55, 0.47, ["oboe", "Oboe", "Oboes"], "woodwinds", 0.09),
-    _s("English horn", 0.65, 0.47, ["english-horn", "English horn"], "woodwinds", 0.08),
-    _s("Clarinets", 0.42, 0.59, ["clarinet", "Clarinet", "Clarinets"], "woodwinds", 0.09),
-    _s("Bassoons", 0.55, 0.59, ["bassoon", "Bassoon", "Bassoons"], "woodwinds", 0.09),
-    _s("Horns", 0.24, 0.62, ["horn", "Horn", "Horns"], "brass", 0.12),
-    _s("Trumpets", 0.46, 0.74, ["trumpet", "Trumpet", "Trumpets"], "brass", 0.1),
-    _s("Trombones", 0.62, 0.74, ["trombone", "Trombone", "Trombones"], "brass", 0.1),
-    _s("Tuba", 0.76, 0.74, ["tuba", "Tuba"], "brass", 0.07),
+    _s("Piccolo", 0.28, 0.47, ["piccolo", "Piccolo"], "woodwinds", 0.07),
+    _s("Flutes", 0.41, 0.47, ["flute", "Flute", "Flutes"], "woodwinds", 0.09),
+    _s("Oboes", 0.53, 0.47, ["oboe", "Oboe", "Oboes"], "woodwinds", 0.09),
+    _s("English horn", 0.69, 0.47, ["english-horn", "English horn"], "woodwinds", 0.08),
+    _s("Clarinets", 0.39, 0.59, ["clarinet", "Clarinet", "Clarinets"], "woodwinds", 0.09),
+    _s("Bassoons", 0.565, 0.59, ["bassoon", "Bassoon", "Bassoons"], "woodwinds", 0.09),
+    _s("Horns", 0.22, 0.62, ["horn", "Horn", "Horns"], "brass", 0.12),
+    _s("Trumpets", 0.42, 0.75, ["trumpet", "Trumpet", "Trumpets"], "brass", 0.1),
+    _s("Trombones", 0.58, 0.75, ["trombone", "Trombone", "Trombones"], "brass", 0.1),
+    _s("Tuba", 0.72, 0.75, ["tuba", "Tuba"], "brass", 0.07),
     _s("Timpani", 0.5, 0.9, ["timpani", "Timpani"], "percussion", 0.12),
     _s("Percussion", 0.72, 0.9, ["glockenspiel", "xylophone", "bells", "Percussion"], "percussion", 0.12),
-    _s("Harp", 0.08, 0.42, ["harp", "Harp"], "strings", 0.07),
-    _s("Celesta", 0.08, 0.56, ["celesta", "piano", "Celesta", "Piano"], "keyboards", 0.07),
+    _s("Harp", 0.07, 0.42, ["harp", "Harp"], "strings", 0.07),
+    _s("Celesta", 0.07, 0.56, ["celesta", "piano", "Celesta", "Piano"], "keyboards", 0.07),
 ]
 
 LAYOUTS: dict[str, tuple[str, list[Seat]]] = {
     "orchestra": ("Orchestra, violins together", [
         _s("Violins I", 0.2, 0.12, ["violin1", "Violins I", "violin", "Violin", "strings", "Strings"], "strings", 0.2),
         _s("Violins II", 0.38, 0.27, ["violin2", "Violins II"], "strings", 0.15),
-        _s("Violas", 0.62, 0.27, ["viola", "Violas", "Viola"], "strings", 0.15),
-        _s("Cellos", 0.8, 0.12, ["cello", "Cellos", "Cello", "pizz"], "strings", 0.2),
-        _s("Basses", 0.9, 0.34, ["bass", "Basses", "Double bass"], "strings", 0.12),
+        _s("Violas", 0.62, 0.27, ["viola", "violas", "Violas", "Viola"], "strings", 0.15),
+        _s("Cellos", 0.8, 0.12, ["cello", "cellos", "Cellos", "Cello", "pizz"], "strings", 0.2),
+        _s("Basses", 0.9, 0.34, ["bass", "basses", "Basses", "Double bass"], "strings", 0.12),
         *_WINDS_AND_BRASS]),
     "orchestra-divided": ("Orchestra, violins left and right", [
         _s("Violins I", 0.18, 0.12, ["violin1", "Violins I", "violin", "Violin", "strings", "Strings"], "strings", 0.2),
-        _s("Cellos", 0.4, 0.22, ["cello", "Cellos", "Cello", "pizz"], "strings", 0.15),
-        _s("Violas", 0.6, 0.22, ["viola", "Violas", "Viola"], "strings", 0.15),
+        _s("Cellos", 0.4, 0.22, ["cello", "cellos", "Cellos", "Cello", "pizz"], "strings", 0.15),
+        _s("Violas", 0.6, 0.22, ["viola", "violas", "Violas", "Viola"], "strings", 0.15),
         _s("Violins II", 0.82, 0.12, ["violin2", "Violins II"], "strings", 0.2),
-        _s("Basses", 0.3, 0.36, ["bass", "Basses", "Double bass"], "strings", 0.12),
+        _s("Basses", 0.3, 0.36, ["bass", "basses", "Basses", "Double bass"], "strings", 0.12),
         *_WINDS_AND_BRASS]),
     "quartet": ("String quartet", [
         _s("Violin I", 0.2, 0.3, ["violin1", "Violin I", "Violins I", "violin", "Violin"], "strings", 0.14),
@@ -128,7 +128,7 @@ def seat_for(layout: str, part_name: str, instrument_id: str) -> Seat | None:
     if layout not in LAYOUTS:
         return None
     seats = LAYOUTS[layout][1]
-    for key in (part_name, instrument_id):
+    for key in (part_name, part_name.split(",")[0], instrument_id):
         for s in seats:
             if key in s.match:
                 return s

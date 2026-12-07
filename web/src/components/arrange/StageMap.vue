@@ -17,7 +17,7 @@ const who = computed(() => props.stage.seats.map((s) => {
 </script>
 
 <template>
-  <div class="stage" :aria-label="stage.title">
+  <div class="stage" :class="{ big: stage.seats.length >= 16 }" :aria-label="stage.title">
     <div class="floor">
       <button v-for="w in who" :key="w.seat.label" class="seat" :class="{ empty: !w.color, off: (w.part && muted.includes(w.part.name)) ||
         (w.isDrums && muted.includes('Drums')), sel: w.part && selected === w.part.name }"
@@ -39,5 +39,7 @@ const who = computed(() => props.stage.seats.map((s) => {
 .seat.empty { background: #e6e1da; color: #a09a92; cursor: default; }
 .seat.off { opacity: 0.35; }
 .seat.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.stage.big .floor { height: 290px; }
+.stage.big .seat { font-size: 10px; padding: 0 5px; min-width: 0; height: 20px; }
 .audience { text-align: center; font-size: 11px; color: #8b8d98; margin-top: 4px; }
 </style>

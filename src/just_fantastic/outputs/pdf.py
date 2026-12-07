@@ -37,10 +37,34 @@ def _gray(c):
     return colors.Color(level, level, level, alpha=getattr(c, "alpha", 1))
 
 
+def printable(text: str) -> str:
+    """``text`` in the characters the built-in PDF fonts have: a letter they lack
+    loses its accent (Dvořák prints as Dvorák), anything else they lack becomes ?."""
+    import unicodedata
+    out = []
+    for ch in text:
+        try:
+            ch.encode("cp1252")
+            out.append(ch)
+        except UnicodeEncodeError:
+            base = "".join(x for x in unicodedata.normalize("NFKD", ch) if not unicodedata.combining(x))
+            out.append(base if base and base.isascii() else "?")
+    return "".join(out)
+
+
 class NumberedCanvas(canvas.Canvas):
     """A canvas that writes "page N of M" in the lower right corner of every
     page (pages are held back until ``save`` so the total is known), leaves a
     binding gutter, and draws in grays when black-and-white is on."""
+
+    def drawString(self, x, y, text, *args, **kwargs):  # noqa: N802 (reportlab's names)
+        return super().drawString(x, y, printable(text), *args, **kwargs)
+
+    def drawRightString(self, x, y, text, *args, **kwargs):  # noqa: N802
+        return super().drawRightString(x, y, printable(text), *args, **kwargs)
+
+    def drawCentredString(self, x, y, text, *args, **kwargs):  # noqa: N802
+        return super().drawCentredString(x, y, printable(text), *args, **kwargs)
 
     def __init__(self, *args, gutter: float = BINDING_GUTTER, **kwargs):
         self._gutter = gutter

@@ -16,13 +16,15 @@ const from = computed(() => props.zoom.start)
 const to = computed(() => props.zoom.start + props.zoom.bars * props.zoom.beatsPerBar)
 let loopSeconds = 0
 const playing = computed(() => sounding.playing === props.owner)
-async function play() { loopSeconds = await playEnsembleBars(props.owner, props.spec, props.bpm, from.value, to.value, 4) }
+async function play() {
+  loopSeconds = await playEnsembleBars(props.owner, props.spec, props.bpm, from.value, to.value, 4, props.zoom.lead ?? 0, props.zoom.unit ?? 1)
+}
 onBeforeUnmount(() => { if (playing.value) stop() })
 
 // the step under the cursor, whichever player is going
 const step = computed<number | null>(() => {
   let beat: number | null = null
-  if (playing.value && loopSeconds) beat = ((sounding.progress % loopSeconds) * props.bpm) / 60
+  if (playing.value && loopSeconds) beat = ((sounding.progress % loopSeconds) * props.bpm) / 60 / (props.zoom.unit ?? 1)
   else if (sounding.playing === props.mainOwner && props.mainBeat !== null) beat = props.mainBeat - from.value
   if (beat === null || beat < 0 || beat >= to.value - from.value) return null
   return Math.floor(beat * props.zoom.perBeat)
@@ -75,7 +77,7 @@ const lit = (s: number, ids?: string[]) =>
         </div>
       </div>
     </div>
-    <p class="key"><span class="sw" /> a column where a {{ zoom.counted.toLowerCase() }} note lands on the {{ zoom.against }}</p>
+    <p v-if="zoom.together.length || zoom.summary" class="key"><span class="sw" /> a column where a {{ zoom.counted.toLowerCase() }} note lands on the {{ zoom.against }}</p>
   </div>
 </template>
 

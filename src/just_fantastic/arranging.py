@@ -773,6 +773,10 @@ def find(arr_id: str) -> Arrangement:
     if arr_id.startswith("workshop:"):
         _, tune, band = (arr_id.split(":") + ["", ""])[:3]
         return workshop(tune, band)
+    if arr_id.startswith("orch:"):
+        from just_fantastic import orchestration
+        _, piece, ensemble = (arr_id.split(":") + ["", ""])[:3]
+        return orchestration.workshop(piece, ensemble)
     return en.find(arr_id)
 
 
@@ -1020,41 +1024,90 @@ PAGES = [
                "warns when a part goes outside its instrument's range. Nothing is saved: print what you made."],
          kind="workshop"),
 ]
+@dataclass
+class Book:
+    """A section built from these pages: Arrangement here, Orchestration in
+    orchestration.py. ``path`` is its address and PDF name; ``prefix`` starts its
+    workshop's arrangement ids."""
+    key: str
+    label: str
+    heading: str
+    intro: str
+    chapters: list[tuple[str, str, str]]
+    colors: dict[str, str]
+    pages: list[Page]
+    prefix: str
+    choices: object = None  # () -> {"tunes", "bands"}: the workshop's pieces and ensembles
+    demo: tuple[str, str, str] = ("", "", "")  # the contents page's example: arrangement id, its title, a heading
+
+
+def _arrangement_choices() -> dict:
+    return {"tunes": [{"id": k, "title": t["title"], "credit": t["credit"]} for k, t in TUNES.items()],
+            "bands": [{"id": k, "title": b[0], "text": b[1]} for k, b in BANDS.items()]}
+
+
+BOOKS: dict[str, Book] = {"arrangement": Book(
+    "arrangement", LABEL, "Arranging for a band",
+    "An arrangement decides who plays what: which instrument has the tune, what the others do, and how that changes "
+    "through a song. These pages arrange two public-domain tunes, When the Saints Go Marching In and Jingle Bells, "
+    "for a band you can hear, take apart and change.", CHAPTERS, CHAPTER_COLORS, PAGES, "workshop",
+    _arrangement_choices, ("band", "When the Saints, a four-piece band", "A band: press play, then use Build it up"))}
+
+
+def book(key: str) -> Book:
+    if key == "orchestration":
+        from just_fantastic import orchestration  # noqa: F401  (registers its book)
+    return BOOKS[key]
+
+
+def book_of(page_id: str) -> Book:
+    from just_fantastic import orchestration  # noqa: F401
+    for b in BOOKS.values():
+        if any(p.id == page_id for p in b.pages):
+            return b
+    raise KeyError(page_id)
+
+
 PAGE_BY_ID = {p.id: p for p in PAGES}
 
 
 # ================================================================ for the browser
 
-def contents() -> dict:
+def contents(key: str = "arrangement") -> dict:
+    b = book(key)
     out = []
-    for key, title, blurb in CHAPTERS:
-        out.append({"key": key, "title": title, "blurb": blurb,
+    for ck, title, blurb in b.chapters:
+        out.append({"key": ck, "title": title, "blurb": blurb,
                     "pages": [{"id": p.id, "title": p.title, "summary": p.summary, "page": i + 2}
-                              for i, p in enumerate(PAGES) if p.chapter == key]})
-    return {"title": LABEL, "heading": "Arranging for a band",
-            "intro": "An arrangement decides who plays what: which instrument has the tune, what the others do, and how "
-                     "that changes through a song. These pages arrange two public-domain tunes, When the Saints Go "
-                     "Marching In and Jingle Bells, for a band you can hear, take apart and change.",
-            "chapters": out, "total": len(PAGES) + 1, "colors": CHAPTER_COLORS}
+                              for i, p in enumerate(b.pages) if p.chapter == ck]})
+    return {"title": b.label, "heading": b.heading, "intro": b.intro, "chapters": out, "total": len(b.pages) + 1,
+            "colors": b.colors, "pdf": b.key, "section": b.key,
+            "demo": {"id": b.demo[0], "title": b.demo[1], "heading": b.demo[2]}}
 
 
-def page_data(page_id: str) -> dict:
-    p = PAGE_BY_ID[page_id]
-    n = PAGES.index(p)
-    chapter = next(c for c in CHAPTERS if c[0] == p.chapter)
-    return {"id": p.id, "chapter": p.chapter, "chapterTitle": chapter[1], "color": CHAPTER_COLORS[p.chapter],
+def page_data(page_id: str, key: str | None = None) -> dict:
+    """A page of ``key``'s section (Arrangement and Orchestration both have a
+    "workshop"), or of whichever section has it."""
+    b = book(key) if key else book_of(page_id)
+    pages = b.pages
+    p = next((q for q in pages if q.id == page_id), None)
+    if p is None:
+        raise KeyError(page_id)
+    n = pages.index(p)
+    chapter = next(c for c in b.chapters if c[0] == p.chapter)
+    return {"id": p.id, "chapter": p.chapter, "chapterTitle": chapter[1], "color": b.colors[p.chapter],
             "title": p.title, "summary": p.summary, "body": p.body, "listen": p.listen, "research": p.research,
-            "kinds": [{"name": a, "text": b} for a, b in p.kinds], "kind": p.kind, "note": p.note,
+            "kinds": [{"name": a, "text": c} for a, c in p.kinds], "kind": p.kind, "note": p.note,
             "examples": [{"label": e.label, "arrangement": e.arrangement, "note": e.note} for e in p.examples],
-            "page": n + 2, "total": len(PAGES) + 1, "label": LABEL, "pdf": "arrangement",
-            "prev": PAGES[n - 1].id if n > 0 else None, "next": PAGES[n + 1].id if n + 1 < len(PAGES) else None,
-            "prevTitle": PAGES[n - 1].title if n > 0 else None,
-            "nextTitle": PAGES[n + 1].title if n + 1 < len(PAGES) else None}
+            "page": n + 2, "total": len(pages) + 1, "label": b.label, "pdf": b.key, "section": b.key,
+            "prev": pages[n - 1].id if n > 0 else None, "next": pages[n + 1].id if n + 1 < len(pages) else None,
+            "prevTitle": pages[n - 1].title if n > 0 else None,
+            "nextTitle": pages[n + 1].title if n + 1 < len(pages) else None}
 
 
-def workshop_choices() -> dict:
-    return {"tunes": [{"id": k, "title": t["title"], "credit": t["credit"]} for k, t in TUNES.items()],
-            "bands": [{"id": k, "title": b[0], "text": b[1]} for k, b in BANDS.items()],
+def workshop_choices(key: str = "arrangement") -> dict:
+    b = book(key)
+    return {**b.choices(), "prefix": b.prefix,
             "instruments": [en.instrument_json(i) for i in en.INSTRUMENTS.values()]}
 
 
@@ -1138,9 +1191,13 @@ def zoom_data(a: Arrangement) -> dict | None:
                     k += 1
             if cells:
                 rows.append({"name": name, "kind": "drum", "color": "#6B6B6B", "cells": sorted(cells.values(), key=lambda c: c["step"])})
+    if against not in DRUM_ROWS:  # against another part: where the two start a note together
+        for p in a.parts:
+            if p.name == against:
+                marks.update(round((n.start - t0) * per_beat) for n in p.notes if t0 <= n.start < t1)
     together: set[int] = set()
     lines: list[str] = []
-    against_name = DRUM_ROWS[against][0].lower()
+    against_name = DRUM_ROWS[against][0].lower() if against in DRUM_ROWS else against.lower()
     for i, p in enumerate(a.parts):
         if p.name not in z.get("parts", []):
             continue
@@ -1166,14 +1223,14 @@ def zoom_data(a: Arrangement) -> dict | None:
         on = [c for c in cells if c["step"] in marks]
         if marks and p.name == z["parts"][0]:
             together.update(c["step"] for c in on)
-            what = "chords" if p.role == "harmony" else "notes" if p.role in ("bass", "riff") else "hits"
+            what = "chords" if p.role == "harmony" else "hits" if p.role in ("beat", "horns") else "notes"
             who = what if p.name.lower() == what else f"{p.name.lower()} {what}"
             lines.append(f"{len(on)} of {len(cells)} {who} land on the {against_name}.")
         ps = [q for c in cells for q in c["pitches"]] or [60]
         rows.append({"name": p.name, "kind": "part", "color": PART_COLORS[i % len(PART_COLORS)], "cells": cells,
                      "lo": min(ps), "hi": max(ps)})
     counts = ["1", "trip", "let"] if triplets else ["1", "e", "&", "a"]
-    return {"bar": first, "bars": count, "steps": steps, "perBeat": per_beat, "beatsPerBar": a.beats_per_bar,
+    return {"lead": a.lead, "unit": 0.5 if a.beat_unit == 8 else 1, "bar": first, "bars": count, "steps": steps, "perBeat": per_beat, "beatsPerBar": a.beats_per_bar,
             "start": t0, "rows": rows, "together": sorted(together), "summary": " ".join(lines), "against": against_name,
             "counted": z["parts"][0],
             "counting": [str(b % a.beats_per_bar + 1) if k == 0 else counts[k]
@@ -1268,20 +1325,24 @@ def draw_roll(c, a: Arrangement, x: float, top: float, width: float, height: flo
                 if t < beats:
                     c.rect(rx + t * bw, roll_top - roll_h - drum_h + 1, max(0.6, bw / 4), drum_h - 3, stroke=0, fill=1)
     ly = top - chord_h - 4
+    need = sum(17 if en.INSTRUMENTS[p.instrument].label() != p.name else 11 for p in a.parts)
+    room = roll_h + drum_h - (12 if a.drums else 0)
+    tight = need > room  # many parts on a short roll: names only, closer together
+    step = min(11.0, room / max(1, len(a.parts))) if tight else 11.0
     for i, p in enumerate(a.parts):
         col = PART_COLORS[i % len(PART_COLORS)]
         c.setFillColor(_hex(col))
-        c.roundRect(x, ly - 6, 7, 7, 1.5, stroke=0, fill=1)
-        c.setFont("Helvetica-Bold", 7)
+        c.roundRect(x, ly - 6, 7 if not tight else 6, 7 if not tight else 6, 1.5, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 7 if not tight else min(7, step - 0.8))
         c.setFillColor(INK)
         c.drawString(x + 10, ly - 5, p.name)
         c.setFont("Helvetica", 6)
         c.setFillColor(MUTED)
         inst = en.INSTRUMENTS[p.instrument]
-        if inst.label() != p.name:
+        if inst.label() != p.name and not tight:
             c.drawString(x + 10, ly - 12, inst.label())
             ly -= 6
-        ly -= 11
+        ly -= step
     if a.drums:
         c.setFont("Helvetica-Bold", 7)
         c.setFillColor(INK)
@@ -1370,7 +1431,7 @@ def draw_stage(c, layout: str, a: Arrangement | None, x: float, top: float, widt
             used["Drums"] = "#6B6B6B"
     for s in seats:
         sx = x + s.x * width
-        sy = top - height + (1 - s.y) * height * 0.86 + height * 0.04  # the back of the stage at the top
+        sy = top - height + s.y * height * 0.86 + height * 0.08  # the front nearest the audience, as on screen
         w = s.w * width
         col = used.get(s.label)
         c.setFillColor(_mix(col, 0.85) if col else _mix("#8B8D98", 0.25))
@@ -1380,17 +1441,18 @@ def draw_stage(c, layout: str, a: Arrangement | None, x: float, top: float, widt
         c.drawCentredString(sx, sy - 2.4, s.label)
 
 
-def page_pdf(c, p: Page, number: int, total: int) -> None:
+def page_pdf(c, p: Page, number: int, total: int, b: Book | None = None) -> None:
     """A page as in the app: words and listening on the left, In a word and From the
     research on the right, the first example's roll across the bottom."""
-    y = draw_page_header(c, p.title, page_count_label(LABEL, number, total))
+    b = b or BOOKS["arrangement"]
+    y = draw_page_header(c, p.title, page_count_label(b.label, number, total))
     gap = 22
     col_w = (PAGE_W - 2 * MARGIN - gap) / 2
     right_x = MARGIN + col_w + gap
-    color = CHAPTER_COLORS[p.chapter]
+    color = b.colors[p.chapter]
     c.setFillColor(_hex(color))
     c.setFont("Helvetica-Bold", 7.5)
-    c.drawString(MARGIN, y - 2, dict((k, t) for k, t, _ in CHAPTERS)[p.chapter].upper())
+    c.drawString(MARGIN, y - 2, dict((k, t) for k, t, _ in b.chapters)[p.chapter].upper())
     c.setFont("Helvetica-Bold", 21)
     c.setFillColor(INK)
     c.drawString(MARGIN, y - 24, p.title)
@@ -1430,35 +1492,39 @@ def page_pdf(c, p: Page, number: int, total: int) -> None:
     a = find(e.arrangement)
     band = max(170.0, min(290.0, min(ty, ry) - MARGIN - 30))
     label = e.label + (f": {len(p.examples)} examples in the app" if len(p.examples) > 1 else "")
+    roll_w = PAGE_W - 2 * MARGIN
     if p.kind == "stage" and a.layout:
         stage_w = 210
         if ry - 130 > MARGIN + band:
             draw_stage(c, a.layout, a, right_x, ry - 4, min(col_w, stage_w * 1.6), 112)
-        else:
-            band = 150.0
+        else:  # no room above: the stage beside the roll
+            stage_w = 250
+            roll_w -= stage_w + 16
+            draw_stage(c, a.layout, a, PAGE_W - MARGIN - stage_w, MARGIN + band - 16, stage_w, min(150.0, band - 40))
     if a.zoom:
         zoom_h = 26 + 14 * len(a.zoom.get("drums", [])) + 44 * len(a.zoom.get("parts", []))
         draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 16 - zoom_h, title=label)
         draw_zoom(c, a, MARGIN + 92, MARGIN + zoom_h, PAGE_W - 2 * MARGIN - 92)
     else:
-        draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 10, title=label)
+        draw_roll(c, a, MARGIN, MARGIN + band, roll_w, band - 10, title=label)
     if p.note:
         _wrap(c, p.note, MARGIN, MARGIN - 4, PAGE_W - 2 * MARGIN, "Helvetica-Oblique", 7, color=MUTED)
 
 
-def contents_page(c, total: int) -> None:
-    data = contents()
-    y = draw_page_header(c, data["title"], page_count_label(LABEL, 1, total))
+def contents_page(c, total: int, b: Book | None = None) -> None:
+    b = b or BOOKS["arrangement"]
+    data = contents(b.key)
+    y = draw_page_header(c, data["title"], page_count_label(b.label, 1, total))
     c.setFont("Helvetica-Bold", 24)
     c.setFillColor(INK)
     c.drawString(MARGIN, y - 10, data["heading"])
     ty = _wrap(c, data["intro"], MARGIN, y - 32, 640, size=10, color=MUTED) - 12
-    cols = len(CHAPTERS)
+    cols = len(b.chapters)
     gap = 10
     cw = (PAGE_W - 2 * MARGIN - gap * (cols - 1)) / cols
     for i, ch in enumerate(data["chapters"]):
         cx = MARGIN + i * (cw + gap)
-        c.setFillColor(_hex(CHAPTER_COLORS[ch["key"]]))
+        c.setFillColor(_hex(b.colors[ch["key"]]))
         c.roundRect(cx, ty - 4, cw, 4, 2, stroke=0, fill=1)
         py = _wrap(c, ch["title"], cx, ty - 20, cw, "Helvetica-Bold", 10.5) - 2
         py = _wrap(c, ch["blurb"], cx, py, cw, size=7.4, color=MUTED) - 6
@@ -1470,16 +1536,25 @@ def contents_page(c, total: int) -> None:
             py -= 13
 
 
-def write_arrangement(path: Path) -> int:
+def write_book(path: Path, key: str) -> int:
+    b = book(key)
     c = NumberedCanvas(str(path), pagesize=(PAGE_W, PAGE_H))
-    c.setTitle(LABEL)
-    total = len(PAGES) + 1
-    contents_page(c, total)
-    for i, p in enumerate(PAGES):
+    c.setTitle(b.label)
+    total = len(b.pages) + 1
+    contents_page(c, total, b)
+    for i, p in enumerate(b.pages):
         c.showPage()
-        page_pdf(c, p, i + 2, total)
+        page_pdf(c, p, i + 2, total, b)
     c.save()
     return total
+
+
+def write_arrangement(path: Path) -> int:
+    return write_book(path, "arrangement")
+
+
+def write_orchestration(path: Path) -> int:
+    return write_book(path, "orchestration")
 
 
 def write_spec_pdf(spec: Spec, path: Path, title: str = "") -> None:

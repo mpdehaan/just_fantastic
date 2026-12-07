@@ -92,7 +92,7 @@ def get_scales() -> dict:
 STUDY_PDFS = {"scales": "scales", "chords": "chords", "circle": "circle", "circle-poster": "circle-poster",
               "circle-chords": "circle-chords", "circle-progressions": "circle-progressions",
               "songwriting": "songwriting", "drumming": "drumming",
-              "arrangement": "arrangement"}
+              "arrangement": "arrangement", "orchestration": "orchestration"}
 
 
 def study_pdf(name: str, out_dir: Path) -> Path:

@@ -317,7 +317,7 @@ is the model the others follow. `DrumStylesView.vue` routes the overview
 (`DrumStylesOverview.vue`), a sheet's contents (`DrumStyleContents.vue`) and its pages. The drum kit is the
 sounds panel's Drums tab (a GS program on channel 10, remembered).
 `ensemble.py` is the model for music in several parts, shared by the Arrangement
-section (and the Orchestration section to come): `INSTRUMENTS` (family, General MIDI
+and Orchestration sections: `INSTRUMENTS` (family, General MIDI
 program, full and best range as sounding MIDI numbers, transposition; the ranges
 follow the checked table in `notes/arrangement/verify-arrangement.md`), notes in a
 short text notation (`notes`: `C4:1 [C4 E4 G4]:2 r:.5`), chord symbols and voicings,
@@ -338,7 +338,16 @@ as `workshop:<tune>:<band>`), and `arrangement.pdf` (each page's first example a
 roll). What's on screen travels as a small `Spec` (an id, a Try this, the
 workshop's instruments, octaves and mutes); `server/arrange_api.py` serves the
 pages, an arrangement as the screen shows it, its notes (`/api/ensemble/events`)
-and a print of it (`/api/print/ensemble?spec=`). `web/src/components/arrange/`
+and a print of it (`/api/print/ensemble?spec=`). The page machinery serves both sections from a `Book`
+(`arranging.BOOKS`: label, chapters, pages, the workshop's id prefix and choices, the contents page's example);
+`orchestration.py` registers its book: the pieces (Ode to Joy, Eine kleine Nachtmusik, The Swan, Morning Mood, the
+Largo, the Mountain King from `notes/arrangement/excerpts.md`; a Bach chorale, K. 545 and K. 458 from the score
+library's public-domain scores), the arrangements, the pages, and the workshop (`orch:<piece>:<ensemble>`: each voice
+moved by octaves only where its instrument can't reach it). A whole string section is a `violin1`/`violin2`/`violas`/
+`cellos`/`basses` instrument on General MIDI's string-ensemble program; solos use the solo programs. An arrangement's
+`lead` skips the silent start of a pickup bar, and 6/8 counts beats in eighths (`beat_unit` 8).
+`ArrangementView.vue` serves `/arrangement` and `/orchestration` (its `section` prop), and `orchestration.pdf` is
+written by `write_book`. `web/src/components/arrange/`
 draws them: `ScoreRoll.vue` (every part on one pitch axis, legend with mute, solo,
 instrument and octave, the selected instrument's range shaded, playhead and lit
 notes) and `StageMap.vue`. The sound engine's `playTracks` puts each part on its

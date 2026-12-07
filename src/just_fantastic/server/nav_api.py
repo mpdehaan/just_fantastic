@@ -104,11 +104,12 @@ def _drum_styles() -> list:
     return out
 
 
-def _arrangement() -> list:
+def _arrangement(section: str = "arrangement") -> list:
     from just_fantastic import arranging as ar
-    out = [node("Contents", "/arrangement")]
-    for key, title, _ in ar.CHAPTERS:
-        pages = [node(p.title, f"/arrangement/{p.id}") for p in ar.PAGES if p.chapter == key]
+    b = ar.book(section)
+    out = [node("Contents", f"/{section}")]
+    for key, title, _ in b.chapters:
+        pages = [node(p.title, f"/{section}/{p.id}") for p in b.pages if p.chapter == key]
         out.append(node(title, None, pages) if len(pages) > 1 else pages[0])
     return out
 
@@ -140,6 +141,8 @@ def _sections() -> list:
         {"id": "drumming", "title": "Drumming", "to": "/drumming", "children": _drumming()},
         {"id": "drum-styles", "title": "Drum Styles", "to": "/drum-styles", "children": _drum_styles()},
         {"id": "arrangement", "title": "Arrangement", "to": "/arrangement", "children": _arrangement()},
+        {"id": "orchestration", "title": "Orchestration", "to": "/orchestration",
+         "children": _arrangement("orchestration")},
     ]
 
 
