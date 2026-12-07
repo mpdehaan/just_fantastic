@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isNoteLit, playTracks, sounding, stop } from '../../audio/engine'
 import PlayButton from '../PlayButton.vue'
 import StageMap from './StageMap.vue'
+import ZoomGrid from './ZoomGrid.vue'
 import { fetchEnsemble, pitchName, playEnsemble, printEnsemble, type Ensemble, type EnsemblePart, type Instrument,
   type Spec } from './arrangeData'
 
@@ -94,6 +95,7 @@ const playheadX = computed(() => {
   const t = sounding.progress % seconds
   return (t / spb.value) * beatW.value
 })
+const playBeat = computed(() => (playheadX.value === null ? null : playheadX.value / beatW.value))
 async function start() {
   if (!ens.value) return
   seconds = await playEnsemble(props.owner, { ...spec.value, muted: effectiveMuted.value }, loop.value ? 4 : 1)
@@ -212,6 +214,8 @@ defineExpose({ start })
         <StageMap v-if="stage && ens.stage" :stage="ens.stage" :parts="ens.parts" :drums="!!ens.drums" :muted="effectiveMuted"
           :selected="selected" @seat="audition" />
       </div>
+      <ZoomGrid v-if="ens.zoom" :zoom="ens.zoom" :spec="{ ...spec, muted: effectiveMuted }" :owner="`${owner}:zoom`"
+        :bpm="spec.bpm ?? ens.bpm" :main-owner="owner" :main-beat="playBeat" />
       <p v-if="sel" class="range-note">
         <b :style="{ color: sel.color }">{{ sel.instrument.name }}</b>: plays {{ pitchName(sel.instrument.low) }}–{{ pitchName(sel.instrument.high) }},
         sounds best {{ pitchName(sel.instrument.comfy[0]) }}–{{ pitchName(sel.instrument.comfy[1]) }} (the darker band).

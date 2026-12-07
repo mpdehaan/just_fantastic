@@ -296,11 +296,13 @@ BASS_WALK = _arr("bass-walking", "Walking bass", [
 _KICK = [(0, 1.5), (2, 0.5), (2.5, 1.5)]  # the rock beat's kick: 1, 3 and the "and" of 3
 BASS_LOCKED = _bass_example("bass-with-kick", "Bass with the kick", "rhythm",
                             "The bass plays where the kick drum plays: one sound, low and solid.",
-                            drums="rock-eighths", bpm=116, bass_kw={"rhythm": _KICK})
+                            drums="rock-eighths", bpm=116, bass_kw={"rhythm": _KICK},
+                            zoom={"parts": ["Bass"], "drums": ["kick", "snare"], "bar": 2, "bars": 2})
 BASS_AGAINST = _bass_example("bass-against-kick", "Bass against the kick", "rhythm",
                              "The bass plays between the kicks: busier, and the low end blurs.",
                              drums="rock-eighths", bpm=116,
-                             bass_kw={"rhythm": [(1, 0.5), (1.5, 0.5), (3, 0.5), (3.5, 0.5)]})
+                             bass_kw={"rhythm": [(1, 0.5), (1.5, 0.5), (3, 0.5), (3.5, 0.5)]},
+                             zoom={"parts": ["Bass"], "drums": ["kick", "snare"], "bar": 2, "bars": 2})
 
 # ---- chords
 
@@ -762,9 +764,71 @@ def resolve(spec: Spec) -> Arrangement:
     return a
 
 
+DRUM_ROWS = {"kick": ("Kick", (35, 36)), "snare": ("Snare", (37, 38, 40)), "hat": ("Hi-hat", (42, 44, 46)),
+             "ride": ("Ride", (51, 53, 59))}
+
+
+def zoom_data(a: Arrangement) -> dict | None:
+    """A close-up of a few bars on a step grid (a column per sixteenth): the drum rows
+    asked for and the parts asked for, so you can see where they line up. ``together``
+    lists the steps where a part's note starts on a kick."""
+    z = a.zoom
+    if not z:
+        return None
+    from just_fantastic import drums as dr
+    per_beat = 4
+    first, count = int(z.get("bar", 2)), int(z.get("bars", 2))
+    t0, t1 = (first - 1) * a.beats_per_bar, (first - 1 + count) * a.beats_per_bar
+    steps = count * a.beats_per_bar * per_beat
+    rows = []
+    kick_steps: set[int] = set()
+    if a.drums:
+        g = dr.find(a.drums)
+        loop = g.bars * g.beats
+        for key in z.get("drums", []):
+            name, notes = DRUM_ROWS[key]
+            cells = []
+            for h in g.hits:
+                if h.note not in notes:
+                    continue
+                beat = h.step * g.beats / g.steps
+                k = 0
+                while k * loop + beat < t1:
+                    t = k * loop + beat
+                    if t >= t0:
+                        step = round((t - t0) * per_beat)
+                        cells.append({"step": step, "len": 1, "velocity": h.velocity})
+                        if key == "kick":
+                            kick_steps.add(step)
+                    k += 1
+            rows.append({"name": name, "kind": "drum", "color": "#6B6B6B", "cells": sorted(cells, key=lambda c: c["step"])})
+    together: set[int] = set()
+    lines: list[str] = []
+    for i, p in enumerate(a.parts):
+        if p.name not in z.get("parts", []):
+            continue
+        cells = []
+        for j, n in enumerate(p.notes):
+            if t0 <= n.start < t1:
+                step = round((n.start - t0) * per_beat)
+                cells.append({"step": step, "len": max(1, round(min(n.length, t1 - n.start) * per_beat)),
+                              "velocity": n.velocity, "pitch": en.pitch_name(n.pitch), "id": f"p{i}n{j}"})
+        on = [c for c in cells if c["step"] in kick_steps]
+        together.update(c["step"] for c in on)
+        if kick_steps:
+            lines.append(f"{len(on)} of {len(cells)} {p.name.lower()} notes land on a kick.")
+        rows.append({"name": p.name, "kind": "part", "color": PART_COLORS[i % len(PART_COLORS)], "cells": cells})
+    counts = ["1", "e", "&", "a"]
+    return {"bar": first, "bars": count, "steps": steps, "perBeat": per_beat, "beatsPerBar": a.beats_per_bar,
+            "start": t0, "rows": rows, "together": sorted(together), "summary": " ".join(lines),
+            "counting": [str(b % a.beats_per_bar + 1) if k == 0 else counts[k]
+                         for b in range(count * a.beats_per_bar) for k in range(per_beat)]}
+
+
 def arrangement_json(spec: Spec) -> dict:
     a = resolve(spec)
     data = en.to_json(a)
+    data["zoom"] = zoom_data(a)
     for i, p in enumerate(data["parts"]):
         p["color"] = PART_COLORS[i % len(PART_COLORS)]
     data["chords"] = [list(c) for c in a.chords]
@@ -870,6 +934,60 @@ def draw_roll(c, a: Arrangement, x: float, top: float, width: float, height: flo
     return roll_top - roll_h - drum_h - 4
 
 
+def draw_zoom(c, a: Arrangement, x: float, top: float, width: float) -> float:
+    """The close-up as on screen: a step grid of two bars, the drum rows and the
+    parts that lock with them, the columns where a note lands on a kick shaded.
+    Returns the y below it."""
+    z = zoom_data(a)
+    if not z:
+        return top
+    c.setFont("Helvetica-Bold", 8.5)
+    c.setFillColor(INK)
+    c.drawString(x, top - 2, f"Close up: bars {z['bar']}–{z['bar'] + z['bars'] - 1}")
+    c.setFont("Helvetica", 7.6)
+    c.setFillColor(MUTED)
+    c.drawString(x + 112, top - 2, z["summary"])
+    name_w, row_h = 70, 13
+    gx, gw = x + name_w, width - name_w
+    step_w = gw / z["steps"]
+    y = top - 14
+    c.setFont("Helvetica", 6.4)
+    for s_, label in enumerate(z["counting"]):
+        c.setFillColor(INK if s_ % z["perBeat"] == 0 else MUTED)
+        c.drawCentredString(gx + (s_ + 0.5) * step_w, y - 6, label)
+    y -= 10
+    grid_top = y
+    both = set(z["together"])
+    for i, r in enumerate(z["rows"]):
+        ry = y - row_h
+        c.setFillColor(_hex("#F6F6F3" if i % 2 else "#FBFBF9"))
+        c.rect(gx, ry, gw, row_h, stroke=0, fill=1)
+        for s_ in both:
+            c.setFillColor(_hex("#FCEBC8"))
+            c.rect(gx + s_ * step_w, ry, step_w, row_h, stroke=0, fill=1)
+        c.setFillColor(_hex(r["color"]))
+        c.rect(x, ry + row_h / 2 - 3, 6, 6, stroke=0, fill=1)
+        c.setFillColor(INK)
+        c.setFont("Helvetica-Bold", 7.4)
+        c.drawString(x + 10, ry + row_h / 2 - 2.5, r["name"])
+        for cell in r["cells"]:
+            c.setFillColor(_hex(r["color"]))
+            c.roundRect(gx + cell["step"] * step_w + 1, ry + 2, cell["len"] * step_w - 2, row_h - 4, 2, stroke=0, fill=1)
+            if cell.get("pitch") and cell["len"] * step_w > 12:
+                c.setFillColor(_hex("#FFFFFF"))
+                c.setFont("Helvetica-Bold", 6)
+                c.drawCentredString(gx + (cell["step"] + cell["len"] / 2) * step_w, ry + row_h / 2 - 2,
+                                    cell["pitch"].rstrip("0123456789-"))
+        y = ry - 1
+    for s_ in range(z["steps"] + 1):
+        bar = s_ % (z["perBeat"] * z["beatsPerBar"]) == 0
+        beat = s_ % z["perBeat"] == 0
+        c.setStrokeColor(_hex("#1A1A1A" if bar else "#C8C8C4" if beat else "#ECECEA"))
+        c.setLineWidth(1.2 if bar else 0.5)
+        c.line(gx + s_ * step_w, grid_top, gx + s_ * step_w, y + 1)
+    return y - 4
+
+
 def draw_stage(c, layout: str, a: Arrangement | None, x: float, top: float, width: float, height: float) -> None:
     from just_fantastic.stages import LAYOUTS, seat_for
     title, seats = LAYOUTS[layout]
@@ -954,7 +1072,12 @@ def page_pdf(c, p: Page, number: int, total: int) -> None:
             draw_stage(c, a.layout, a, right_x, ry - 4, min(col_w, stage_w * 1.6), 112)
         else:
             band = 150.0
-    draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 10, title=label)
+    if a.zoom:
+        zoom_h = 26 + 14 * (len(a.zoom.get("drums", [])) + len(a.zoom.get("parts", [])))
+        draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 16 - zoom_h, title=label)
+        draw_zoom(c, a, MARGIN + 92, MARGIN + zoom_h, PAGE_W - 2 * MARGIN - 92)
+    else:
+        draw_roll(c, a, MARGIN, MARGIN + band, PAGE_W - 2 * MARGIN, band - 10, title=label)
     if p.note:
         _wrap(c, p.note, MARGIN, MARGIN - 4, PAGE_W - 2 * MARGIN, "Helvetica-Oblique", 7, color=MUTED)
 

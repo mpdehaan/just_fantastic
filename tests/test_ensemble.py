@@ -165,3 +165,15 @@ def test_backgrounds_and_the_countermelody_never_clash_with_the_tune():
     for line in (ar.HORN_TOP, ar.HORN_MID, ar.HORN_LOW, ar.SAINTS_COUNTER):
         for n in line:
             assert not ar.clashes(n.pitch, ar.SAINTS_MEL, n.start, n.start + n.length), n
+
+
+def test_the_close_up_shows_the_bass_with_and_against_the_kick():
+    with_ = ar.zoom_data(ar.find("bass-with-kick"))
+    against = ar.zoom_data(ar.find("bass-against-kick"))
+    for z in (with_, against):
+        assert [r["name"] for r in z["rows"]] == ["Kick", "Snare", "Bass"]
+        assert len(z["counting"]) == z["steps"] == 32
+    kicks = {c["step"] for c in with_["rows"][0]["cells"]}
+    assert {c["step"] for c in with_["rows"][2]["cells"]} == kicks == set(with_["together"])
+    assert against["together"] == [] and "0 of" in against["summary"]
+    assert ar.zoom_data(ar.find("band")) is None

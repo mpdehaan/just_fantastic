@@ -361,6 +361,7 @@ class Arrangement:
     credit: str = ""  # "Shaker tune, 1848", "Beethoven, 1824"
     shows_range: bool = False  # made to show notes outside the comfortable range
     layout: str = ""  # the stage map: "orchestra", "orchestra-divided", "quartet", "band", "horns", "big-band"
+    zoom: dict = field(default_factory=dict)  # a close-up: {"parts": [...], "drums": ["kick", ...], "bar": 2, "bars": 2}
 
     @property
     def beats(self) -> float:

@@ -20,8 +20,12 @@ export interface Ensemble {
   id: string; name: string; summary: string; credit: string; bpm: number; beatsPerBar: number; beats: number; bars: number
   drums: string; layout: string; parts: EnsemblePart[]; layers: { label: string; parts: string[] }[]; tries: EnsembleTry[]
   sections: { name: string; bar: number; bars: number; text: string }[]; chords: [number, number, string][]
-  problems: string[]; strained: string[]; stage?: Stage
+  problems: string[]; strained: string[]; stage?: Stage; zoom?: Zoom | null
 }
+export interface ZoomCell { step: number; len: number; velocity: number; pitch?: string; id?: string }
+export interface ZoomRow { name: string; kind: 'drum' | 'part'; color: string; cells: ZoomCell[] }
+export interface Zoom { bar: number; bars: number; steps: number; perBeat: number; beatsPerBar: number; start: number
+  rows: ZoomRow[]; together: number[]; summary: string; counting: string[] }
 export interface Spec { id: string; try?: number | null; instruments?: Record<string, string>; octaves?: Record<string, number>
   muted?: string[]; bpm?: number | null }
 export interface ArrangeExample { label: string; arrangement: string; note: string }
@@ -47,6 +51,18 @@ export async function playEnsemble(owner: string, spec: Spec, loops = 1): Promis
   const r = await postJSON<{ tracks: Track[]; events: NoteEvent[]; seconds: number }>('/api/ensemble/events', { ...spec, loops })
   await playTracks(owner, r.tracks, r.events)
   return r.seconds
+}
+
+/** Play only the bars ``from``..``to`` (in beats) of what's on screen, ``times`` over;
+ *  returns the length of one time through, in seconds. */
+export async function playEnsembleBars(owner: string, spec: Spec, bpm: number, from: number, to: number, times = 4): Promise<number> {
+  const r = await postJSON<{ tracks: Track[]; events: NoteEvent[]; seconds: number }>('/api/ensemble/events', { ...spec, loops: 1 })
+  const spb = 60 / bpm, t0 = from * spb, len = (to - from) * spb
+  const inside = r.events.filter((e) => e.time >= t0 - 1e-6 && e.time < t0 + len - 1e-6)
+  const events: NoteEvent[] = []
+  for (let k = 0; k < times; k++) for (const e of inside) events.push({ ...e, time: e.time - t0 + k * len })
+  await playTracks(owner, r.tracks, events)
+  return len
 }
 
 /** Open what's on screen as a PDF. */
