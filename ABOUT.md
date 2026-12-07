@@ -51,8 +51,9 @@ keeps its own license:
 
 ### The Songwriting examples
 
-The public-domain tunes on the Songwriting pages (Amazing Grace, When Johnny
-Comes Marching Home, Jingle Bells, Someday Sweetheart and Dallas Blues) come
+The public-domain tunes on the Songwriting pages (On Top of Old Smoky, When
+Johnny Comes Marching Home, Jingle Bells with its chorus as sung today,
+Someday Sweetheart and Dallas Blues) come
 from the lead sheets of [The Public Domain Song Anthology](https://doi.org/10.32881/book2)
 (David Berger and Chuck Israels, CC0). The other examples were made up for the pages.
 
@@ -130,5 +131,4 @@ author-hosted or publisher pages.
 - Jack Perricone, *Melody in Songwriting* (Berklee Press, 2000). [Publisher](https://www.halleonard.com/product/50449419/melody-in-songwriting)
 - David Temperley, "Syncopation in Rock: A Perceptual Perspective," *Popular Music* 18.1 (1999), 19–40. [Author's copy](https://davidtemperley.com/wp-content/uploads/2015/11/temperley-pm99.pdf)
 - Ivan Tan, Ethan Lustig and David Temperley, "Anticipatory Syncopation in Rock: A Corpus Study," *Music Perception* 36.4 (2019). [Author's copy](https://davidtemperley.com/wp-content/uploads/2019/04/tan-lustig-temperley.pdf)
-- Bruce Hayes, "Textsetting as Constraint Conflict," in *Towards a Typology of Poetic Forms* (John Benjamins, 2009). [Author's copy](https://brucehayes.org/Textsetting)
-- John Halle and Fred Lerdahl, "A Generative Textsetting Model," *Current Musicology* 55 (1993), 3–23.
+- Bruce Hayes, "Textsetting as Constraint Conflict," in *Towards a Typology of Poetic Forms* (John Benjamins, 2009), which reports the Halle and Lerdahl textsetting model as John Halle restated it in 1999. [Author's copy](https://brucehayes.org/Textsetting)

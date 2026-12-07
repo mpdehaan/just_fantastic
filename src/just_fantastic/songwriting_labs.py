@@ -21,8 +21,8 @@ the labs offer, and how they are described, follows the research notes behind
 the section (motive and sentence: Schoenberg 1967, Caplin 1998; decoration of a
 structural line: Everett 2004, Nobile 2011; expectation: Temperley 2008;
 stock figures: van der Merwe 1989, Biamonte 2010, Titon 1977; setting words:
-Pattison, Halle and Lerdahl 1993 as reported by Hayes, Tan, Lustig and
-Temperley 2019).
+Pattison, the Halle and Lerdahl model as Halle restated it in 1999 and Hayes
+reports it, Tan, Lustig and Temperley 2019).
 """
 
 from __future__ import annotations
@@ -646,7 +646,8 @@ def set_words(sylls: list[dict], pace: str = "auto", sixteenths: bool = False, p
     """Place a line's syllables on a 16-slot-per-bar grid (one or two bars of 4/4):
     stresses on the strong beats, the unstressed ones filling in just before the
     next stress, unstressed syllables before the first stress as a pickup (after
-    Halle and Lerdahl's procedure, as Hayes reports it); then an optional push (a
+    the Halle and Lerdahl procedure as Halle restated it in 1999, reported by
+    Hayes); then an optional push (a
     stress arriving early, as in Tan, Lustig and Temperley 2019); then the notes:
     the last stress lands on the goal degree, approached by step or by leap.
 

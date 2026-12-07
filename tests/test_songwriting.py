@@ -179,6 +179,10 @@ def test_the_public_domain_examples_have_the_forms_the_pages_say():
     assert [s[1] for s in aaba.sections] == ["a", "a", "b", "a"] and aaba.length() == 128
     bridge = [c for c in aaba.chords if 88 <= c[0] < 96]  # the bridge's last bars end on the dominant
     assert bridge[-1][2] == "G7"
+    smoky = sw.demo("old-smoky")  # strophic: two stanzas, the same tune note for note
+    first = [(round(t, 2), p) for t, _, p, _ in smoky.melody if t < 48]
+    second = [(round(t - 48, 2), p) for t, _, p, _ in smoky.melody if t >= 48]
+    assert first == second and len(first) > 20 and [s[1] for s in smoky.sections] == ["strophe", "strophe"]
     johnny = sw.demo("johnny")
     assert johnny.sections[0][1] == "refrain" and johnny.sections[-1][1] == "refrain"
     assert [s[1] for s in sw.demo("jingle-bells").sections] == ["verse", "chorus"]

@@ -173,10 +173,10 @@ def _blocks(demo: Demo, blocks) -> Demo:
 def demo(demo_id: str) -> Demo:
     """A demo by id: a public-domain tune, or parts of the made-up song."""
     v, p, c, b, solo, riff = (_song_part(n) for n in ("verse", "prechorus", "chorus", "bridge", "solo", "riff"))
-    if demo_id == "amazing-grace":
-        part = _tune("amazing-grace")
-        d = Demo("Amazing Grace", 84, 3, tune="Amazing Grace (hymn), two stanzas")
-        return d.add(part, "Stanza 1", "strophe").add(part, "Stanza 2", "strophe")
+    if demo_id == "old-smoky":
+        d = Demo("On Top of Old Smoky", 132, 3, tune="On Top of Old Smoky (Appalachian folk song), two stanzas")
+        return (d.add(_tune("old-smoky", 0, 48), "Stanza 1: On top of old Smoky…", "strophe")
+                .add(_tune("old-smoky", 48, 96), "Stanza 2: Now, courtin's a pleasure…", "strophe"))
     if demo_id == "johnny":
         d = Demo("When Johnny Comes Marching Home", 132, 3, mode="minor",
                  tune="When Johnny Comes Marching Home (1863), one verse")
@@ -187,10 +187,10 @@ def demo(demo_id: str) -> Demo:
                            ("The men will cheer … and we'll all feel gay", "verse", 26.5, 43.5),
                            ("When Johnny comes marching home", "refrain", 43.5, 50.5)])
     if demo_id == "jingle-bells":
-        d = Demo("Jingle Bells", 132, 2, tune="Jingle Bells (1857), verse and chorus")
+        d = Demo("Jingle Bells", 132, 2, tune="Jingle Bells (1857), verse and the chorus as sung today")
         return d.add(_tune("jingle-bells", 0, 32), "Verse", "verse").add(_tune("jingle-bells", 32, 64), "Chorus", "chorus")
     if demo_id == "jingle-chorus":
-        d = Demo("Jingle Bells, the chorus", 132, 2, tune="Jingle Bells (1857), the chorus")
+        d = Demo("Jingle Bells, the chorus", 132, 2, tune="Jingle Bells (1857), the chorus as sung today")
         return d.add(_tune("jingle-bells", 32, 64), "Chorus", "chorus")
     if demo_id == "someday":
         d = Demo("Someday Sweetheart", 112, 4, tune="Someday Sweetheart (John and Reb Spikes), the 32-bar refrain")
@@ -297,15 +297,16 @@ PAGES: list[Page] = [
          ["A strophic song has one section, sung over and over with new words. Hymns, ballads and many folk songs "
           "work this way: the words carry the story and the tune stays out of their way.",
           "Since nothing else comes along to finish it, the tune has to be complete in itself: it starts at home and "
-          "comes back home at its end. Here are two stanzas of Amazing Grace on the same sixteen bars."],
+          "comes back home at its end. Here are the two stanzas of On Top of Old Smoky, an Appalachian folk "
+          "song, on the same sixteen bars."],
          ["The second stanza is the first one again, note for note.",
-          "The tune climbs to its highest note in the middle, then walks home.",
+          "The tune leaps to its highest note at once, then walks back down home.",
           "No part comes back with the same words: there is no chorus."],
          ["Summach (2011) calls the one section of a strophic song a strophe: the same melody and harmony each time, "
           "with new words.",
           "Covach (2005) calls the same layout simple verse form: verses only, no chorus.",
           "Summach (2011) counted 93 strophic songs among the 700 Billboard year-end top-20 hits of 1955–89."],
-         demos=[("amazing-grace", "Play two stanzas")], strip="amazing-grace"),
+         demos=[("old-smoky", "Play two stanzas")], strip="old-smoky"),
     Page("verse-refrain", "shapes", "Verse with a refrain", "Every verse ends (or begins) on the same line of words.",
          ["A refrain is one line that comes back, word for word, inside every verse. It belongs to the verse; it is "
           "not a section of its own.",
@@ -324,7 +325,9 @@ PAGES: list[Page] = [
          ["In a verse–chorus song the verses change their words and the chorus doesn't. The chorus is the song's "
           "focus: it usually holds the title, and it is the part people sing back.",
           "Jingle Bells is a contrasting verse–chorus song: its verse and chorus have different tunes and different "
-          "chords. In a simple verse–chorus song the two share their chords, and only the words and tune differ."],
+          "chords. In a simple verse–chorus song the two share their chords, and only the words and tune differ.",
+          "The chorus here is the one sung today. The 1857 print had a different chorus tune; today's is first "
+          "known from an 1898 recording."],
          ["The verse moves around; the chorus sits on a few repeated notes.",
           "The chorus says its first words twice: “Jingle bells! Jingle bells!”",
           "The chorus starts on the home chord and ends there."],
@@ -634,8 +637,9 @@ PAGES: list[Page] = [
          [],
          ["Pattison: stressed syllables belong on stressed notes; a mismatch is not illegal, it just sounds unnatural "
           "and pulls attention from the words.",
-          "Halle and Lerdahl (1993, as reported by Hayes 2009): stresses go one by one onto strong beats and the "
-          "unstressed syllables fill in; the procedure sets “What shall we do with the drunken sailor” as the song does.",
+          "Halle (1999, restating the Halle and Lerdahl model, as reported by Hayes 2009): stresses go one by one onto "
+          "strong beats and the unstressed syllables fill in; the procedure sets “What shall we do with the drunken "
+          "sailor” as the song does.",
           "Tan, Lustig and Temperley (2019): rock singers push about a fifth of their stressed syllables an eighth "
           "note early, mostly into beats 1 and 3.",
           "Pattison: a phrase that starts on or just before the downbeat feels settled; one that starts late feels "
@@ -643,7 +647,7 @@ PAGES: list[Page] = [
          kind="lab-words"),
     # ---- workshop
     Page("chorus-workshop", "workshop", "Chorus workshop", "Write a verse and a chorus, arrange them, and hear the difference.",
-         ["This starts with the verse and chorus of Jingle Bells, in eighth notes. Change any note, change a bar's "
+         ["This starts with the verse and chorus of Jingle Bells (the chorus as sung today), in eighth notes. Change any note, change a bar's "
           "chord, or clear it all and write your own. Then arrange the sections and play the song.",
           "The readouts measure; they don't judge."],
          [], [], kind="workshop"),
