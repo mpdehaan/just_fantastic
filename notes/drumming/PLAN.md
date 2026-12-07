@@ -76,8 +76,19 @@ Drum Solos.
   and the owner has tried them.
 
 ## Status
-- Research is in this folder; the verify files record what was confirmed, corrected
-  or is still unverified. Web search ran out during the first verification pass, so a
-  fresh pass re-checks the remaining items (drummers, the classic breaks, gospel,
-  go-go and the rest) before building.
-- Then build Drumming and Drum Styles, using verified claims only on pages.
+- **Part 1 built (Drumming section).** `src/just_fantastic/drums.py` is the grid
+  model (shared with Drum Styles); `drumming.py` the 24 pages, their grooves and
+  `drumming.pdf`; `server/drums_api.py` the API; `web/src/components/drums/` the
+  grid (`DrumGrid.vue`) and pages. The sounds panel has a Drums tab (kit, remembered).
+  Tests: `tests/test_drums.py` (playability over every groove and Try this; swing,
+  offsets, flams, rolls, chokes, humanize; the API; the PDF).
+- **Part 2 (Drum Styles) builds on it:** add a module `src/just_fantastic/drum_<sheet>.py`
+  per style sheet that calls `drums.register(drums.groove(id, name, grid_text, ...))`
+  with the grids from `styles.md`, `styles-more.md` and `metal-and-solos.md` pasted as
+  they are (corrected by the verify files); `drums.load_all()` imports it, the
+  playability test covers it, and `DrumGrid.vue` plays it. Give unverified grooves
+  `simplified=True`. Classic Breaks: Amen and "Impeach the President" first.
+- Web search ran out during the first verification pass, so a fresh pass re-checks
+  the remaining items (drummers, the classic breaks, gospel, go-go and the rest)
+  before Drum Styles is built.
+- Drums on song pages: still undecided (mockup at the end).

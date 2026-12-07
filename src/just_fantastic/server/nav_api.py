@@ -85,6 +85,15 @@ def _songwriting() -> list:
     return out
 
 
+def _drumming() -> list:
+    from just_fantastic import drumming as dr
+    out = [node("Contents", "/drumming")]
+    for key, title, _ in dr.CHAPTERS:
+        pages = [node(p.title, f"/drumming/{p.id}") for p in dr.PAGES if p.chapter == key]
+        out.append(node(title, None, pages) if len(pages) > 1 else pages[0])
+    return out
+
+
 def _every_node_navigates(nodes: list) -> list:
     """Every node of the tree goes to a page: a group with no page of its own goes
     to its first page (and still opens its branch in the sidebar)."""
@@ -109,6 +118,7 @@ def _sections() -> list:
         {"id": "circle-scales", "title": "Circle of 5ths Scales", "to": "/circle-scales", "children": keys},
         {"id": "accompaniment", "title": "Accompaniment", "to": "/accompaniment", "children": _accompaniment()},
         {"id": "songwriting", "title": "Songwriting", "to": "/songwriting", "children": _songwriting()},
+        {"id": "drumming", "title": "Drumming", "to": "/drumming", "children": _drumming()},
     ]
 
 

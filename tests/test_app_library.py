@@ -181,7 +181,7 @@ def test_favorites_and_search(tmp_path):
 def test_the_sidebar_tree_lists_every_section():
     from just_fantastic.server.nav_api import get_nav
     sections = {s["id"]: s for s in get_nav()["sections"]}
-    assert list(sections) == ["scales", "chords", "circle", "circle-scales", "accompaniment", "songwriting"]
+    assert list(sections) == ["scales", "chords", "circle", "circle-scales", "accompaniment", "songwriting", "drumming"]
     assert sections["scales"]["children"][0] == {"title": "Major Scales", "to": "/scales/major"}
     assert len(sections["chords"]["children"]) == 12 and len(sections["circle-scales"]["children"]) == 12
     organ = next(s for s in sections["accompaniment"]["children"] if s["title"] == "Organ")
@@ -225,11 +225,12 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
     sheets = {s["key"]: s for s in c.get("/api/accompaniment").json()["sheets"]}
     styles = {key: {st["slug"] for st in c.get(f"/api/accompaniment/{key}").json()["styles"]} for key in sheets}
     songwriting = {p["id"] for ch in c.get("/api/songwriting").json()["chapters"] for p in ch["pages"]}
+    drumming = {p["id"] for ch in c.get("/api/drumming").json()["chapters"] for p in ch["pages"]}
 
     def exists(to: str) -> bool:
         parts = [unquote(p) for p in to.strip("/").split("/")]
         match parts:
-            case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"] | ["songwriting"]:
+            case ["scales"] | ["chords"] | ["circle"] | ["circle-scales"] | ["accompaniment"] | ["songwriting"] | ["drumming"]:
                 return True
             case ["scales", page]:
                 return page in scales
@@ -251,6 +252,8 @@ def test_every_node_in_the_sidebar_tree_goes_to_a_page_that_exists():
                 return style in styles.get(sheet, set())
             case ["songwriting", page]:
                 return page in songwriting and c.get(f"/api/songwriting/page/{page}").status_code == 200
+            case ["drumming", page]:
+                return page in drumming and c.get(f"/api/drumming/page/{page}").status_code == 200
         return False
 
     missing, broken = [], []

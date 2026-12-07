@@ -45,7 +45,9 @@ def create_app(library_dir: str | Path, cache_dir: str | Path | None = None, sou
     study_api.add_print_route(app, cache / "print")
     from just_fantastic.server import songwriting_api
     songwriting_api.add_print_route(app, cache / "print")
-    for name in ("chords_api", "circle_api", "accompaniment_api", "songwriting_api", "nav_api", "learn_api"):  # each study section's own data, when present
+    from just_fantastic.server import drums_api
+    drums_api.add_print_route(app, cache / "print")
+    for name in ("chords_api", "circle_api", "accompaniment_api", "songwriting_api", "drums_api", "nav_api", "learn_api"):  # each study section's own data, when present
         try:
             module = __import__(f"just_fantastic.server.{name}", fromlist=["router"])
         except ModuleNotFoundError:

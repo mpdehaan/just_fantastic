@@ -10,21 +10,35 @@ import { reactive } from 'vue'
 import { WorkletSynthesizer } from 'spessasynth_lib'
 
 /** A song's melody, or its chords (chords, progressions, accompaniment): each has
- *  its own General MIDI instrument, on its own channel. */
-export type Part = 'melody' | 'chords'
-const CHANNEL: Record<Part, number> = { melody: 0, chords: 1 }
+ *  its own General MIDI instrument, on its own channel. Drums are General MIDI's
+ *  channel 10 (9 counting from 0), where each note is a different drum. */
+export type Part = 'melody' | 'chords' | 'drums'
+const CHANNEL: Record<Part, number> = { melody: 0, chords: 1, drums: 9 }
 
 /** The chosen General MIDI instrument (program 0-127) of each part, remembered. */
-export const instruments = reactive<Record<Part, number>>({ melody: 0, chords: 0,
+export const instruments = reactive<Record<'melody' | 'chords', number>>({ melody: 0, chords: 0,
   ...JSON.parse(localStorage.getItem('instruments') ?? '{}') })
+
+/** The drum kits (GS programs on the drum channel; the SoundFont has them all). */
+export const DRUM_KITS = [
+  { program: 0, name: 'Standard' }, { program: 8, name: 'Room' }, { program: 16, name: 'Power' },
+  { program: 24, name: 'Electronic' }, { program: 25, name: '808/909' }, { program: 32, name: 'Jazz' },
+  { program: 40, name: 'Brush' },
+]
+/** The chosen drum kit, remembered. */
+export const drumKit = reactive({ program: Number(localStorage.getItem('drumKit') ?? 0) })
+export function drumKitName(program = drumKit.program): string {
+  return DRUM_KITS.find((k) => k.program === program)?.name ?? 'Standard'
+}
 
 export interface NoteEvent {
   time: number // seconds from the start
   duration: number // seconds
   pitch: number
   velocity?: number
-  id?: string // lights up the drawn note with this id while it sounds
+  id?: string | null // lights up the drawn note with this id while it sounds
   part?: Part // which instrument plays it (default: the play() call's)
+  ring?: number // seconds the sound is let ring, when longer or shorter than the light (drums)
 }
 
 export const sounding = reactive({
@@ -72,7 +86,7 @@ async function start(): Promise<void> {
   await ctx!.resume()
 }
 
-function light(owner: string, pitch: number, id: string | undefined, on: boolean) {
+function light(owner: string, pitch: number, id: string | null | undefined, on: boolean) {
   const keys = sounding.keys[owner] ?? (sounding.keys[owner] = [])
   if (on) keys.push(pitch)
   else {
@@ -93,10 +107,32 @@ function applyInstruments() {
   if (!synth) return
   synth.programChange(CHANNEL.melody, instruments.melody)
   for (let ch = 0; ch < 16; ch++) if (ch !== 9 && ch !== CHANNEL.melody) synth.programChange(ch, instruments.chords)
+  synth.programChange(CHANNEL.drums, drumKit.program)
+}
+
+/** Choose the drum kit (remembered), and let it be heard. */
+export async function setDrumKit(program: number, preview = true) {
+  drumKit.program = program
+  localStorage.setItem('drumKit', String(program))
+  applyInstruments()
+  if (!preview) return
+  const beat = 0.24
+  const notes = [36, 42, 38, 42, 36, 36, 38, 46].map((pitch, i) => ({ time: i * beat, duration: 0.1, pitch, ring: 0.6,
+    velocity: pitch === 38 ? 110 : 85 }))
+  await play('preview:drums', notes, 'drums')
+}
+
+/** One drum, as when a pad is clicked. */
+export async function playDrum(note: number, owner = 'pads', velocity = 100) {
+  await start()
+  synth!.noteOn(CHANNEL.drums, note, velocity)
+  light(owner, note, undefined, true)
+  setTimeout(() => light(owner, note, undefined, false), 180)
+  setTimeout(() => synth?.noteOff(CHANNEL.drums, note), 3000)
 }
 
 /** Choose a part's instrument (remembered), and let it be heard. */
-export async function setInstrument(part: Part, program: number) {
+export async function setInstrument(part: 'melody' | 'chords', program: number) {
   instruments[part] = program
   localStorage.setItem('instruments', JSON.stringify(instruments))
   applyInstruments()
@@ -178,7 +214,7 @@ export async function play(owner: string, events: NoteEvent[], part: Part = 'cho
       const e = queue[next++]
       const ch = CHANNEL[e.part ?? part]
       synth.noteOn(ch, e.pitch, e.velocity ?? 85, { time: t0 + e.time })
-      synth.noteOff(ch, e.pitch, { time: t0 + e.time + Math.max(0.03, e.duration - 0.02) })
+      synth.noteOff(ch, e.pitch, { time: t0 + e.time + Math.max(0.03, (e.ring ?? e.duration) - 0.02) })
     }
   }
   pump()

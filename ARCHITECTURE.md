@@ -145,6 +145,7 @@ grouped by section, each in its own module:
 | `study_api.py` | The colors, the Scales pages, and the study PDFs for printing (`/api/print/study/<sheet>`), made once per run. |
 | `chords_api.py`, `circle_api.py`, `accompaniment_api.py` | The Chords, Circle of 5ths and Accompaniment pages, computed by the same functions that draw their PDFs. |
 | `songwriting_api.py` | The Songwriting pages, their examples as notes to play (over any accompaniment), the hook labs' operations, and a lab's rows printed (`/api/print/songwriting-lab`). |
+| `drums_api.py` | The Drumming pages, every groove (`/api/drums/groove/<id>`), the notes a grid plays (`POST /api/drums/events`: swing, offsets, humanize, rolls, flams, chokes, optional chords in an accompaniment style), and a grid printed as it is (`/api/print/drum-grid`). |
 | `nav_api.py` | The sidebar's tree of study pages. |
 | `library.py`, `library_api.py` | The song library (below), a song's notes for the screen, its chords played in an accompaniment style (`/song/accompany`), and its PDFs, made on demand in the song's `print/` folder. |
 | `learn_api.py` | The song page's views: every part of the learn packet (its piano-roll pages split by section, chord chart, chord changes, chord sequence, scales), plain or simplified. |
@@ -285,6 +286,27 @@ operations and plans, the decorations of a skeleton, Temperley's (2008)
 expectation model, the stock figures fitted to a 12-bar blues, the
 words-to-rhythm setting, and the workshop's readouts; the API calls it for
 every lab press, and `web/src/components/sw/` draws the pages and labs.
+`drums.py` is the drum grid's model, shared by the Drumming pages and the
+Drum Styles sheets: a `Groove` is a grid (steps per bar, beats, bars) of `Hit`s,
+each a General MIDI drum note, a step, a velocity, the limb that plays it, and
+optionally a roll (`repeat` 2 to 4), a flam or a choke; a groove also carries its
+tempo range, swing, suggested kit, per-row offsets in ms, its Build it up
+`layers` and its Try this changes (`TryThis`: rows replaced, swing, offsets).
+Grooves are written in the research notes' grid notation and read by
+`parse_grid`/`groove`, so a grid in `notes/drumming/` can be pasted into code
+as it is; `join` puts grooves end to end (fills, songs), `register` adds one to
+`GROOVES`, and `load_all` imports every `drum_*.py` module beside it, which is
+where the Drum Styles sheets add theirs. `events` turns a groove into the notes
+the browser plays (swing first, then the offsets, then humanize; a flam is a
+grace note 25 ms before, a roll splits the step, a choke cuts the ring at the
+end of the step, a ritardando and a fade work on the last bars), and
+`playability` lists anything one drummer with two hands and two feet couldn't
+play (a test runs it over every groove and every Try this). `drumming.py` holds
+the Drumming pages and `drumming.pdf` (grids drawn with each row's limb, hits
+shaded by loudness); `web/src/components/drums/` draws them: `DrumGrid.vue` is
+the grid (editing, tools, loudness lane, mute and solo, offsets, playhead and
+lit hits), used by every page, the song, and the workshop. The drum kit is the
+sounds panel's Drums tab (a GS program on channel 10, remembered).
 `Makefile.study` makes every sheet as a PDF.
 
 ## Tests and documentation

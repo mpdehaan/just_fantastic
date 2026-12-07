@@ -132,3 +132,46 @@ author-hosted or publisher pages.
 - David Temperley, "Syncopation in Rock: A Perceptual Perspective," *Popular Music* 18.1 (1999), 19–40. [Author's copy](https://davidtemperley.com/wp-content/uploads/2015/11/temperley-pm99.pdf)
 - Ivan Tan, Ethan Lustig and David Temperley, "Anticipatory Syncopation in Rock: A Corpus Study," *Music Perception* 36.4 (2019). [Author's copy](https://davidtemperley.com/wp-content/uploads/2019/04/tan-lustig-temperley.pdf)
 - Bruce Hayes, "Textsetting as Constraint Conflict," in *Towards a Typology of Poetic Forms* (John Benjamins, 2009), which reports the Halle and Lerdahl textsetting model as John Halle restated it in 1999. [Author's copy](https://brucehayes.org/Textsetting)
+
+### What the Drumming pages learned from
+
+Every "From the research" line names its source. The grooves and fills are
+common teaching patterns, not transcriptions of records. Links go to
+open-access, author-hosted or publisher pages.
+
+**Groove, timing and feel**
+
+- Maria A. G. Witek, Eric F. Clarke, Mikkel Wallentin, Morten L. Kringelbach and Peter Vuust, "Syncopation, Body-Movement and Pleasure in Groove Music," *PLoS ONE* 9.4 (2014). [Open access](https://doi.org/10.1371/journal.pone.0094446)
+- Olivier Senn, Lorenz Kilchenmann, Richard von Georgi and Claudia Bullerjahn, "The Effect of Expert Performance Microtiming on Listeners' Experience of Groove in Swing or Funk Music," *Frontiers in Psychology* 7:1487 (2016). [Open access](https://doi.org/10.3389/fpsyg.2016.01487)
+- Petr Janata, Stefan T. Tomic and Jason M. Haberman, "Sensorimotor Coupling in Music and the Psychology of the Groove," *Journal of Experimental Psychology: General* 141.1 (2012). [Publisher](https://doi.org/10.1037/a0024208)
+- Jan Frühauf, Reinhard Kopiez and Friedrich Platz, "Music on the timing grid: The influence of microtiming on the perceived groove quality of a simple drum pattern performance," *Musicae Scientiae* 17.2 (2013). [Publisher](https://doi.org/10.1177/1029864913486793)
+- Matthew W. Butterfield, "Participatory Discrepancies and the Perception of Beats in Jazz," *Music Perception* 27.3 (2010). [Publisher](https://doi.org/10.1525/mp.2010.27.3.157)
+- Matthew W. Butterfield, "The Power of Anacrusis: Engendered Feeling in Groove-Based Musics," *Music Theory Online* 12.4 (2006). [Open access](https://www.mtosmt.org/issues/mto.06.12.4/mto.06.12.4.butterfield.php)
+- Anne Danielsen, Carl Haakon Waadeland, Henrik G. Sundt and Maria A. G. Witek, "Effects of instructed timing and tempo on snare drum sound in drum kit performance," *Journal of the Acoustical Society of America* 138.4 (2015). [Publisher](https://doi.org/10.1121/1.4930950)
+- Guilherme Schmidt Câmara, Kristian Nymoen, Olivier Lartillot and Anne Danielsen, "Timing Is Everything… Or Is It? Effects of Instructed Timing Style, Reference, and Pattern on Drum Kit Sound in Groove-Based Performance," *Music Perception* 38.1 (2020). [Open copy](https://hdl.handle.net/10852/79965)
+- David S. Carter and Ralf von Appen, "Measuring the Myth: Microtiming and Tempo Variability in the Music of the Rolling Stones," *Theory and Practice* 49–50 (2024–25). [Open access](https://tnp.mtsnys.org/assets/articles/carter-von-appen/carter-von-appen.pdf)
+- Henkjan Honing and W. Bas de Haas, "Swing Once More: Relating Timing and Tempo in Expert Jazz Drumming," *Music Perception* 25.5 (2008). [Publisher](https://doi.org/10.1525/mp.2008.25.5.471)
+- Anders Friberg and Andreas Sundström, "Swing Ratios and Ensemble Timing in Jazz Performance," *Music Perception* 19.3 (2002). [Publisher](https://doi.org/10.1525/mp.2002.19.3.333)
+- Roger Linn, interviewed by Greg Scarth, "Roger Linn on Swing, Groove & the Magic of the MPC's Timing," *Attack Magazine* (2013). [Interview](https://www.attackmagazine.com/features/interview/roger-linn-swing-groove-magic-mpc-timing/)
+
+**Drums and the shape of a song**
+
+- David Geary, "Formal Functions of Drum Patterns in Post-Millennial Pop Songs, 2012–2021," *Music Theory Online* 30.2 (2024). [Open access](https://www.mtosmt.org/issues/mto.24.30.2/mto.24.30.2.geary.html)
+- Jay Summach, "The Structure, Function, and Genesis of the Prechorus," *Music Theory Online* 17.3 (2011). [Open access](https://mtosmt.org/issues/mto.11.17.3/mto.11.17.3.summach.html)
+
+**Drummers and history**
+
+- Robyn Flans, "Levon Helm," *Modern Drummer* (August 1984).
+- Max Weinberg, *The Big Beat: Conversations with Rock's Great Drummers* (Contemporary Books, 1984).
+- Matt Brennan, *Kick It: A Social History of the Drum Kit* (Oxford University Press, 2020). [Publisher](https://academic.oup.com/book/32120)
+- Nick Jaina, "The Birth of the Drum Set," *Smithsonian Folkways Magazine* (2015). [Open access](https://folkways-media.si.edu/docs/folkways/magazine/2015_spring/The_Birth_of_the_Drum_Set.pdf)
+- New Orleans Jazz Museum, "Drumsville: Evolution of the New Orleans Beat." [Exhibit](https://artsandculture.google.com/story/0AVxgCv22F9yKw)
+- Daniel Glass, "History of the Drumset," Vic Firth education series. [Article](https://ae.vicfirth.com/education/history-of-the-drumset/history-of-the-drumset-part-04/)
+- Percussive Arts Society Hall of Fame and Rock and Roll Hall of Fame pages for the drummers named on the pages.
+
+**Teaching sources**
+
+- Rory Dow, "Programming Realistic Drum Parts," *Sound On Sound* (September 2010). [Article](https://www.soundonsound.com/techniques/programming-realistic-drum-parts)
+- Tommy Igoe, *Groove Essentials: The Play-Along* (Hudson Music, 2005).
+- Ted Reed, *Progressive Steps to Syncopation for the Modern Drummer* (Alfred Music).
+- John Riley, *The Art of Bop Drumming*, ed. Dan Thress (Manhattan Music, 1994; Alfred Music).

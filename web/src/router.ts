@@ -19,6 +19,7 @@ export const router = createRouter({
     { path: '/circle-scales/:key?', component: lazy('CircleScalesView', 'Circle of 5ths Scales'), props: { title: 'Circle of 5ths Scales' } },
     { path: '/accompaniment/:sheet?/:style?', component: lazy('AccompanimentView', 'Accompaniment'), props: { title: 'Accompaniment' } },
     { path: '/songwriting/:page?', component: lazy('SongwritingView', 'Songwriting'), props: { title: 'Songwriting' } },
+    { path: '/drumming/:page?', component: lazy('DrummingView', 'Drumming'), props: { title: 'Drumming' } },
     { path: '/about', component: lazy('AboutView', 'About'), props: { title: 'About' } },
     { path: '/library/:path(.*)*', component: lazy('LibraryView', 'Song Library'), props: { title: 'Song Library' } },
   ],

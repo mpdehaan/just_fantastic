@@ -65,6 +65,12 @@ SHOTS = [
         "sw:song~65~m76,c17"), (1440, 1000)),
     ("songwriting-motif", "/songwriting/lab-motif?plan=sentence&key=C", (1440, 1500)),
     ("songwriting-workshop", "/songwriting/chorus-workshop?key=C", (1440, 1400)),
+    ("drumming", "/drumming", (1440, 1300)),
+    ("drumming-behind", "/drumming/behind-the-beat?example=2&light=" + urllib.parse.quote(
+        "drum:behind-the-beat:2~38~r38s4,r38s12"), (1440, 1300)),
+    ("drumming-groove", "/drumming/half-time?layer=1", (1440, 1000)),
+    ("drumming-song", "/drumming/through-a-song?section=4", (1440, 1100)),
+    ("drumming-workshop", "/drumming/workshop?load=sixteenth-hats", (1440, 1100)),
 ]
 # (file name, PDF address): page 1 of each, as printed
 PDFS = [
